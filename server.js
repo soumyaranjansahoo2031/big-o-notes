@@ -2,7 +2,7 @@ import express from 'express';
 import compression from 'compression';
 import { MongoClient, ObjectId } from 'mongodb';
 import { readdir, readFile } from 'node:fs/promises';
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
@@ -16,7 +16,8 @@ const {
 } = process.env;
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_SECRET = process.env.ADMIN_SECRET || randomBytes(32).toString('hex');
-// One shared password every student types with their roll number. Set STUDENT_PASSWORD to change it.
+// The old class password: only students without their own password yet use it, once, to reach "set your own
+// password". Everyone else signs in with their own (hashed) password. Set STUDENT_PASSWORD to change it.
 const STUDENT_PASSWORD = process.env.STUDENT_PASSWORD || 'notebook';
 const GRACE_MS = 20_000;         // network allowance after a timed quiz ends
 const DEFAULT_DURATION = 30;     // minutes
@@ -333,6 +334,10 @@ async function auth(req, res, next) {
     const s = roll && await getStudent(roll);
     if (!s) return res.status(401).json({ error: 'Please sign in.' });
     req.student = s;
+    // A student who must choose a new password can do only that (and keep the page alive) until they have.
+    const p = req.originalUrl.split('?')[0];
+    if (!req.preview && needsNewPw(s) && p !== '/api/password' && p !== '/api/ping')
+      return res.status(403).json({ mustReset: true, error: 'Set your new password first.' });
     next();
   } catch (e) { next(e); }
 }
@@ -441,6 +446,19 @@ function adminFrom(tok) {
   return null;
 }
 /** Student sign-in tokens: signed like admin tokens, but carry a roll number and last 30 days. */
+/* ---------- Student passwords ----------
+   Each student has their own password (scrypt, random salt): pw = "scrypt$<salt>$<hash>". A student who has none
+   yet (from the class-password days) signs in with STUDENT_PASSWORD. Either way, a student without their own
+   password, or whose password the teacher reset (mustReset), must choose a new one before anything else. */
+const PW_MIN = 6;
+const hashPw = pw => { const salt = randomBytes(16).toString('hex'); return `scrypt$${salt}$${scryptSync(String(pw), salt, 32).toString('hex')}`; };
+function checkPw(pw, stored) {
+  const [kind, salt, hash] = String(stored || '').split('$');
+  if (kind !== 'scrypt' || !salt || !hash) return false;
+  const a = scryptSync(String(pw), salt, 32), b = Buffer.from(hash, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+const needsNewPw = s => !s.pw || !!s.mustReset;
 function makeStudentToken(roll) {
   const body = Buffer.from(JSON.stringify({ t: 's', roll, exp: Date.now() + 30 * 864e5 })).toString('base64url');
   return `${body}.${sign(body)}`;
@@ -616,21 +634,43 @@ app.post('/api/login', async (req, res) => {
   // Locked per roll number, not per IP: a whole hall shares one IP on the college Wi-Fi.
   const key = 's:' + roll, f = failures.get(key);
   if (f && f.n >= 10 && f.until > Date.now()) return res.status(429).json({ error: 'Too many wrong passwords for this roll number. Wait 15 minutes and try again.' });
-  if (!safeEq(String(req.body?.password ?? ''), STUDENT_PASSWORD)) {
+  // Their own password if they have one; otherwise (from before own passwords) the class password.
+  const existing = await students.findOne({ roll });
+  const pw = String(req.body?.password ?? '');
+  if (!(existing && existing.pw ? checkPw(pw, existing.pw) : safeEq(pw, STUDENT_PASSWORD))) {
     failures.set(key, { n: f && f.until > Date.now() ? f.n + 1 : 1, until: Date.now() + 15 * 60e3 });
     return res.status(401).json({ badPassword: true, error: 'Wrong password. Ask your teacher if you have forgotten it.' });
   }
   failures.delete(key);
   const now = new Date();
   // Only students the teacher has added can sign in; nobody registers on their own.
-  const existing = await students.findOne({ roll });
   if (!existing) {
     logActivity(req, 'student', roll, roll, 'unknown');
     return res.status(403).json({ notRegistered: true, error: "This roll number isn't registered on BigONotebook. Check it for typos, or ask your teacher to add you." });
   }
   await students.updateOne({ _id: existing._id }, { $set: { lastLoginAt: now } });
   logActivity(req, 'student', roll, existing.name, 'login');
-  res.json({ student: { name: existing.name, roll }, token: makeStudentToken(roll), isNew: false });
+  res.json({ student: { name: existing.name, roll }, token: makeStudentToken(roll), isNew: false, mustReset: needsNewPw(existing) });
+});
+
+/** Set a new password. Required (no current password asked) when the student has none of their own yet or the
+    teacher reset it; otherwise a change, which needs the current password. */
+app.post('/api/password', auth, readOnly, async (req, res) => {
+  const s = await students.findOne({ roll: req.student.roll });
+  if (!s) return res.status(401).json({ error: 'Please sign in.' });
+  const forced = needsNewPw(s), pw = String(req.body?.password ?? '');
+  if (!forced) {
+    const cur = String(req.body?.current ?? '');
+    if (!checkPw(cur, s.pw)) return res.status(400).json({ field: 'current', error: 'Your current password is wrong.' });
+  }
+  if (pw.length < PW_MIN) return res.status(400).json({ field: 'password', error: `Use at least ${PW_MIN} characters.` });
+  if (pw.length > 100) return res.status(400).json({ field: 'password', error: 'Keep it under 100 characters.' });
+  if (safeEq(pw, STUDENT_PASSWORD) || (s.pw && checkPw(pw, s.pw))) return res.status(400).json({ field: 'password', error: 'Choose a new password, not the one you were given.' });
+  if (pw.toUpperCase() === s.roll) return res.status(400).json({ field: 'password', error: "Don't use your roll number as your password." });
+  await students.updateOne({ _id: s._id }, { $set: { pw: hashPw(pw), pwAt: new Date() }, $unset: { mustReset: '' } });
+  invalidate('stu');
+  logActivity(req, 'student', s.roll, s.name, 'password');
+  res.json({ ok: true });
 });
 
 /** An open student page says it is still open (every minute while visible). */
@@ -1778,11 +1818,15 @@ app.post('/api/admin/import', async (req, res) => {
   let added = 0, updated = 0;
   const now = new Date();
   const hall = cleanHall(req.body?.hall);
+  // A temporary password for the students this adds (they choose their own at first sign-in). Without one, new
+  // students sign in with the class password, and also choose their own.
+  const temp = String(req.body?.password ?? '').trim();
+  if (temp && temp.length < 4) return res.status(400).json({ error: 'Make the temporary password at least 4 characters.' });
   for (const [roll, name] of rows) {
     const $set = { name };
     if (set !== null) $set.set = set;
     if (hall) $set.hall = hall;
-    const r = await students.updateOne({ roll }, { $set, $setOnInsert: { roll, createdAt: now, ...(set === null ? { set: null } : {}) } }, { upsert: true });
+    const r = await students.updateOne({ roll }, { $set, $setOnInsert: { roll, createdAt: now, ...(set === null ? { set: null } : {}), ...(temp ? { pw: hashPw(temp), mustReset: true } : {}) } }, { upsert: true });
     if (r.upsertedCount) added++; else if (r.modifiedCount) updated++;
   }
   invalidate('stu', 'lb');
@@ -1800,6 +1844,7 @@ app.get('/api/admin/students/:roll', async (req, res) => {
   const lastTest = Math.max(0, ...[...v.byTest.values()].filter(isDone).map(a => +new Date(a.at || 0)));
   res.json({
     student: { name: s.name, roll: s.roll, set: s.set && SETS.some(x => x._id === s.set) ? s.set : null, hall: s.hall || null, createdAt: s.createdAt, lastLoginAt: s.lastLoginAt,
+      pwState: !s.pw ? 'class' : s.mustReset ? 'temp' : 'own', pwAt: s.pwAt || null,
       lastActive: lastActive(p && p.seenAt, lastTest, s.lastLoginAt) },
     usage: {
       d1: usageTotal(useDocs.filter(d => d.day === t)), d7: usageTotal(useDocs.filter(d => d.day >= addDays(t, -6))), d30: usageTotal(useDocs),
@@ -1830,6 +1875,16 @@ app.patch('/api/admin/students/:roll', async (req, res) => {
   if ($set.name) await attempts.updateMany({ roll }, { $set: { name: $set.name } });
   invalidate('stu', 'lb');
   res.json({ roll, ...$set });
+});
+
+/** Reset a student's password to a temporary one; they choose their own at their next sign-in or visit. */
+app.post('/api/admin/students/:roll/password', async (req, res) => {
+  const roll = cleanRoll(req.params.roll), temp = String(req.body?.password ?? '').trim();
+  if (temp.length < 4) return res.status(400).json({ error: 'Make the temporary password at least 4 characters.' });
+  const r = await students.updateOne({ roll }, { $set: { pw: hashPw(temp), mustReset: true, pwResetAt: new Date() } });
+  if (!r.matchedCount) return res.status(404).json({ error: 'Student not found.' });
+  invalidate('stu');
+  res.json({ ok: true });
 });
 
 app.delete('/api/admin/students/:roll', async (req, res) => {

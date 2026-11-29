@@ -551,7 +551,7 @@ $app.addEventListener('focusin', e => { if (e.target.id === 'clkH') clkMode('h')
 
 /* ---------- Activity: who has the site open, when people were last on, sign-ins ---------- */
 const ago = t => t ? `<span data-rel="${t}">${rel(t)}</span>` : '–';
-const EVENT = { login: ['Signed in', 'accent'], open: ['Opened the site', ''], failed: ['Wrong password', 'warn'], unknown: ['Not registered', 'warn'] };
+const EVENT = { login: ['Signed in', 'accent'], open: ['Opened the site', ''], failed: ['Wrong password', 'warn'], unknown: ['Not registered', 'warn'], password: ['Set a new password', 'ok'] };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /* Time on the site */
 const SEC = { notes: 'Notes', practice: 'Practice', articles: 'Articles', revisit: 'Revisit', home: 'Home', results: 'Results', leaderboard: 'Leaderboard', profile: 'Profile', test: 'Tests' };
@@ -1128,6 +1128,8 @@ function viewStudents() {
         <select class="input" id="impSet" style="width:auto"><option value="">No group (or keep current)</option>${sets.map(x => `<option value="${esc(x.id)}"${V.importSet === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         <label class="lbl" for="impHall">Hall</label>
         <input class="input" id="impHall" style="width:110px" maxlength="20" placeholder="e.g. 5" value="${esc(V.importHall)}" list="hallList">
+        <label class="lbl" for="impPw" data-tip="New students sign in with this once, then must choose their own password. Students already on the list keep theirs.">Temporary password</label>
+        <input class="input" id="impPw" style="width:150px" maxlength="60" placeholder="for new students" value="${esc(V.importPw || '')}" autocomplete="off">
         <span class="spacer"></span>
         <button class="btn btn-ghost" data-act="toggleImport">Cancel</button>
         <button class="btn btn-primary" data-act="doImport"${V.busy ? ' disabled' : ''}>${icon('upload')}${V.busy ? 'Importing…' : 'Import'}</button>
@@ -1183,6 +1185,7 @@ function viewStudent() {
           <div class="card kpi"><div class="k-label">Points</div><div class="k-val">${pts}</div></div>
           <div class="card kpi"><div class="k-label">Average</div><div class="k-val">${poss ? Math.round(pts / poss * 100) + '%' : '–'}</div></div>
         </div>
+        ${pwCard(s)}
         ${usageCard(V.data.usage)}
         ${U.length ? `<section class="card pad"><div class="card-head"><h3>Upcoming for this student</h3></div><div class="topics">${U.map(u => `<div class="topic"><div><b>${esc(u.title)}</b><small>${esc(new Date(u.startsAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))} · ${u.duration} min</small></div></div>`).join('')}</div></section>` : ''}
         <section class="card table-wrap">${Q.length ? `<table class="table stackable"><thead><tr><th>Date</th><th>Test</th><th class="r">Score</th><th class="r">Time</th><th class="r">Submitted</th></tr></thead><tbody>${Q.map(z => `<tr class="click" data-href="#/quiz/${esc(z.quizId)}">
@@ -1193,6 +1196,21 @@ function viewStudent() {
           <td data-l="Submitted" class="r">${z.attempt ? esc(fmtWhen(z.attempt.at)) + (z.attempt.auto ? ' <span class="badge">Auto</span>' : '') : '–'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><p>No tests have been given to this student yet.</p></div>'}</section>
       </div>
     </div>`);
+}
+
+/** Student page: whether the student has their own password, and resetting it to a temporary one. */
+function pwCard(s) {
+  const st = s.pwState === 'own' ? `<span class="badge ok">Own password</span><span class="muted" style="font-size:13px">set ${esc(fmtWhen(s.pwAt))}</span>`
+    : s.pwState === 'temp' ? '<span class="badge warn">Must set a new password</span><span class="muted" style="font-size:13px">has a temporary password; asked to change it on their next visit</span>'
+    : '<span class="badge warn">Must set a new password</span><span class="muted" style="font-size:13px">still on the class password; asked to change it on their next visit</span>';
+  return `<section class="card pad pw-card"><div class="card-head"><h3>Password</h3></div>
+    <div class="row" style="gap:10px;flex-wrap:wrap">${st}</div>
+    <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
+      <input class="input" id="tpw" style="width:200px;min-height:38px" maxlength="60" placeholder="Temporary password" value="${esc(V.tempPw || '')}" autocomplete="off" aria-label="Temporary password">
+      <button class="btn btn-sm" data-act="resetPw"${V.busy ? ' disabled' : ''}>${icon('lock')}Reset password</button>
+    </div>
+    <p class="muted" style="font-size:12.5px;margin-top:8px">Forgot their password? Give them a temporary one: they sign in with it, then must choose their own.</p>
+  </section>`;
 }
 
 /** Student page: study time today / 7 / 30 days, the last 14 days, and where the last 30 days went. */
@@ -1398,6 +1416,8 @@ $app.addEventListener('change', async e => {
   if (el.id === 'testF') { V.testFilter = el.value; render(); return; }
   if (el.id === 'impSet') { V.importSet = el.value; return; }
   if (el.id === 'impHall') { V.importHall = el.value; return; }
+  if (el.id === 'impPw') { V.importPw = el.value; return; }
+  if (el.id === 'tpw') { V.tempPw = el.value; return; }
   if (el.id === 'lbT') { V.lbTest = el.value; V.lbHall = V.data.hall; switchBoard(); return; }
   if (el.id === 'hallF') { V.hallFilter = el.value; render(); return; }
   if (el.id === 'hallG') { V.hallG = el.value; render(); return; }
@@ -1592,11 +1612,21 @@ $app.addEventListener('click', async e => {
   if (a === 'lbHall') { V.lbHall = b.dataset.h || null; switchBoard(b); return; }
   if (a === 'lbMode') { V.lbMode = b.dataset.m; V.lbHall = V.data.hall; switchBoard(b); return; }
   if (a === 'toggleImport') { V.showImport = !V.showImport; V.importRes = null; render(); if (V.showImport) document.getElementById('imp').focus(); return; }
+  if (a === 'resetPw') {
+    const s = V.data.student, pw = (V.tempPw || '').trim();
+    if (pw.length < 4) { toast('Type a temporary password of at least 4 characters.', true); document.getElementById('tpw')?.focus(); return; }
+    if (!await askConfirm({ title: `Reset ${s.name}'s password?`, text: `Their password becomes "${pw}" until they sign in with it and choose their own. If they are signed in now, they will be asked to choose a new one on their next visit.`, ok: 'Reset password' })) return;
+    V.busy = true; render();
+    try { await api('/api/admin/students/' + encodeURIComponent(s.roll) + '/password', 'POST', { password: pw }); V.tempPw = ''; toast(`Password reset. Tell ${s.name} to sign in with "${pw}".`); }
+    catch (err) { toast(err.message, true); }
+    V.busy = false; refresh();
+    return;
+  }
   if (a === 'doImport') {
     if (!V.importText.trim()) { toast('Paste at least one line: roll number then name.', true); return; }
     V.busy = true; render();
     try {
-      V.importRes = await api('/api/admin/import', 'POST', { text: V.importText, set: V.importSet || null, hall: V.importHall || null });
+      V.importRes = await api('/api/admin/import', 'POST', { text: V.importText, set: V.importSet || null, hall: V.importHall || null, password: (V.importPw || '').trim() });
       toast(`Imported: ${V.importRes.added} added, ${V.importRes.updated} updated`);
       if (!V.importRes.skipped.length) V.importText = '';
     } catch (err) { toast(err.message, true); }

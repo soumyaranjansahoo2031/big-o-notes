@@ -73,6 +73,7 @@ async function api(url, body) {
   try { data = await r.json(); } catch (e) {}
   if (r.status === 401 && preview) throw Object.assign(new Error(data.error || 'This student no longer exists, or your admin preview expired.'), { status: 401 });
   if (r.status === 401 && me) { logout(); throw new Error('Please sign in again.'); }
+  if (r.status === 403 && data.mustReset && me && !preview) { if (!V.mustReset) { V.mustReset = true; setTimeout(route); } throw Object.assign(new Error(data.error), { status: 403, data }); }
   if (data && typeof data.now === 'number') V.skew = data.now - Date.now();
   if (!r.ok) throw Object.assign(new Error(data.error || `Something went wrong (${r.status}).`), { data, status: r.status });
   return data;
@@ -129,6 +130,12 @@ function route() {
     if (store.get(ADMIN_KEY)) { location.replace('/admin'); return; }
     if (h !== '/login') { location.replace('#/login'); return; }
     navSeq++; V.page = 'login'; render(); return;
+  }
+  // Must choose a new password: only that page until it is done. #/password is also the voluntary change.
+  if (!preview && (V.mustReset || h === '/password')) {
+    navSeq++; V.loading = false; V.loadErr = ''; V.page = 'setpw';
+    V.setpw = V.setpw || { current: '', p1: '', p2: '', err: '', field: '', busy: false };
+    render(); return;
   }
   let m;
   if (h === '/home') return load('home', loadHome);
@@ -339,6 +346,55 @@ function viewLogin() {
 </div>`;
 }
 
+/* ---------- Set a new password (required on first sign-in and after a reset; also the voluntary change) ---------- */
+function viewSetPw() {
+  const P = V.setpw, forced = !!V.mustReset;
+  const field = (id, key, label, auto, hint) => `<div class="field"><label for="${id}">${label}</label>
+      <input class="input" id="${id}" type="${V.showPw ? 'text' : 'password'}" value="${esc(P[key])}" autocomplete="${auto}" maxlength="100" autocapitalize="off" spellcheck="false"${P.field === key ? ' aria-invalid="true"' : ''}>${hint ? `<small class="muted" style="font-size:12.5px">${hint}</small>` : ''}</div>`;
+  return `${UI.modeBtn('corner')}<div class="auth-page">
+  <main class="auth-main">
+    <form class="card pad slide-in" id="spf" novalidate style="width:min(100%,440px);padding:32px">
+      <a class="brand" href="#/home" style="margin-bottom:22px;padding:0"><span class="logo">bo</span>BigONotebook</a>
+      <h2 style="font-size:24px;font-weight:800;margin:4px 0 8px">${forced ? 'Set your own password' : 'Change your password'}</h2>
+      <p class="muted" style="margin-bottom:20px;line-height:1.55">${forced
+        ? `Hi ${esc(me.name)}. Before you start, choose a new password that only you know. You'll sign in with it from now on.`
+        : 'Enter your current password, then choose a new one.'}</p>
+      <div class="stack" style="gap:14px">
+        ${forced ? '' : field('spc', 'current', 'Current password', 'current-password')}
+        ${field('sp1', 'p1', 'New password', 'new-password', `At least 6 characters. Not your roll number.`)}
+        ${field('sp2', 'p2', 'Type it again', 'new-password')}
+        <label class="row" style="gap:8px;font-size:13.5px;color:var(--mute);cursor:pointer"><input type="checkbox" data-act="spShow"${V.showPw ? ' checked' : ''}> Show passwords</label>
+      </div>
+      ${P.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(P.err)}</p>` : ''}
+      <button class="btn btn-primary btn-lg btn-block" style="margin-top:22px"${P.busy ? ' disabled' : ''}>${P.busy ? 'Saving…' : 'Save password'}</button>
+      <p style="text-align:center;margin-top:14px">${forced
+        ? '<button type="button" class="back-link" data-act="spLogout">Not you? Log out</button>'
+        : '<a class="back-link" href="#/profile">← Back to profile</a>'}</p>
+    </form>
+  </main>
+  <footer class="auth-foot"><span>Keep your password to yourself. If you forget it, ask your teacher to reset it.</span></footer>
+</div>`;
+}
+async function savePassword() {
+  const P = V.setpw, forced = !!V.mustReset;
+  if (P.busy) return;
+  const fail = (msg, key, id) => { P.err = msg; P.field = key; P.busy = false; render(); const el = document.getElementById(id); if (el) el.focus(); };
+  if (!forced && !P.current) return fail('Enter your current password.', 'current', 'spc');
+  if (P.p1.length < 6) return fail('Use at least 6 characters.', 'p1', 'sp1');
+  if (P.p1 !== P.p2) return fail("The two passwords don't match.", 'p2', 'sp2');
+  P.busy = true; P.err = ''; P.field = ''; render();
+  try {
+    await api('/api/password', forced ? { password: P.p1 } : { password: P.p1, current: P.current });
+    V.mustReset = false; V.setpw = null; V.showPw = false;
+    toast(forced ? `Password saved. Welcome, ${me.name}!` : 'Password changed.');
+    location.hash = '#/home';
+    route();
+  } catch (e) {
+    const d = e.data || {};
+    fail(e.message, d.field === 'current' ? 'current' : 'p1', d.field === 'current' ? 'spc' : 'sp1');
+  }
+}
+
 /* ---------- Shared pieces ---------- */
 const chips = list => list.map(t => `<span class="chip">${esc(t)}</span>`).join('');
 
@@ -459,6 +515,7 @@ function viewProfile() {
   return `<section class="profile-head">
     ${avatar(me.name, 'lg')}
     <div class="t"><h1>${esc(me.name)}</h1><span class="mono">${esc(me.roll)}</span></div>
+    ${preview ? '' : `<a class="btn btn-sm ph-pw" href="#/password">${icon('lock')}Change password</a>`}
     <button class="btn ph-out" data-act="askLogout">${icon('logout')}${preview ? 'Exit preview' : 'Log out'}</button>
   </section>
   <div class="kpis">
@@ -883,8 +940,9 @@ function viewBoard() {
 /* ---------- Render ---------- */
 function render() {
   // The assistant is off when signed out and while a test is running (the server checks that too).
-  Assistant.setEnabled(!!me && V.page !== 'login' && !(V.quiz && V.quiz.state === 'started'));
+  Assistant.setEnabled(!!me && V.page !== 'login' && V.page !== 'setpw' && !V.mustReset && !(V.quiz && V.quiz.state === 'started'));
   if (V.page === 'login' || !me) { $app.innerHTML = viewLogin(); document.title = 'Sign in · BigONotebook'; return; }
+  if (V.page === 'setpw') { $app.innerHTML = viewSetPw(); document.title = 'Set your password · BigONotebook'; return; }
   if (!V.loading && !V.loadErr && V.quiz && V.quiz.state === 'started' && V.page === 'quiz') {
     // Focus mode: no sidebar or menus while a test is running.
     $app.innerHTML = `<div class="focus">${V.fsGate ? viewFsGate() : viewTake()}</div>`;
@@ -1060,9 +1118,11 @@ async function signIn() {
   try {
     const d = await api('/api/login', { roll, password: S.password });
     setMe(d.student, d.token);
+    V.mustReset = !!d.mustReset;
     V.welcome = '';
     V.login = { step: 'roll', roll: '', password: '', name: '', err: '', busy: false };
     V.showPw = false;
+    if (V.mustReset) { location.hash = '#/home'; route(); return; }
     toast(`Welcome back, ${me.name}`);
     location.hash = '#/home';
   } catch (e) {
@@ -1076,12 +1136,13 @@ $app.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'rl') { if (!t.value.includes('@')) { const pos = t.selectionStart; t.value = t.value.toUpperCase(); t.setSelectionRange(pos, pos); } V.login.roll = t.value; }
   else if (t.id === 'nm') V.login.name = t.value;
+  else if (V.setpw && (t.id === 'spc' || t.id === 'sp1' || t.id === 'sp2')) V.setpw[{ spc: 'current', sp1: 'p1', sp2: 'p2' }[t.id]] = t.value;
   else if (t.id === 'pw') V.login.password = t.value;
 });
 $app.addEventListener('change', e => {
   if (e.target.id === 'lbq') location.hash = e.target.value ? '#/leaderboard/' + encodeURIComponent(e.target.value) : '#/leaderboard';
 });
-$app.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'lf') signIn(); });
+$app.addEventListener('submit', e => { e.preventDefault(); if (e.target.id === 'lf') signIn(); else if (e.target.id === 'spf') savePassword(); });
 
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -1103,6 +1164,8 @@ document.addEventListener('click', e => {
     // Closing: keep the button where the reader is looking.
     if (!opening) { const btn = document.querySelector(`[data-act="moreList"][data-id="${id}"]`); if (btn) btn.scrollIntoView({ block: 'nearest' }); }
   }
+  else if (a === 'spShow') { V.showPw = b.checked; document.querySelectorAll('#spf input.input').forEach(i => { i.type = V.showPw ? 'text' : 'password'; }); }
+  else if (a === 'spLogout') { V.mustReset = false; V.setpw = null; logout(); }
   else if (a === 'askLogout') { V.askOut = true; render(); const c = document.querySelector('.dialog [data-act="noLogout"]'); if (c) c.focus(); }
   else if (a === 'noLogout') { if (b.classList.contains('overlay') && e.target.closest('.dialog')) return; V.askOut = false; render(); }
   else if (a === 'logout') { V.askOut = false; logout(); }
