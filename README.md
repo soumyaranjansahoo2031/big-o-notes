@@ -25,14 +25,14 @@ Timed class quizzes with a student site and an admin dashboard. Built with Node.
 **Admin**
 - **Tests:**
   - Schedule a test with its own name, a date, start time and duration. The same question paper can be reused in many tests.
-  - Add one or more question papers and choose who gets each one: groups, individual students, or "everyone else".
+  - Add one or more question papers and choose who gets each one, hall by hall: a whole hall, a hall's groups, individual students, or "everyone else". A student gets the paper picked for them by name first, then their group's, then their hall's, then "everyone else".
   - A paper can **jumble the question order**: same questions, a different fixed order.
 - **Analysis for each test:** the most-missed questions with how many picked each option, accuracy by topic, by position in the paper and by time into the test, time per question, and how each student's attempt ended. Exports to CSV.
 - **Question bank:** an editor with code blocks, 2–6 options, explanations and topics. Editing a paper re-marks existing attempts.
 - **Daily results:** what every student scored on a given day, plus a 14-day grid. Both export to CSV.
 - **Leaderboards** by hall and test, showing the students who took part.
 - **Students:** grouped by hall. Import a roster, change a student's group or hall, and **view the site as any student** (read-only).
-- **Groups:** a board to drag students between groups.
+- **Groups:** hall by hall: each hall has its own Group A, B, C…; drag students between them, add a group, or split a hall evenly. Students can only be in a group of their own hall.
 - **Notes:** the same notes students see.
 
 **Design:** a clean, flat look with light and dark modes (it follows the device setting until changed). Works on desktop and phone, and the left menu can be collapsed.
@@ -96,7 +96,7 @@ quizzes/         Starter quizzes, added to the database once on first run
 | Collection | Contents |
 |---|---|
 | `students` | `roll` (unique), `name`, `set` (the group) |
-| `sets` | Groups: `_id`, `name`, `order` |
+| `sets` | Groups: `_id`, `name`, `order`, `hall` (each group belongs to one hall; older groups got the hall most of their students are in) |
 | `quizzes` | `title`, `description`, `topics`, `duration`, `questions[]` |
 | `tests` | `date`, `start`, `duration`, `papers[{ quizId, everyone, sets[], rolls[], shuffle }]` |
 | `attempts` | `roll`, `quizId`, `status`, `startedAt`, `deadline`, `order`, `byQ`, `score`, `total`, `secs`, `auto` |

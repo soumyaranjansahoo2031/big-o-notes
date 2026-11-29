@@ -592,6 +592,22 @@ a.rrow:hover{background:var(--panel-2)}
 .col{background:var(--panel);border:1px dashed transparent;border-radius:var(--r);padding:12px;min-height:220px;box-shadow:inset 0 0 0 1px var(--line)}
 .col.over{border-color:var(--ink);background:var(--panel-2)}
 .col-head{display:flex;align-items:center;gap:8px;padding:4px 4px 12px}
+.hall-togs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.hall-lbl{min-width:64px;font-size:12.5px;font-weight:600;color:var(--mute)}
+/* Group cards: drag by the header (grip shows it can move) */
+.col-head.grp-handle{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grp-grip{display:inline-grid;place-items:center;width:22px;height:28px;margin:0 -2px 0 -6px;padding:0;border:0;border-radius:6px;background:none;color:var(--faint);cursor:grab;touch-action:none}
+.grp-grip svg{width:16px;height:16px;fill:currentColor}
+.grp-grip:hover,.grp-grip:focus-visible{color:var(--ink);background:var(--panel-2)}
+.col.grp-lift{position:fixed;z-index:80;margin:0;pointer-events:none;cursor:grabbing;transform:rotate(1.2deg) scale(1.02);box-shadow:inset 0 0 0 1px var(--line-3),0 18px 40px -12px var(--shadow);opacity:.96;transition:transform .12s ease}
+.col.grp-ph{min-height:120px;border:2px dashed var(--line-3);box-shadow:none;background:transparent}
+body.grp-dragging,body.grp-dragging *{cursor:grabbing!important;user-select:none}
+@media (prefers-reduced-motion:reduce){.col.grp-lift{transform:none;transition:none}}
+.grp-order{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:13px}
+.col-add{display:grid;place-content:center;justify-items:center;gap:4px;min-height:220px;border:1px dashed var(--line-3);box-shadow:none;background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.col-add:hover{background:var(--panel);color:var(--ink);border-color:var(--faint)}
+.col-add svg{width:20px;height:20px}
+.col-add small{font-size:12px;color:var(--faint)}
 .col-head b{font-size:14px;font-weight:600}
 .col-head .cnt{font-family:var(--mono);font-size:11px;color:var(--mute);border:1px solid var(--line-2);padding:0 6px;border-radius:4px}
 .col-head .spacer{flex:1}

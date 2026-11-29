@@ -166,13 +166,13 @@ async function refresh() {
 const blankQ = () => ({ t: '', q: '', c: '', o: ['', '', '', ''], a: 0, e: '', p: 0 });
 const newDraft = () => ({ title: '', description: '', duration: 30, topics: {}, questions: [blankQ()] });
 const draftOf = z => JSON.parse(JSON.stringify({ title: z.title, description: z.description, duration: z.duration || 30, topics: z.topics, questions: z.questions, version: z.updatedAt || null }));
-const blankPaper = () => ({ quizId: '', everyone: false, shuffle: false, sets: [], rolls: [] });
+const blankPaper = () => ({ quizId: '', everyone: false, shuffle: false, sets: [], halls: [], rolls: [] });
 function newTestDraft(d) {
   const t = new Date(now() + 3600e3); // next full hour, local time
   const date = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   return { title: '', date, start: `${String(t.getHours()).padStart(2, '0')}:00`, duration: 30, fullscreen: true, papers: [{ ...blankPaper(), everyone: true }] };
 }
-const testDraftOf = t => JSON.parse(JSON.stringify({ version: t.updatedAt || null, fullscreen: !!t.fullscreen, title: t.title, date: t.date, start: t.start, duration: t.duration, papers: t.papers.map(p => ({ id: p.id, quizId: p.quizId, everyone: p.everyone, shuffle: !!p.shuffle, sets: p.sets, rolls: p.rolls })) }));
+const testDraftOf = t => JSON.parse(JSON.stringify({ version: t.updatedAt || null, fullscreen: !!t.fullscreen, title: t.title, date: t.date, start: t.start, duration: t.duration, papers: t.papers.map(p => ({ id: p.id, quizId: p.quizId, everyone: p.everyone, shuffle: !!p.shuffle, sets: p.sets, halls: p.halls || [], rolls: p.rolls })) }));
 
 /* ---------- Shared bits ---------- */
 // The left panel: everyday pages first, then the management pages under an "Admin panel" label (ADMIN_NAV, kept last).
@@ -207,7 +207,9 @@ function shell(head, body) {
 const head = (title, sub, actions = '', crumb = '') => `<div class="ahead"><div>${crumb ? `<div class="crumb">${crumb}</div>` : ''}<h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="row">${actions}</div>` : ''}</div>`;
 const pctBadge = (s, t) => { const f = t ? s / t : 0; return `<span class="badge ${f >= .75 ? 'ok' : f >= .5 ? 'accent' : 'bad'}">${s}/${t}</span>`; };
 const bar = (label, f, value, title) => `<div class="bar" title="${esc(title || '')}"><span class="lab">${label}</span><div class="track"><i class="${f < .5 ? 'low' : ''}" style="width:${Math.max(0, Math.min(1, f)) * 100}%"></i></div><span class="v">${value}</span></div>`;
-const groupName = (sets, id) => id ? ((sets.find(s => s.id === id) || {}).name || id) : 'No group';
+const groupName = (sets, id) => id ? ((g => g.label || g.name || id)(sets.find(s => s.id === id) || {})) : 'No group';
+/** A student's own hall's groups (plus the one they are in, if it is from elsewhere). */
+const groupsFor = (sets, s) => sets.filter(g => (g.hall || null) === (s.hall || null) || g.id === s.set);
 const armed = (key, idle, armedText, cls = 'btn-danger btn-sm', extra = '') => `<button type="button" class="btn ${cls}${V.confirm === key ? ' armed' : ''}" data-act="${key.split(':')[0]}"${extra}>${V.confirm === key ? armedText : idle}</button>`;
 const empty = (ic, title, text, action = '') => `<div class="card empty">${ic ? `<div class="ico">${icon(ic)}</div>` : ''}<h3>${title}</h3><p>${text}</p>${action}</div>`;
 const fmtTime = ms => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -218,7 +220,7 @@ function rel(ms) {
   return s >= 0 ? `in ${t}` : `${t} ago`;
 }
 const quizOptions = (list, val, first) => `<option value="">${esc(first)}</option>` + list.map(z => `<option value="${esc(z.id)}"${z.id === val ? ' selected' : ''}>${esc(z.title)} (${z.count} Q)</option>`).join('');
-const audienceText = (p, sets) => [p.everyone ? 'Everyone else' : '', ...p.sets.map(id => groupName(sets, id)), p.rolls.length ? `${p.rolls.length} picked student${p.rolls.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' + ') || 'Nobody';
+const audienceText = (p, sets) => [p.everyone ? 'Everyone else' : '', ...(p.halls || []).map(h => `${hallName(h)} (whole hall)`), ...p.sets.map(id => groupName(sets, id)), p.rolls.length ? `${p.rolls.length} picked student${p.rolls.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' + ') || 'Nobody';
 
 function statusBadge(t) {
   if (t.status === 'live') return '<span class="badge ok"><span class="dot"></span>Live</span>';
@@ -307,7 +309,8 @@ function resolve(D, students) {
     const P = D.papers;
     const i = P.findIndex(p => p.rolls.includes(s.roll));
     const j = i >= 0 ? i : (s.set ? P.findIndex(p => p.sets.includes(s.set)) : -1);
-    const k = j >= 0 ? j : P.findIndex(p => p.everyone);
+    const h = j >= 0 ? j : (s.hall ? P.findIndex(p => (p.halls || []).includes(s.hall)) : -1);
+    const k = h >= 0 ? h : P.findIndex(p => p.everyone);
     res.set(s.roll, k);
   }
   return res;
@@ -316,6 +319,8 @@ function resolve(D, students) {
 function viewTest() {
   const d = V.data, D = V.draft, S = d.students, sets = d.sets;
   const res = resolve(D, S);
+  // Halls with students, in order (numbers by value), no hall last.
+  const hallList = [...new Set(S.map(s => s.hall || null))].sort((a, b) => (a === null) - (b === null) || String(a).localeCompare(String(b), undefined, { numeric: true }));
   const countFor = i => [...res.values()].filter(x => x === i).length;
   const none = S.filter(s => res.get(s.roll) < 0);
   const paper = (p, i) => {
@@ -333,9 +338,13 @@ function viewTest() {
       <div class="field"><span class="lbl">Who gets Set ${PL[i]}</span>
         <div class="tog-row">
           <button type="button" class="tog${p.everyone ? ' on' : ''}" data-act="togAll" data-pi="${i}">${icon('users')}Everyone else</button>
-          ${sets.map(s => `<button type="button" class="tog${p.sets.includes(s.id) ? ' on' : ''}" data-act="togSet" data-pi="${i}" data-id="${esc(s.id)}">${icon('layers')}${esc(s.name)} <span class="muted">${s.count}</span></button>`).join('')}
           <button type="button" class="tog${open ? ' on' : ''}${p.rolls.length ? ' has' : ''}" data-act="pickOpen" data-pi="${i}">${icon('plus')}${p.rolls.length ? `${p.rolls.length} picked student${p.rolls.length === 1 ? '' : 's'}` : 'Pick students'}</button>
         </div>
+        ${hallList.map(h => { const gs = sets.filter(g => (g.hall || null) === h); if (!h && !gs.length) return ''; return `<div class="hall-togs"><span class="hall-lbl">${esc(hallName(h))}</span>
+          ${h ? `<button type="button" class="tog${(p.halls || []).includes(h) ? ' on' : ''}" data-act="togHall" data-pi="${i}" data-h="${esc(h)}" data-tip="Every student in ${esc(hallName(h))}, except those whose group or name is given another set.">${icon('users')}Whole hall <span class="muted">${S.filter(s => s.hall === h).length}</span></button>` : ''}
+          ${gs.map(s => `<button type="button" class="tog${p.sets.includes(s.id) ? ' on' : ''}" data-act="togSet" data-pi="${i}" data-id="${esc(s.id)}">${icon('layers')}${esc(s.name)} <span class="muted">${s.count}</span></button>`).join('')}
+        </div>`; }).join('')}
+        <p class="hint" style="margin-top:6px">A student gets the set picked for them by name first, then their group's, then their whole hall's, then “Everyone else”.</p>
       </div>
       ${open ? `<div class="picker slide-in">
         <div class="row"><div class="search" style="flex:1">${icon('search')}<input class="input" id="pickq" type="search" placeholder="Search name or roll" value="${esc(V.pickQ)}" style="min-height:38px"></div>
@@ -754,7 +763,7 @@ function viewQuiz() {
   const A = D.attempts.filter(inSet), notTaken = D.notTaken.filter(inSet), n = A.length;
   const actions = `<a class="btn btn-ghost" href="#/edit/${esc(z.id)}">${icon('edit')}Edit questions</a>${D.attempts.length ? `<button class="btn btn-ghost" data-act="csv">${icon('download')}CSV</button>` : ''}${armed('delquiz', `${icon('trash')}Delete`, `Delete quiz + ${D.attempts.length} attempt${D.attempts.length === 1 ? '' : 's'}?`, 'btn-danger')}`;
   const tests = D.tests.length ? D.tests.map(t => `<a class="badge${t.status === 'upcoming' ? ' accent' : t.status === 'live' ? ' ok' : ''}" style="text-decoration:none" href="#/test/${esc(t.id)}">${esc(short(t.date))} · ${esc(hm(t.start))}${t.status === 'live' ? ' · live' : ''}</a>`).join(' ') : '<span class="badge warn">Not in any test</span> <a href="#/test/new" style="font-size:14px">Schedule it</a>';
-  const segs = [['all', 'All'], ...D.sets.map(s => [s.id, s.name]), ['none', 'No group']];
+  const segs = [['all', 'All'], ...D.sets.map(s => [s.id, s.label || s.name]), ['none', 'No group']];
   const top = `<div class="row" style="margin-bottom:16px;gap:6px"><span class="muted" style="font-size:14px;margin-right:4px">In tests:</span>${tests}</div>
     ${D.inProgress.length ? `<p class="note" style="margin-bottom:16px"><b>${D.inProgress.length}</b> student${D.inProgress.length === 1 ? ' is' : 's are'} taking this right now: ${D.inProgress.map(s => esc(s.name)).join(', ')}.</p>` : ''}
     ${D.attempts.length ? `<div class="toolbar"><div class="seg">${segs.map(([k, t]) => `<button class="${f === k ? 'on' : ''}" data-act="setfilter" data-f="${esc(k)}">${esc(t)}</button>`).join('')}</div></div>` : ''}`;
@@ -1083,32 +1092,110 @@ function showBoard(d, fade) {
 
 
 /* ---------- Groups ---------- */
+/** The hall the Groups page shows ('' = no hall): the one picked, else the first. */
+function groupHall() {
+  const tabs = ((V.data && V.data.halls) || []).map(h => h ?? '');
+  return V.hallG !== undefined && tabs.includes(V.hallG) ? V.hallG : (tabs[0] ?? '');
+}
 function viewSets() {
   const { sets, students, halls = [] } = V.data;
-  const q = V.q.trim().toLowerCase(), hg = V.hallG || 'all', withHall = students.filter(s => s.hall).length;
-  const match = s => (!q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)) && (hg === 'all' || (hg === '' ? !s.hall : s.hall === hg));
-  const hallName = h => /^hall\b/i.test(h) ? h : 'Hall ' + h;
-  const nHalls = halls.filter(Boolean).length;
-  const cols = [{ id: null, name: 'No group' }, ...sets];
-  const sel = V.sel;
-  const card = s => `<div class="st${sel.has(s.roll) ? ' sel' : ''}" draggable="true" data-roll="${esc(s.roll)}" role="checkbox" aria-checked="${sel.has(s.roll)}" tabindex="0">${avatar(s.name, 'sm')}<span class="nm">${esc(s.name)}<small>${esc(s.roll)}${s.hall ? ` · ${esc(hallName(s.hall))}` : ''}</small></span><span class="box">${icon('check')}</span></div>`;
+  const hk = h => h ?? '', hg = groupHall();
+  const mine = students.filter(s => hk(s.hall) === hg);
+  const hallSets = sets.filter(g => hk(g.hall) === hg), ids = new Set(hallSets.map(g => g.id));
+  const groupIn = s => (ids.has(s.set) ? s.set : null);      // a group from another hall counts as none here
+  const q = V.q.trim().toLowerCase();
+  const match = s => !q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q);
+  const used = new Set(hallSets.map(g => (String(g.name).match(/^Group ([A-Z])$/) || [])[1]).filter(Boolean));
+  const next = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c => !used.has(c));
+  const cols = [{ id: null, name: 'No group' }, ...hallSets];
+  const sel = V.sel, here = hallName(hg || null);
+  const card = s => `<div class="st${sel.has(s.roll) ? ' sel' : ''}" draggable="true" data-roll="${esc(s.roll)}" role="checkbox" aria-checked="${sel.has(s.roll)}" tabindex="0">${avatar(s.name, 'sm')}<span class="nm">${esc(s.name)}<small>${esc(s.roll)}</small></span><span class="box">${icon('check')}</span></div>`;
   const col = c => {
-    const list = students.filter(s => (s.set || null) === c.id && match(s));
-    const total = students.filter(s => (s.set || null) === c.id).length;
+    const list = mine.filter(s => groupIn(s) === c.id && match(s));
+    const total = mine.filter(s => groupIn(s) === c.id).length;
     const name = c.id !== null && V.renaming === c.id ? `<input class="input" id="rename" value="${esc(c.name)}" maxlength="30" data-id="${esc(c.id)}" aria-label="Group name">` : `<b>${esc(c.name)}</b><span class="cnt">${total}</span>`;
-    return `<section class="col" data-drop="${c.id === null ? '' : esc(c.id)}">
-      <div class="col-head">${name}<span class="spacer"></span>${c.id !== null && V.renaming !== c.id ? `<button class="btn btn-ghost btn-icon" data-act="rename" data-id="${esc(c.id)}" title="Rename" aria-label="Rename ${esc(c.name)}">${icon('edit')}</button>${armed('delset:' + c.id, icon('trash'), 'Delete?', 'btn-danger btn-sm', ` data-id="${esc(c.id)}" title="Delete group"`)}` : ''}</div>
+    const movable = c.id !== null && V.renaming !== c.id && hallSets.length > 1;
+    return `<section class="col" data-drop="${c.id === null ? '' : esc(c.id)}"${c.id !== null ? ` data-gid="${esc(c.id)}"` : ''}>
+      <div class="col-head${movable ? ' grp-handle' : ''}">${movable ? `<button type="button" class="grp-grip" data-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}: drag it, or press the left and right arrow keys" title="Drag to move · or press ← →"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>` : ''}${name}<span class="spacer"></span>${c.id !== null && V.renaming !== c.id ? `<button class="btn btn-ghost btn-icon" data-act="rename" data-id="${esc(c.id)}" title="Rename" aria-label="Rename ${esc(c.name)}">${icon('edit')}</button>${armed('delset:' + c.id, icon('trash'), 'Delete?', 'btn-danger btn-sm', ` data-id="${esc(c.id)}" title="Delete group"`)}` : ''}</div>
       <div class="col-list">${list.map(card).join('') || `<p class="muted" style="font-size:13.5px;text-align:center;padding:18px 6px">${q ? 'No matches' : 'Drag students here'}</p>`}</div>
     </section>`;
   };
+  const addCol = `<button type="button" class="col col-add" data-act="addset">${icon('plus')}<span>Add ${next ? `Group ${next}` : 'a group'}</span><small>to ${esc(here)}</small></button>`;
+  const tabs = halls.length > 1 || hg ? `<div class="seg" role="tablist" aria-label="Hall">${halls.map(h => `<button class="${hk(h) === hg ? 'on' : ''}" role="tab" aria-selected="${hk(h) === hg}" data-act="grpHall" data-h="${esc(hk(h))}" data-tip="Groups and students of ${esc(hallName(h))}. Each hall has its own groups.">${esc(hallName(h))} <span class="n">${students.filter(s => hk(s.hall) === hk(h)).length}</span></button>`).join('')}</div>` : '';
   const selbar = sel.size ? `<div class="selbar slide-in"><b>${sel.size} selected</b><span style="opacity:.7">Move to</span>${cols.map(c => `<button class="btn btn-sm ${c.id === null ? 'btn-ghost' : 'btn-primary'}" data-act="moveSel" data-id="${c.id === null ? '' : esc(c.id)}">${esc(c.name)}</button>`).join('')}<span class="spacer"></span><button class="btn btn-ghost btn-sm" data-act="clearSel">Clear</button></div>` : '';
   return shell(
-    head('Groups', 'Groups make it quick to hand question sets to many students at once when you schedule a test. Students never see their group. Tap students to select them, then choose a group to move them to. On a computer you can also drag them.',
-      `${nHalls ? armed('hallgroups', `${icon('layers')}Groups by hall`, `Put ${withHall} students in ${nHalls} hall group${nHalls === 1 ? '' : 's'}?`, 'btn-ghost') : ''}${armed('split', `${icon('shuffle')}Split evenly`, `Re-split all ${students.length} students?`, 'btn-ghost')}<button class="btn btn-primary" data-act="addset">${icon('plus')}Add group</button>`),
-    `<div class="toolbar"><div class="search">${icon('search')}<input class="input" id="sq" type="search" placeholder="Find a student" value="${esc(V.q)}"></div>${halls.some(Boolean) ? `<select class="input" id="hallG" style="width:auto;min-height:40px" aria-label="Hall"><option value="all">All halls</option>${halls.filter(Boolean).map(h => `<option value="${esc(h)}"${hg === h ? ' selected' : ''}>${esc(hallName(h))}</option>`).join('')}${halls.includes(null) ? `<option value=""${hg === '' ? ' selected' : ''}>No hall</option>` : ''}</select>` : ''}<button class="btn btn-ghost btn-sm" data-act="selectAll">Select all shown</button></div>
+    head('Groups', 'Each hall has its own groups: Group A, B, C… Use them to hand question sets to many students at once when you schedule a test. Students never see their group. Tap students to select them, then choose a group to move them to. On a computer you can also drag them.',
+      `${hallSets.length ? armed('split', `${icon('shuffle')}Split evenly`, `Re-split ${mine.length} students of ${here} across ${hallSets.length} groups?`, 'btn-ghost') : ''}<button class="btn btn-primary" data-act="addset">${icon('plus')}Add ${next ? `Group ${next}` : 'group'}</button>`),
+    `<div class="toolbar">${tabs}<div class="search">${icon('search')}<input class="input" id="sq" type="search" placeholder="Find a student" value="${esc(V.q)}"></div><button class="btn btn-ghost btn-sm" data-act="selectAll">Select all shown</button>${hallSets.length > 1 ? `<span class="grp-order"><span class="muted">Order</span><button class="btn btn-ghost btn-sm" data-act="grpSort" data-tip="Put this hall's groups in name order: Group A, B, C…">${icon('list')}Sort A–Z</button><button class="btn btn-ghost btn-sm" data-act="grpReset" data-tip="Back to the order the groups were made in.">${icon('history')}Reset</button></span>` : ''}</div>
     ${selbar}
-    ${students.length ? `<div class="board">${cols.map(col).join('')}</div>` : empty('users', 'No students yet', 'Import your class roster on the Students page, or students appear when they sign in.', `<a class="btn btn-primary" href="#/students">${icon('upload')}Import roster</a>`)}`);
+    ${students.length ? `<div class="board">${cols.map(col).join('')}${addCol}</div>` : empty('users', 'No students yet', 'Import your class roster on the Students page.', `<a class="btn btn-primary" href="#/students">${icon('upload')}Import roster</a>`)}`);
 }
+
+/** New order for the shown hall's groups (ids): shown at once, then saved; undone if saving fails. */
+async function setGroupOrder(ids, msg, focusId) {
+  const hg = groupHall(), all = V.data.sets, mine = all.filter(g => (g.hall ?? '') === hg);
+  if (ids.length !== mine.length || ids.every((id, i) => id === mine[i].id)) { if (msg) toast('Already in that order'); return; }
+  const byId = new Map(mine.map(g => [g.id, g])), before = all.slice();
+  let k = 0;
+  V.data.sets = all.map(g => (g.hall ?? '') === hg ? byId.get(ids[k++]) : g);
+  render();
+  if (focusId) { const g = document.querySelector(`.grp-grip[data-id="${CSS.escape(focusId)}"]`); if (g) g.focus(); }
+  try { await api('/api/admin/sets/order', 'POST', { ids }); if (msg) toast(msg); }
+  catch (err) { V.data.sets = before; render(); toast(err.message, true); }
+}
+
+/* Reordering group cards by dragging: press on a group's header (mouse or finger) and move. The card lifts and follows
+   the pointer, a gap shows where it will land, and the page scrolls near the top or bottom edge. A press that barely
+   moves is just a click. Students keep their own drag (onto a group) as before. */
+let gDrag = null;
+$app.addEventListener('pointerdown', e => {
+  if (V.page !== 'sets' || gDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const head = e.target.closest('.col-head.grp-handle');
+  if (!head || (e.target.closest('button, input, a, select') && !e.target.closest('.grp-grip'))) return;
+  const col = head.closest('.col'), board = col.parentElement, sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+  let r, dx, dy, ph = null, lastY = sy, raf = 0;
+  const scroll = () => { raf = 0; if (!gDrag) return; const edge = 70, v = lastY < edge ? -(edge - lastY) / 4 : lastY > innerHeight - edge ? (lastY - innerHeight + edge) / 4 : 0; if (v) { scrollBy(0, v); raf = requestAnimationFrame(scroll); } };
+  const lift = () => {
+    r = col.getBoundingClientRect(); dx = sx - r.left; dy = sy - r.top;
+    ph = document.createElement('div'); ph.className = 'col grp-ph'; ph.style.height = r.height + 'px';
+    board.insertBefore(ph, col);
+    // Lifted onto <body>, so nothing around the board (a transform, an animation) can shift where it is drawn.
+    document.body.appendChild(col);
+    Object.assign(col.style, { width: r.width + 'px', height: r.height + 'px', left: r.left + 'px', top: r.top + 'px' });
+    col.classList.add('grp-lift'); document.body.classList.add('grp-dragging');
+    gDrag = { col };
+  };
+  const move = ev => {
+    if (ev.pointerId !== pid) return;
+    if (!gDrag) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return; lift(); }
+    ev.preventDefault();
+    col.style.left = ev.clientX - dx + 'px'; col.style.top = ev.clientY - dy + 'px';
+    lastY = ev.clientY; if (!raf) raf = requestAnimationFrame(scroll);
+    // The nearest other group card decides: left half -> before it, right half -> after it.
+    let best = null, bd = Infinity;
+    for (const o of board.querySelectorAll('.col[data-gid]:not(.grp-lift)')) {
+      const b = o.getBoundingClientRect(), d = Math.hypot(ev.clientX - (b.left + b.width / 2), ev.clientY - (b.top + b.height / 2));
+      if (d < bd) { bd = d; best = o; }
+    }
+    if (best) { const b = best.getBoundingClientRect(), at = ev.clientX < b.left + b.width / 2 ? best : best.nextSibling; if (at !== ph && ph.nextSibling !== at) board.insertBefore(ph, at); }
+  };
+  const end = ev => {
+    if (ev.pointerId !== pid) return;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    if (raf) cancelAnimationFrame(raf);
+    if (!gDrag) return;
+    board.insertBefore(col, ph); ph.remove();
+    col.classList.remove('grp-lift'); document.body.classList.remove('grp-dragging');
+    Object.assign(col.style, { width: '', height: '', left: '', top: '' });
+    gDrag = null;
+    // A drag is not a click on whatever is under the pointer (only the click that may follow this release).
+    const stop = ce => { ce.stopPropagation(); ce.preventDefault(); };
+    addEventListener('click', stop, { capture: true, once: true });
+    setTimeout(() => removeEventListener('click', stop, { capture: true }), 0);
+    setGroupOrder([...board.querySelectorAll('.col[data-gid]')].map(c => c.dataset.gid), '');
+  };
+  addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+});
 
 /* ---------- Students ---------- */
 function viewStudents() {
@@ -1119,13 +1206,13 @@ function viewStudents() {
   const list = S.filter(s => (!q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)) && (f === 'all' || (f === 'none' ? !s.set : s.set === f))
     && (hf === 'all' || hk(s.hall) === hf));
   const count = h => S.filter(s => hk(s.hall) === hk(h)).length;
-  const setSel = s => `<select class="input" style="min-height:36px;width:auto;font-size:13.5px" data-act="studentSet" data-roll="${esc(s.roll)}" aria-label="Group for ${esc(s.name)}"><option value="">No group</option>${sets.map(x => `<option value="${esc(x.id)}"${x.id === s.set ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+  const setSel = s => `<select class="input" style="min-height:36px;width:auto;font-size:13.5px" data-act="studentSet" data-roll="${esc(s.roll)}" aria-label="Group for ${esc(s.name)}"><option value="">No group</option>${groupsFor(sets, s).map(x => `<option value="${esc(x.id)}"${x.id === s.set ? ' selected' : ''}>${esc((x.hall || null) === (s.hall || null) ? x.name : x.label)}</option>`).join('')}</select>`;
   const imp = V.showImport ? `<section class="card pad slide-in" style="margin-bottom:18px">
       <div class="card-head"><div><h3>Import roster</h3><p class="muted" style="font-size:14px;margin-top:2px">One student per line: roll number, then name. Paste straight from a spreadsheet. Existing roll numbers get their name updated.</p></div></div>
       <textarea class="input mono" id="imp" style="min-height:160px" placeholder="N24H01B0245	Vega&#10;N24H01B0117	G. Madhu Mitha">${esc(V.importText)}</textarea>
       <div class="row" style="margin-top:12px">
         <label class="lbl" for="impSet">Put them in</label>
-        <select class="input" id="impSet" style="width:auto"><option value="">No group (or keep current)</option>${sets.map(x => `<option value="${esc(x.id)}"${V.importSet === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+        <select class="input" id="impSet" style="width:auto"><option value="">No group (or keep current)</option>${sets.map(x => `<option value="${esc(x.id)}"${V.importSet === x.id ? ' selected' : ''}>${esc(x.label || x.name)}</option>`).join('')}</select>
         <label class="lbl" for="impHall">Hall</label>
         <input class="input" id="impHall" style="width:110px" maxlength="20" placeholder="e.g. 5" value="${esc(V.importHall)}" list="hallList">
         <label class="lbl" for="impPw" data-tip="New students sign in with this once, then must choose their own password. Students already on the list keep theirs.">Temporary password</label>
@@ -1156,7 +1243,7 @@ function viewStudents() {
     <div class="toolbar">${tabs}</div>
     <div class="toolbar">
       <div class="search">${icon('search')}<input class="input" id="sq" type="search" placeholder="Search name or roll" value="${esc(V.q)}"></div>
-      <select class="input" id="setF" style="width:auto"><option value="all">All groups</option>${sets.map(x => `<option value="${esc(x.id)}"${f === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="none"${f === 'none' ? ' selected' : ''}>No group</option></select>
+      <select class="input" id="setF" style="width:auto"><option value="all">All groups</option>${sets.map(x => `<option value="${esc(x.id)}"${f === x.id ? ' selected' : ''}>${esc(x.label || x.name)}</option>`).join('')}<option value="none"${f === 'none' ? ' selected' : ''}>No group</option></select>
       <datalist id="hallList">${halls.filter(Boolean).map(h => `<option value="${esc(h)}">`).join('')}</datalist>
       <span class="muted" style="font-size:14px">${list.length} shown</span>
     </div>
@@ -1175,7 +1262,7 @@ function viewStudent() {
         <form id="nf" class="stack" style="gap:14px" novalidate>
           <div class="field"><label for="nn">Name</label><input class="input" id="nn" maxlength="60" value="${esc(s.name)}"></div>
           <div class="field"><label for="nh">Hall <span class="muted" style="font-weight:400">(leaderboards are per hall)</span></label><input class="input" id="nh" maxlength="20" placeholder="e.g. 5" value="${esc(s.hall || '')}"></div>
-          <div class="field"><label for="ns">Group</label><select class="input" id="ns"><option value="">No group</option>${sets.map(x => `<option value="${esc(x.id)}"${x.id === s.set ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+          <div class="field"><label for="ns">Group</label><select class="input" id="ns"><option value="">No group</option>${groupsFor(sets, s).map(x => `<option value="${esc(x.id)}"${x.id === s.set ? ' selected' : ''}>${esc(x.label || x.name)}</option>`).join('')}</select></div>
           <div class="row"><button class="btn btn-primary"${V.busy ? ' disabled' : ''}>Save</button><span class="spacer"></span>${armed('delstudent', `${icon('trash')}Delete student`, 'Delete student and scores?')}</div>
         </form>
       </section>
@@ -1420,7 +1507,6 @@ $app.addEventListener('change', async e => {
   if (el.id === 'tpw') { V.tempPw = el.value; return; }
   if (el.id === 'lbT') { V.lbTest = el.value; V.lbHall = V.data.hall; switchBoard(); return; }
   if (el.id === 'hallF') { V.hallFilter = el.value; render(); return; }
-  if (el.id === 'hallG') { V.hallG = el.value; render(); return; }
   if (V.page === 'test' && el.dataset.tf) { V.draft[el.dataset.tf] = el.value; markDirty(); return; } // no redraw: typing and tabbing keep their place
   if (V.page === 'test' && el.dataset.pf === 'quizId') {
     const p = V.draft.papers[+el.dataset.pi];
@@ -1461,6 +1547,15 @@ $app.addEventListener('submit', async e => {
 });
 
 $app.addEventListener('keydown', e => {
+  if (e.target.classList && e.target.classList.contains('grp-grip') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    const id = e.target.dataset.id, ids = V.data.sets.filter(g => (g.hall ?? '') === groupHall()).map(g => g.id);
+    const i = ids.indexOf(id), j = i + (e.key === 'ArrowLeft' ? -1 : 1);
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setGroupOrder(ids, '', id);
+    return;
+  }
   if (e.key === 'Escape' && V.menu) { V.menu = false; document.body.style.overflow = ''; render(); const b = document.querySelector('.amenu'); if (b) b.focus(); return; }
   if (e.target.id === 'rename') {
     if (e.key === 'Escape') { V.renaming = null; render(); }
@@ -1670,6 +1765,7 @@ $app.addEventListener('click', async e => {
     else if (a === 'addpaper') { D.papers.push(blankPaper()); }
     else if (a === 'delpaper') { D.papers.splice(i, 1); if (V.pick === i) V.pick = null; }
     else if (a === 'togAll') { const on = !p.everyone; D.papers.forEach(x => { x.everyone = false; }); p.everyone = on; }
+    else if (a === 'togHall') { const h = b.dataset.h; p.halls = p.halls || []; if (p.halls.includes(h)) p.halls = p.halls.filter(x => x !== h); else { D.papers.forEach(x => { x.halls = (x.halls || []).filter(y => y !== h); }); p.halls.push(h); } }
     else if (a === 'togSet') { const id = b.dataset.id; if (p.sets.includes(id)) p.sets = p.sets.filter(x => x !== id); else { D.papers.forEach(x => { x.sets = x.sets.filter(y => y !== id); }); p.sets.push(id); } }
     else if (a === 'pickOpen') { V.pick = V.pick === i ? null : i; V.pickQ = ''; }
     else if (a === 'pickAll') { const q = V.pickQ.trim().toLowerCase(); const rs = V.data.students.filter(s => !q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)).map(s => s.roll); D.papers.forEach(x => { x.rolls = x.rolls.filter(y => !rs.includes(y)); }); p.rolls = [...new Set([...p.rolls, ...rs])]; }
@@ -1685,13 +1781,21 @@ $app.addEventListener('click', async e => {
   // Groups board
   if (a === 'clearSel') { V.sel = new Set(); render(); return; }
   if (a === 'selectAll') {
-    const q = V.q.trim().toLowerCase(), hg = V.hallG || 'all';
-    V.data.students.filter(s => (!q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)) && (hg === 'all' || (hg === '' ? !s.hall : s.hall === hg))).forEach(s => V.sel.add(s.roll));
+    const q = V.q.trim().toLowerCase(), hg = groupHall();
+    V.data.students.filter(s => (!q || s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)) && (s.hall ?? '') === hg).forEach(s => V.sel.add(s.roll));
     render(); return;
   }
   if (a === 'moveSel') return assign([...V.sel], b.dataset.id || null);
   if (a === 'rename') { V.renaming = b.dataset.id; render(); const i = document.getElementById('rename'); if (i) { i.focus(); i.select(); } return; }
-  if (a === 'addset') { try { const r = await api('/api/admin/sets', 'POST', {}); toast(`${r.name} created`); refresh(); } catch (err) { toast(err.message, true); } return; }
+  if (a === 'addset') { try { const r = await api('/api/admin/sets', 'POST', { hall: groupHall() || null }); toast(`${r.label || r.name} created`); refresh(); } catch (err) { toast(err.message, true); } return; }
+  if (a === 'grpSort' || a === 'grpReset') {
+    const mine = V.data.sets.filter(g => (g.hall ?? '') === groupHall()).slice();
+    if (a === 'grpSort') mine.sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true, sensitivity: 'base' }));
+    else mine.sort((x, y) => x.id.length - y.id.length || x.id.localeCompare(y.id, undefined, { numeric: true }));   // ids are given in the order groups are made
+    setGroupOrder(mine.map(g => g.id), a === 'grpSort' ? 'Groups sorted A–Z' : 'Group order reset');
+    return;
+  }
+  if (a === 'grpHall') { V.hallG = b.dataset.h; V.sel = new Set(); V.confirm = ''; render(); return; }
   if (a === 'unlockKeys') {
     if (V.confirm !== 'unlockKeys') { V.confirm = 'unlockKeys'; render(); return; }
     V.confirm = '';
@@ -1707,16 +1811,10 @@ $app.addEventListener('click', async e => {
     try { const r = await api('/api/admin/sets/' + encodeURIComponent(b.dataset.id), 'DELETE'); toast(`Group deleted. ${r.studentsUnassigned} student${r.studentsUnassigned === 1 ? '' : 's'} moved to No group.`); refresh(); } catch (err) { toast(err.message, true); }
     return;
   }
-  if (a === 'hallgroups') {
-    if (V.confirm !== 'hallgroups') { V.confirm = 'hallgroups'; render(); return; }
-    V.confirm = '';
-    try { const r = await api('/api/admin/hall-groups', 'POST', {}); toast(`${r.moved} students put in ${r.halls} hall group${r.halls === 1 ? '' : 's'}${r.made ? ` (${r.made} new)` : ''}`); refresh(); } catch (err) { toast(err.message, true); render(); }
-    return;
-  }
   if (a === 'split') {
     if (V.confirm !== 'split') { V.confirm = 'split'; render(); return; }
     V.confirm = '';
-    try { const r = await api('/api/admin/split', 'POST', {}); toast(`Split ${r.students} students across ${r.sets} groups`); refresh(); } catch (err) { toast(err.message, true); }
+    try { const r = await api('/api/admin/split', 'POST', { hall: groupHall() || null }); toast(`Split ${r.students} students across ${r.sets} groups in ${hallName(r.hall)}`); refresh(); } catch (err) { toast(err.message, true); render(); }
     return;
   }
 

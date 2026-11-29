@@ -47,7 +47,7 @@ const db = client.db(DB_NAME);
 const students = db.collection('students');  // { roll, name, set }
 const quizzes = db.collection('quizzes');    // question bank: { _id, title, description, topics, duration, questions[] }
 const tests = db.collection('tests');        // scheduled tests: { _id, title, date, start, duration, papers[{ id, quizId, everyone, sets[], rolls[] }] }
-const sets = db.collection('sets');          // admin-only groups: { _id, name, order }
+const sets = db.collection('sets');          // admin-only groups, each in one hall: { _id, name, order, hall } (hall null = no hall)
 // One attempt per student per TEST (a quiz can be reused in many tests): { roll, testId, quizId, testTitle, status, startedAt, deadline, byQ, ans, score, total, secs, at, auto }
 const attempts = db.collection('attempts');
 const schedule = db.collection('schedule');  // legacy, migrated into tests
@@ -235,9 +235,11 @@ const isLocked = a => isDone(a) && a.revealAt && Date.now() < +new Date(a.reveal
 
 /* ---------- Who gets which paper ----------
    In a test, a student gets the paper that names them individually, else the paper for their set, else the "everyone else" paper. */
-function paperFor(test, roll, set) {
+/** The paper a student gets: picked by name first, then their group's, then their whole hall's, then "everyone else". */
+function paperFor(test, roll, set, hall) {
   const P = test.papers || [];
-  return P.find(p => (p.rolls || []).includes(roll)) || (set && P.find(p => (p.sets || []).includes(set))) || P.find(p => p.everyone) || null;
+  return P.find(p => (p.rolls || []).includes(roll)) || (set && P.find(p => (p.sets || []).includes(set)))
+    || (hall && P.find(p => (p.halls || []).includes(hall))) || P.find(p => p.everyone) || null;
 }
 
 /** What one student can see: every scheduled test that gives them a paper, each one separate (even when two
@@ -252,7 +254,7 @@ async function studentView(s) {
   const name = (title, quizId) => title || (Z.get(quizId) || {}).title || 'Test';
   const items = new Map();
   for (const test of T) {
-    const p = paperFor(test, s.roll, group);
+    const p = paperFor(test, s.roll, group, s.hall);
     if (!p) continue;
     const a = byTest.get(test._id);
     const quizId = a ? a.quizId : p.quizId; // an attempt keeps the paper it started with
@@ -347,7 +349,18 @@ const readOnly = (req, res, next) => req.preview
   : next();
 
 /* ---------- Startup: seed and migrate ---------- */
+/* Groups belong to a hall (each hall has its own Group A, B, C…). Groups made before that get the hall most of
+   their students are in, once. */
+async function migrateGroupHalls() {
+  for (const g of await sets.find({ hall: { $exists: false } }).toArray()) {
+    const n = new Map();
+    for (const s of await students.find({ set: g._id }, { projection: { hall: 1 } }).toArray()) if (s.hall) n.set(s.hall, (n.get(s.hall) || 0) + 1);
+    const hall = [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+    await sets.updateOne({ _id: g._id, hall: { $exists: false } }, { $set: { hall } });
+  }
+}
 async function startup() {
+  await migrateGroupHalls();
   for (const z of await quizzes.find({ date: { $exists: true } }).toArray()) {
     if (isDate(z.date)) { try { await schedule.updateOne({ date: z.date, set: 'ALL' }, { $setOnInsert: { quizId: z._id } }, { upsert: true }); } catch (e) {} }
     await quizzes.updateOne({ _id: z._id }, { $unset: { date: '' } });
@@ -418,7 +431,7 @@ async function startup() {
     const S = new Map((await students.find({}).toArray()).map(s => [s.roll, s]));
     for (const a of noTest) {
       const s = S.get(a.roll);
-      const t = T.find(x => { const p = paperFor(x, a.roll, s ? s.set : null); return p && p.quizId === a.quizId; });
+      const t = T.find(x => { const p = paperFor(x, a.roll, s ? s.set : null, s ? s.hall : null); return p && p.quizId === a.quizId; });
       await attempts.updateOne({ _id: a._id }, { $set: { testId: t ? t._id : 'old-' + a.quizId } });
     }
     console.log(`Linked ${noTest.length} older attempt(s) to their tests`);
@@ -740,7 +753,7 @@ app.post('/api/tests/:id/answer', auth, readOnly, async (req, res) => {
   const id = String(req.params.id), s = req.student, roll = s.roll;
   const [T, SETS, Z] = await Promise.all([getTests(), getSets(), getQuizzes()]);
   const test = T.find(x => x._id === id);
-  const p = test && paperFor(test, roll, s.set && SETS.some(x => x._id === s.set) ? s.set : null);
+  const p = test && paperFor(test, roll, s.set && SETS.some(x => x._id === s.set) ? s.set : null, s.hall);
   const c = Number(req.body?.choice);
   const write = async quizId => {
     const z = Z.get(quizId), q = z && z.questions.find(x => x.id === req.body?.qid);
@@ -1308,16 +1321,18 @@ async function adminState() {
   const Z = [...ZM.values()];
   const setIds = new Set(SETS.map(s => s._id));
   const groupOf = s => (s.set && setIds.has(s.set) ? s.set : null);
-  const setName = new Map(SETS.map(s => [s._id, s.name]));
+  const setName = new Map(SETS.map(s => [s._id, groupLabel(s)]));
   const title = new Map(Z.map(z => [z._id, z.title]));
   const att = new Map(A.map(a => [`${a.roll}|${a.testId}`, a]));
   const who = new Map(); // testId -> [{ s, paper }]
-  for (const test of T) who.set(test._id, S.map(s => ({ s, paper: paperFor(test, s.roll, groupOf(s)) })).filter(x => x.paper));
+  for (const test of T) who.set(test._id, S.map(s => ({ s, paper: paperFor(test, s.roll, groupOf(s), s.hall) })).filter(x => x.paper));
   const audience = new Map(); // quizId -> Set(roll) over tests that have started
   for (const test of T) if (startsAt(test) <= now) for (const { s, paper } of who.get(test._id)) (audience.get(paper.quizId) || audience.set(paper.quizId, new Set()).get(paper.quizId)).add(s.roll);
   return { now, t, S, Z, A, T, SETS, groupOf, setName, title, att, who, audience };
 }
-const setList = st => st.SETS.map(s => ({ id: s._id, name: s.name, count: st.S.filter(x => st.groupOf(x) === s._id).length }));
+const hallLabel = h => !h ? 'No hall' : /^\d+$/.test(h) ? 'Hall ' + h : String(h);
+const groupLabel = g => g.hall ? `${hallLabel(g.hall)} · ${g.name}` : g.name;
+const setList = st => st.SETS.map(s => ({ id: s._id, name: s.name, hall: s.hall || null, label: groupLabel(s), count: st.S.filter(x => st.groupOf(x) === s._id).length }));
 const testStatus = (test, now) => { const s = startsAt(test); return now < s ? 'upcoming' : now < s + test.duration * 60_000 ? 'live' : 'ended'; };
 
 function testJson(st, test) {
@@ -1514,7 +1529,7 @@ app.get('/api/admin/tests', async (req, res) => {
     tests: st.T.map(x => testJson(st, x)),
     quizzes: st.Z.map(z => ({ id: z._id, title: z.title, count: z.questions.length, duration: z.duration || DEFAULT_DURATION })).sort((a, b) => a.title.localeCompare(b.title)),
     sets: setList(st),
-    students: st.S.map(s => ({ roll: s.roll, name: s.name, set: st.groupOf(s) })).sort((a, b) => a.roll.localeCompare(b.roll)),
+    students: st.S.map(s => ({ roll: s.roll, name: s.name, set: st.groupOf(s), hall: s.hall || null })).sort((a, b) => a.roll.localeCompare(b.roll)),
   });
 });
 
@@ -1525,10 +1540,10 @@ async function normalizeTest(b) {
   const duration = clampMin(b.duration);
   if (!Array.isArray(b.papers) || !b.papers.length) throw new Bad('Add at least one paper.');
   if (b.papers.length > 12) throw new Bad('A test can have at most 12 papers.');
-  const [qIds, sIds, rolls] = await Promise.all([
-    quizzes.distinct('_id'), sets.distinct('_id'), students.distinct('roll'),
+  const [qIds, sIds, rolls, hallIds] = await Promise.all([
+    quizzes.distinct('_id'), sets.distinct('_id'), students.distinct('roll'), students.distinct('hall'),
   ]);
-  const Q = new Set(qIds), SS = new Set(sIds), R = new Set(rolls);
+  const Q = new Set(qIds), SS = new Set(sIds), R = new Set(rolls), HH = new Set(hallIds.filter(Boolean).map(String));
   let everyone = 0;
   const papers = b.papers.map((p, i) => {
     const n = `Paper ${i + 1}`;
@@ -1537,9 +1552,10 @@ async function normalizeTest(b) {
       id: QID_RE.test(p.id || '') ? p.id : newId(), quizId: String(p.quizId), everyone: !!p.everyone, shuffle: !!p.shuffle,
       sets: [...new Set((p.sets || []).map(String))].filter(x => SS.has(x)),
       rolls: [...new Set((p.rolls || []).map(cleanRoll))].filter(x => R.has(x)),
+      halls: [...new Set((p.halls || []).map(h => cleanHall(h)).filter(Boolean))].filter(x => HH.has(x)),
     };
     if (out.everyone) everyone++;
-    if (!out.everyone && !out.sets.length && !out.rolls.length) throw new Bad(`${n}: choose who gets it.`);
+    if (!out.everyone && !out.sets.length && !out.rolls.length && !out.halls.length) throw new Bad(`${n}: choose who gets it.`);
     return out;
   });
   if (everyone > 1) throw new Bad('Only one paper can go to "everyone else".');
@@ -1686,7 +1702,7 @@ app.get('/api/admin/days', async (req, res) => {
     cols: cols.map(x => ({ id: x._id, date: x.date, start: x.start, title: x.title || '' })),
     quizTitles: Object.fromEntries(st.Z.map(z => [z._id, z.title])),
     rows: st.S.map(s => {
-      const cells = cols.map(test => { const p = paperFor(test, s.roll, st.groupOf(s)); return p ? cellFor(st, test, s, p) : null; });
+      const cells = cols.map(test => { const p = paperFor(test, s.roll, st.groupOf(s), s.hall); return p ? cellFor(st, test, s, p) : null; });
       const done = cells.filter(c => c && c.state === 'done');
       const pts = done.reduce((t, c) => t + c.score, 0), poss = done.reduce((t, c) => t + c.total, 0);
       return { roll: s.roll, name: s.name, setName: st.groupOf(s) ? st.setName.get(st.groupOf(s)) : 'No set', cells, taken: done.length, given: cells.filter(c => c && c.state !== 'upcoming').length, avgPct: poss ? Math.round(pts / poss * 100) : null };
@@ -1711,10 +1727,28 @@ function freeSetId(all) {
 app.post('/api/admin/sets', async (req, res) => {
   const all = await loadSets();
   const id = freeSetId(all);
-  const name = str(req.body?.name, 30) || `Group ${id}`;
-  await sets.insertOne({ _id: id, name, order: all.reduce((m, s) => Math.max(m, s.order || 0), 0) + 1 });
+  const hall = cleanHall(req.body?.hall) || null;
+  // Each hall counts its own letters: the first group in Hall 14 is Group A even if Hall 5 has A to D.
+  const used = new Set(all.filter(s => (s.hall || null) === hall).map(s => (String(s.name).match(/^Group ([A-Z])$/) || [])[1]).filter(Boolean));
+  const letter = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c => !used.has(c));
+  const name = str(req.body?.name, 30) || (letter ? `Group ${letter}` : `Group ${id}`);
+  const g = { _id: id, name, hall, order: all.reduce((m, s) => Math.max(m, s.order || 0), 0) + 1 };
+  await sets.insertOne(g);
   invalidate('sets');
-  res.status(201).json({ id, name });
+  res.status(201).json({ id, name, hall, label: groupLabel(g) });
+});
+
+/** Reorder groups: the ids in their new order (one hall's groups; other groups keep their place among their own hall). */
+app.post('/api/admin/sets/order', async (req, res) => {
+  const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).map(String).slice(0, 200);
+  const all = await loadSets(), known = new Set(all.map(s => s._id));
+  if (!ids.length || ids.some(id => !known.has(id)) || new Set(ids).size !== ids.length) return res.status(400).json({ error: 'Those groups have changed. Reload the page and try again.' });
+  // The moved groups take the same order slots they had between them, so other halls' groups are not disturbed.
+  const slots = all.filter(s => ids.includes(s._id)).map(s => s.order || 0).sort((a, b) => a - b);
+  for (let i = 1; i < slots.length; i++) if (slots[i] <= slots[i - 1]) slots[i] = slots[i - 1] + 1;
+  await sets.bulkWrite(ids.map((id, i) => ({ updateOne: { filter: { _id: id }, update: { $set: { order: slots[i] } } } })));
+  invalidate('sets');
+  res.json({ ok: true });
 });
 
 app.patch('/api/admin/sets/:id', async (req, res) => {
@@ -1746,36 +1780,25 @@ app.post('/api/admin/assign', async (req, res) => {
   const rolls = (Array.isArray(req.body?.rolls) ? req.body.rolls : []).map(cleanRoll).filter(Boolean).slice(0, 5000);
   let set;
   try { set = await checkSet(req.body?.set); } catch (e) { return res.status(400).json({ error: e.message }); }
-  const r = await students.updateMany({ roll: { $in: rolls } }, { $set: { set } });
+  // A group takes only students of its own hall.
+  const g = set ? await sets.findOne({ _id: set }) : null;
+  const filter = { roll: { $in: rolls }, ...(g && g.hall ? { hall: g.hall } : {}) };
+  const r = await students.updateMany(filter, { $set: { set } });
   invalidate('stu');
-  res.json({ moved: r.modifiedCount, set });
-});
-
-/** One group per hall ("Hall 5", reusing a group that already has that name); every student with a hall joins it. */
-app.post('/api/admin/hall-groups', async (req, res) => {
-  const S = await students.find({ hall: { $nin: [null, ''] } }, { projection: { roll: 1, hall: 1 } }).toArray();
-  const halls = [...new Set(S.map(s => String(s.hall)))].sort(hallSort);
-  if (!halls.length) return res.status(400).json({ error: 'No student has a hall yet. Add halls on the Students page first.' });
-  const all = await loadSets(), ids = new Map();
-  let made = 0, order = all.reduce((m, s) => Math.max(m, s.order || 0), 0);
-  for (const h of halls) {
-    const name = (/^hall\b/i.test(h) ? h : `Hall ${h}`).slice(0, 30);
-    let g = all.find(x => String(x.name).trim().toLowerCase() === name.toLowerCase());
-    if (!g) { g = { _id: freeSetId(all), name, order: ++order }; await sets.insertOne(g); all.push(g); made++; }
-    ids.set(h, g._id);
-  }
-  await students.bulkWrite(S.map(s => ({ updateOne: { filter: { _id: s._id }, update: { $set: { set: ids.get(String(s.hall)) } } } })));
-  invalidate('sets', 'stu');
-  res.json({ halls: halls.length, made, moved: S.length });
+  const skipped = g && g.hall ? rolls.length - await students.countDocuments(filter) : 0;
+  if (skipped && !r.matchedCount) return res.status(400).json({ error: `Those students aren't in ${hallLabel(g.hall)}. A group only takes students of its own hall.` });
+  res.json({ moved: r.modifiedCount, set, skipped });
 });
 
 app.post('/api/admin/split', async (req, res) => {
-  const all = await loadSets();
-  if (!all.length) return res.status(400).json({ error: 'Create a set first.' });
-  const S = await students.find({}, { projection: { roll: 1 } }).sort({ roll: 1 }).toArray();
+  // One hall at a time: its students, spread over its groups.
+  const hall = cleanHall(req.body?.hall) || null;
+  const all = (await loadSets()).filter(s => (s.hall || null) === hall);
+  if (!all.length) return res.status(400).json({ error: `${hallLabel(hall)} has no groups yet. Add a group first.` });
+  const S = await students.find(hall ? { hall } : { hall: { $in: [null, ''] } }, { projection: { roll: 1 } }).sort({ roll: 1 }).toArray();
   if (S.length) await students.bulkWrite(S.map((s, i) => ({ updateOne: { filter: { _id: s._id }, update: { $set: { set: all[i % all.length]._id } } } })));
   invalidate('stu');
-  res.json({ students: S.length, sets: all.length });
+  res.json({ students: S.length, sets: all.length, hall });
 });
 
 /* ----- Students ----- */
@@ -1870,6 +1893,16 @@ app.patch('/api/admin/students/:roll', async (req, res) => {
   }
   if (req.body?.set !== undefined) { try { $set.set = await checkSet(req.body.set); } catch (e) { return res.status(400).json({ error: e.message }); } }
   if (req.body?.hall !== undefined) $set.hall = cleanHall(req.body.hall);
+  // A group belongs to one hall: a student in another hall can't be in it.
+  if ($set.set !== undefined || $set.hall !== undefined) {
+    const cur = await students.findOne({ roll }, { projection: { set: 1, hall: 1 } });
+    const setId = $set.set !== undefined ? $set.set : cur && cur.set, hall = $set.hall !== undefined ? $set.hall : cur && cur.hall;
+    const g = setId ? await sets.findOne({ _id: setId }) : null;
+    if (g && g.hall && (g.hall || null) !== (hall || null)) {
+      if ($set.set !== undefined && $set.set) return res.status(400).json({ error: `${g.name} is a ${hallLabel(g.hall)} group. Pick a group from the student's own hall.` });
+      $set.set = null;
+    }
+  }
   const r = await students.updateOne({ roll }, { $set });
   if (!r.matchedCount) return res.status(404).json({ error: 'Student not found.' });
   if ($set.name) await attempts.updateMany({ roll }, { $set: { name: $set.name } });
