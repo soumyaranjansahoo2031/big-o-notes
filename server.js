@@ -55,7 +55,8 @@ const solved = db.collection('solved');      // Practice marks per student and t
 const practice = db.collection('practice');
 const activity = db.collection('activity');  // sign-ins and site opens, kept 90 days: { who: 'student'|'admin', id, name, kind: 'login'|'open'|'failed', at, device }
 const usage = db.collection('usage');         // time on the site per student per day (QUIZ_TZ): { _id: "ROLL:YYYY-MM-DD", roll, day, secs, by: { notes: secs, practice, test, ... }, at }
-const aiUsage = db.collection('ai_usage');   // BigO Assistant questions per student: { _id: roll, day, dayN, month, monthN, at } (days and months in QUIZ_TZ)
+const aiUsage = db.collection('ai_usage');
+const aiChats = db.collection('ai_chats');     // saved BigO Assistant chats: { _id (24 hex), owner: "s:ROLL" | "a:email", title, msgs: [{ role, text }], n (questions), createdAt, updatedAt }   // BigO Assistant questions per student: { _id: roll, day, dayN, month, monthN, at } (days and months in QUIZ_TZ)
 const presence = db.collection('presence');  // last seen per person: { _id: "student:ROLL" | "admin:email", who, id, name, seenAt, openedAt, device, page }  // notes "Test yourself": { roll, key, score, total, at, best: { score, total, at } }
 await Promise.all([
   students.createIndex({ roll: 1 }, { unique: true }),
@@ -68,6 +69,8 @@ await Promise.all([
   activity.createIndex({ at: 1 }, { expireAfterSeconds: 90 * 86400 }),
   presence.createIndex({ seenAt: -1 }),
   usage.createIndex({ day: 1 }),
+  aiChats.createIndex({ owner: 1, updatedAt: -1 }),
+  aiChats.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 90 * 86400 }),   // chats untouched for 90 days go
   usage.createIndex({ roll: 1, day: 1 }),
 ]);
 
@@ -1043,8 +1046,54 @@ async function testsContext(s, query, budget = 3500) {
 app.get('/api/assistant', async (req, res) => {
   const who = await aiWho(req);
   if (!who) return res.status(401).json({ error: 'Please sign in again to use BigO Assistant.' });
-  res.json({ on: assistant.size > 0, turns: AI.turns, left: who.roll ? aiLeft(await aiCount(who.roll)) : null, perDay: AI.perDay, perMonth: AI.perMonth });
+  // A student's questions left; an admin previewing a student sees that student's (their own questions don't count).
+  const roll = who.roll || (who.student && who.student.roll);
+  res.json({ on: assistant.size > 0, turns: AI.turns, left: roll ? aiLeft(await aiCount(roll)) : null, perDay: AI.perDay, perMonth: AI.perMonth });
 });
+/* ----- Saved chats: each person sees only their own. Up to CHATS_KEPT per person (the oldest go first). ----- */
+const CHATS_KEPT = 50;
+const CHAT_ID = /^[a-f0-9]{24}$/;
+app.get('/api/assistant/chats', async (req, res) => {
+  const who = await aiWho(req);
+  if (!who) return res.status(401).json({ error: 'Please sign in again to use BigO Assistant.' });
+  const list = await aiChats.find({ owner: who.id }, { projection: { title: 1, n: 1, updatedAt: 1 } }).sort({ updatedAt: -1 }).limit(CHATS_KEPT).toArray();
+  res.json({ turns: AI.turns, chats: list.map(c => ({ id: c._id, title: c.title, n: c.n, at: +c.updatedAt })) });
+});
+app.get('/api/assistant/chats/:id', async (req, res) => {
+  const who = await aiWho(req);
+  if (!who) return res.status(401).json({ error: 'Please sign in again to use BigO Assistant.' });
+  const c = CHAT_ID.test(req.params.id) ? await aiChats.findOne({ _id: req.params.id, owner: who.id }) : null;
+  if (!c) return res.status(404).json({ error: 'That chat was not found. It may have been deleted.' });
+  res.json({ id: c._id, title: c.title, n: c.n, at: +c.updatedAt, msgs: c.msgs });
+});
+app.delete('/api/assistant/chats/:id', async (req, res) => {
+  const who = await aiWho(req);
+  if (!who) return res.status(401).json({ error: 'Please sign in again to use BigO Assistant.' });
+  const r = CHAT_ID.test(req.params.id) ? await aiChats.deleteOne({ _id: req.params.id, owner: who.id }) : { deletedCount: 0 };
+  res.json({ deleted: r.deletedCount });
+});
+app.delete('/api/assistant/chats', async (req, res) => {
+  const who = await aiWho(req);
+  if (!who) return res.status(401).json({ error: 'Please sign in again to use BigO Assistant.' });
+  const r = await aiChats.deleteMany({ owner: who.id });
+  res.json({ deleted: r.deletedCount });
+});
+/** Saves the chat after an answer: the questions as sent plus the new answer. A new chat gets a fresh id. */
+async function saveChat(who, id, msgs, answer) {
+  const fresh = !id;
+  id = id || randomBytes(12).toString('hex');
+  const first = msgs[0].text.replace(/^About this selected part of the page:\n<<<\n[\s\S]*?\n>>>\n\n/, '').replace(/\s+/g, ' ').trim();
+  const all = [...msgs.map(m => ({ role: m.role, text: String(m.text).slice(0, 8000) })), { role: 'model', text: answer.slice(0, 16000) }];
+  const now = new Date();
+  await aiChats.updateOne({ _id: id, owner: who.id },
+    { $set: { msgs: all, n: (msgs.length + 1) / 2, updatedAt: now }, $setOnInsert: { title: first.slice(0, 80) || 'Chat', createdAt: now } }, { upsert: true });
+  if (fresh) {
+    const old = await aiChats.find({ owner: who.id }, { projection: { _id: 1 } }).sort({ updatedAt: -1 }).skip(CHATS_KEPT).toArray();
+    if (old.length) await aiChats.deleteMany({ _id: { $in: old.map(c => c._id) } });
+  }
+  return id;
+}
+
 app.post('/api/assistant', async (req, res) => {
   const who = await aiWho(req);
   if (!who) return res.status(401).json({ error: 'Please sign in again to use BigO Assistant.' });
@@ -1097,7 +1146,10 @@ app.post('/api/assistant', async (req, res) => {
   });
 
   const ctrl = new AbortController();
-  let started = false;
+  let started = false, answer = '';
+  // The chat this question belongs to (an id the server gave earlier), if it is still this person's.
+  let chatId = CHAT_ID.test(String(req.body?.chatId || '')) ? String(req.body.chatId) : null;
+  if (chatId && !await aiChats.findOne({ _id: chatId, owner: who.id }, { projection: { _id: 1 } })) chatId = null;
   res.on('close', () => { if (!res.writableEnded) ctrl.abort(); });
   const send = o => { res.write(JSON.stringify(o) + '\n'); };
   try {
@@ -1107,13 +1159,15 @@ app.post('/api/assistant', async (req, res) => {
         // no-transform keeps the compression middleware from holding the stream back.
         res.status(200).set({ 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
       }
+      answer += text;
       send({ t: text });
     }, ctrl.signal);
     if (!started) {
       refund();
       return res.json({ t: "I can't help with that one. Ask me about DSA, C++ or anything on this page.", ...(left ? { left: aiLeft({ dayN: c.dayN - 1, monthN: c.monthN - 1 }) } : {}) });
     }
-    send({ done: true, ...(out.cut ? { cut: true } : {}), ...(left ? { left } : {}) });
+    const savedId = await saveChat(who, chatId, msgs, answer).catch(e => { console.error('BigO Assistant: chat not saved:', e.message); return null; });
+    send({ done: true, ...(savedId ? { id: savedId } : {}), ...(out.cut ? { cut: true } : {}), ...(left ? { left } : {}) });
     const tk = out.usage ? ` Tokens: ${out.usage.promptTokenCount ?? '?'} in, ${out.usage.candidatesTokenCount ?? '?'} out.` : '';
     console.log(`BigO Assistant: answered with ${out.model} (key #${out.key}), started in ${(out.ms / 1000).toFixed(1)}s.${tk}`);
     res.end();
@@ -1795,6 +1849,7 @@ app.delete('/api/admin/students/:roll', async (req, res) => {
   await practice.deleteMany({ roll });
   await solved.deleteMany({ roll });
   await aiUsage.deleteOne({ _id: roll });
+  await aiChats.deleteMany({ owner: 's:' + roll });
   await usage.deleteMany({ roll });
   await tests.updateMany({}, { $pull: { 'papers.$[].rolls': roll } });
   invalidate('stu', 'tests', 'lb');

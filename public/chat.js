@@ -1,5 +1,7 @@
 /* BigO Assistant: the AI chat panel on the student and admin sites (server side: /api/assistant, assistant.js).
-   - The chat lives only in this tab's memory: closing the panel keeps it, "New chat" or reloading the site clears it.
+   - Every answered chat is saved on the server for its owner only (History in the header lists, reopens and deletes
+     them). Closing the panel keeps the open chat; "New chat" starts a fresh one; a saved chat can be continued
+     until it holds TURNS questions.
    - One chat holds up to TURNS questions; the whole chat is sent with each question so answers keep the context.
    - Page context: only the reading area of notes, practice, articles and test reviews ([data-ai-page]) is shared,
      never pages with other students' names or scores.
@@ -29,13 +31,18 @@ window.Assistant = (() => {
   };
   let enabled = false, isOpen = false, busy = false, ctrl = null, limitHit = false, note = null;   // note: { kind, text }
   let left = null;        // { day, month } questions left for a student, null for admins or before it is known
+  let limits = null;      // { day, month } a student's daily and monthly allowance (from the server)
   let quote = '';         // selected page text that goes with the next question
   let sel, selText = '', qbox;
   const POS_KEY = 'dq-ai-pos';
   let pos = (() => { try { return JSON.parse(localStorage.getItem(POS_KEY)) || {}; } catch (e) { return {}; } })();
   delete pos.panel;       // the panel's position is never kept: it opens at the bottom right every time
   let msgs = [];          // { role: 'user' | 'model', text, failed, cut, err, stopped }
-  let fab, panel, log, ta, sendBtn, countEl, mounted = false, raf = 0;
+  let chatId = null;      // the saved chat this is (the server gives the id with the first answer)
+  let view = 'chat';      // 'chat' | 'history'
+  let hist = null;        // { loading, err, chats: [{ id, title, n, at }] } while History is shown
+  let delArm = null;      // the history row whose delete button was pressed once (press again to delete)
+  let fab, panel, log, ta, sendBtn, countEl, credEl, histBtn, mounted = false, raf = 0;
 
   /* ---------- Markdown (safe: escape first, then add a small set of tags) ---------- */
   const TEX = { le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', times: '×', cdot: '·', to: '→', rightarrow: '→', infty: '∞', approx: '≈', log: 'log', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉' };
@@ -120,6 +127,7 @@ window.Assistant = (() => {
   // What the model gets for a question with a selection attached.
   const wire = m => m.quote ? `About this selected part of the page:\n<<<\n${m.quote}\n>>>\n\n${m.text}` : m.text;
   const hasPage = () => !!document.querySelector('.nt-scope, [data-ai-page]');
+  const unwire = t => { const m = /^About this selected part of the page:\n<<<\n([\s\S]*?)\n>>>\n\n([\s\S]*)$/.exec(t); return m ? { quote: m[1], text: m[2] } : { quote: '', text: t }; };
 
   /* ---------- Views ---------- */
   const used = () => msgs.filter(m => m.role === 'user' && !m.failed && !m.local).length;
@@ -150,15 +158,73 @@ window.Assistant = (() => {
     return `<div class="ai-note ${note.kind}" role="alert">${note.kind === 'daily' ? '<b>Daily limit reached.</b>' : ''}<span>${esc(note.text)}</span></div>`;
   }
   const clipQ = (s, n) => s.length > n ? s.slice(0, n).replace(/\s+\S*$/, '') + ' …' : s;
+  function historyView() {
+    const top = `<div class="ai-hhead"><button type="button" class="ai-hback" data-ai="back">${icon('left')}Back to chat</button>${hist && hist.chats && hist.chats.length
+      ? `<button type="button" class="ai-hclear${delArm === '*' ? ' armed' : ''}" data-ai="delall">${delArm === '*' ? 'Delete all?' : 'Delete all'}</button>` : ''}</div>`;
+    if (!hist || hist.loading) return top + '<p class="ai-hmsg">Loading your chats…</p>';
+    if (hist.err) return top + `<p class="ai-hmsg warn">${esc(hist.err)}</p>`;
+    if (!hist.chats.length) return top + `<div class="ai-hmsg"><b>No saved chats yet.</b><span>Every chat with an answer is saved here, so you can come back to it later.</span></div>`;
+    return top + `<div class="ai-hist">${hist.chats.map(c => `<div class="ai-hrow${c.id === chatId ? ' on' : ''}">
+      <button type="button" class="ai-hopen" data-ai="load" data-id="${esc(c.id)}"><b>${esc(c.title)}</b><small>${c.n}/${TURNS} questions · ${esc(UI.fmtWhen(c.at))}${c.id === chatId ? ' · open now' : ''}</small></button>
+      <button type="button" class="ai-hdel${delArm === c.id ? ' armed' : ''}" data-ai="del" data-id="${esc(c.id)}" aria-label="${delArm === c.id ? 'Press again to delete this chat' : 'Delete this chat'}" title="${delArm === c.id ? 'Press again to delete' : 'Delete'}">${delArm === c.id ? 'Delete?' : icon('trash')}</button>
+    </div>`).join('')}</div><p class="ai-hnote">Chats are kept for 90 days. Each holds up to ${TURNS} questions.</p>`;
+  }
+  async function openHistory() {
+    if (busy) return;
+    view = 'history'; delArm = null; hist = { loading: true };
+    render();
+    try {
+      const r = await fetch(window.API_BASE + '/api/assistant/chats', { headers: cfg.headers() });
+      const d = await r.json().catch(() => ({}));
+      if (view !== 'history') return;
+      hist = r.ok ? { chats: d.chats || [] } : { err: d.error || "Couldn't load your chats. Try again." };
+    } catch (e) { if (view === 'history') hist = { err: "Couldn't load your chats. Check your connection and try again." }; }
+    render();
+  }
+  async function loadChat(id) {
+    hist = { ...hist, loading: true }; render();
+    try {
+      const r = await fetch(window.API_BASE + '/api/assistant/chats/' + encodeURIComponent(id), { headers: cfg.headers() });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { hist = { ...hist, loading: false, err: d.error || "Couldn't open that chat." }; render(); return; }
+      if (ctrl) ctrl.abort();
+      msgs = d.msgs.map(m => m.role === 'user' ? { role: 'user', ...unwire(m.text) } : { role: 'model', text: m.text });
+      chatId = d.id; note = null; limitHit = false; quote = ''; view = 'chat'; hist = null;
+      render();
+      if (!ta.disabled) ta.focus();
+    } catch (e) { hist = { ...hist, loading: false, err: "Couldn't open that chat. Check your connection and try again." }; render(); }
+  }
+  async function deleteChat(id) {
+    const all = id === '*';
+    try {
+      const r = await fetch(window.API_BASE + '/api/assistant/chats' + (all ? '' : '/' + encodeURIComponent(id)), { method: 'DELETE', headers: cfg.headers() });
+      if (!r.ok) throw new Error();
+      if (all || id === chatId) chatId = null;      // the open chat stays on screen; asking again saves it as a new chat
+      hist = { chats: all ? [] : hist.chats.filter(c => c.id !== id) };
+    } catch (e) { hist = { ...hist, err: "Couldn't delete. Try again." }; }
+    delArm = null; render();
+  }
   const canSend = () => !!(ta.value.trim() || quote);
   const nearBottom = () => log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   function render() {
     if (!mounted) return;
+    panel.classList.toggle('ai-histmode', view === 'history');
+    histBtn.classList.toggle('on', view === 'history');
+    histBtn.disabled = busy;
+    if (view === 'history') { log.innerHTML = historyView(); return; }
     const stick = nearBottom();
     log.innerHTML = (msgs.length ? msgs.map((m, i) => msgView(m, i === msgs.length - 1)).join('') : emptyView()) + noteView();
     const n = used();
-    countEl.textContent = `${n}/${TURNS} in chat` + (left ? ` · ${left.day} left today` : '');
-    countEl.title = `${n} of ${TURNS} questions used in this chat` + (left ? `. ${left.day} questions left today, ${left.month} this month.` : '');
+    countEl.textContent = `${n}/${TURNS} in chat`;
+    countEl.title = `${n} of ${TURNS} questions used in this chat. Start a new chat for ${TURNS} more.`;
+    // Credits: questions left today out of the daily allowance (students only; admins have no limit).
+    credEl.hidden = !left;
+    if (left) {
+      const per = limits ? limits.day : Math.max(left.day, 1), f = Math.max(0, Math.min(1, left.day / per));
+      credEl.className = 'ai-cred' + (left.day <= 0 ? ' out' : left.day <= 3 ? ' low' : '');
+      credEl.innerHTML = `<span class="ai-cred-bar"><i style="width:${f * 100}%"></i></span><span><b>${left.day}</b>${limits ? '/' + limits.day : ''} left today</span>`;
+      credEl.title = `${left.day} of ${limits ? limits.day : '?'} questions left today` + (limits ? `, ${left.month} of ${limits.month} this month` : '') + '. Greetings don\'t count, and a question that gets no answer is given back.';
+    }
     const locked = (full() || outOf()) && !busy;
     ta.disabled = locked;
     ta.placeholder = outOf() ? 'No questions left' : locked ? 'Start a new chat to ask more' : 'Ask about this page or DSA';
@@ -211,7 +277,7 @@ window.Assistant = (() => {
       const r = await fetch(window.API_BASE + '/api/assistant', {
         method: 'POST', signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', ...cfg.headers() },
-        body: JSON.stringify({ messages: hist, page: pageInfo() }),
+        body: JSON.stringify({ messages: hist, page: pageInfo(), ...(chatId ? { chatId } : {}) }),
       });
       if (!/ndjson/.test(r.headers.get('content-type') || '')) {
         const d = await r.json().catch(() => ({}));
@@ -237,6 +303,7 @@ window.Assistant = (() => {
             if (o.e) bot.err = o.e;
             if (o.cut) bot.cut = true;
             if (o.left) left = o.left;
+            if (o.id) chatId = o.id;
           }
         }
         if (!bot.text) fail(bot.err || 'No answer came back. Try again.');
@@ -258,8 +325,9 @@ window.Assistant = (() => {
     panel.hidden = false; fab.hidden = true;
     place(panel, 'panel');
     render();
-    if (!left) fetch(window.API_BASE + '/api/assistant', { headers: cfg.headers() })
-      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.left) { left = d.left; render(); } }).catch(() => {});
+    // What's left today (fresh every time it opens: the count resets at midnight).
+    fetch(window.API_BASE + '/api/assistant', { headers: cfg.headers() })
+      .then(r => r.ok ? r.json() : null).then(d => { if (d && d.left) { left = d.left; limits = { day: d.perDay, month: d.perMonth }; render(); } }).catch(() => {});
     requestAnimationFrame(() => { panel.classList.add('in'); log.scrollTop = log.scrollHeight; if (!ta.disabled) ta.focus(); });
   }
   function close() {
@@ -271,7 +339,7 @@ window.Assistant = (() => {
   }
   function newChat() {
     if (ctrl) ctrl.abort();
-    msgs = []; note = null; limitHit = false; quote = '';
+    msgs = []; note = null; limitHit = false; quote = ''; chatId = null; view = 'chat'; hist = null; delArm = null;
     render();
     if (isOpen) ta.focus();
   }
@@ -282,7 +350,9 @@ window.Assistant = (() => {
   const savePos = () => { try { localStorage.setItem(POS_KEY, JSON.stringify(pos)); } catch (e) {} };
   function clampXY(el, x, y) {
     const r = el.getBoundingClientRect(), m = 8;
-    return { x: Math.round(Math.min(Math.max(m, x), innerWidth - r.width - m)), y: Math.round(Math.min(Math.max(m, y), innerHeight - r.height - m)) };
+    // On phones, stay clear of the bottom navigation bar (with room to spare), wherever it was dragged.
+    const bar = document.querySelector('.bnav'), bh = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height + 24 : 0;
+    return { x: Math.round(Math.min(Math.max(m, x), innerWidth - r.width - m)), y: Math.round(Math.min(Math.max(m, y), innerHeight - r.height - m - bh)) };
   }
   const MIN_W = 300, MIN_H = 360;
   function size() {
@@ -406,7 +476,8 @@ window.Assistant = (() => {
       <header class="ai-head">
         <div class="ai-title" title="Drag to move · drag the top-left corner to resize"><span class="ai-logo">${SPARK}</span><b>BigO Assistant</b></div>
         <button type="button" class="ai-hbtn ai-reset" data-ai="resetpos" aria-label="Reset size and position" title="Reset size and position">${icon('shrink')}</button>
-        <button type="button" class="ai-hbtn" data-ai="new" title="Start a new chat (clears this one)">${icon('plus')}<span>New chat</span></button>
+        <button type="button" class="ai-hbtn ai-histbtn" data-ai="hist" aria-label="History: your saved chats" title="History: your saved chats">${icon('history')}</button>
+        <button type="button" class="ai-hbtn" data-ai="new" aria-label="New chat" title="New chat (this one stays in History)">${icon('plus')}</button>
         <button type="button" class="ai-hbtn ai-x" data-ai="close" aria-label="Close" title="Close (Esc)">${icon('x')}</button>
       </header>
       <div class="ai-log" aria-live="polite"></div>
@@ -415,13 +486,13 @@ window.Assistant = (() => {
         <textarea rows="1" maxlength="${Q_MAX}" aria-label="Your question" placeholder="Ask about this page or DSA"></textarea>
         <button type="submit" class="ai-send" aria-label="Send">${icon('up')}</button>
       </form>
-      <div class="ai-foot"><span class="ai-count"></span><span class="ai-warn" title="AI can make mistakes. Check important answers and code.">AI can make mistakes</span></div>`;
+      <div class="ai-foot"><span class="ai-cred" hidden></span><span class="ai-count"></span><span class="ai-warn" title="AI can make mistakes. Check important answers and code.">AI can make mistakes</span></div>`;
     sel = document.createElement('div');
     sel.className = 'ai-sel'; sel.hidden = true;
     sel.innerHTML = `<button type="button" data-sel="explain">${SPARK}Explain</button><button type="button" data-sel="ask">Ask AI</button>`;
     document.body.append(fab, panel, sel);
     log = panel.querySelector('.ai-log'); ta = panel.querySelector('textarea'); qbox = panel.querySelector('.ai-quote');
-    sendBtn = panel.querySelector('.ai-send'); countEl = panel.querySelector('.ai-count');
+    sendBtn = panel.querySelector('.ai-send'); countEl = panel.querySelector('.ai-count'); credEl = panel.querySelector('.ai-cred'); histBtn = panel.querySelector('.ai-histbtn');
 
     fab.addEventListener('click', () => { if (!fab.dataset.dragged) open(); });
     draggable(fab, fab, 'fab');
@@ -445,6 +516,11 @@ window.Assistant = (() => {
       const a = b.dataset.ai;
       if (a === 'close') close();
       else if (a === 'new') newChat();
+      else if (a === 'hist') { if (view === 'history') { view = 'chat'; hist = null; render(); } else openHistory(); }
+      else if (a === 'back') { view = 'chat'; hist = null; delArm = null; render(); }
+      else if (a === 'load') loadChat(b.dataset.id);
+      else if (a === 'del') { if (delArm === b.dataset.id) deleteChat(b.dataset.id); else { delArm = b.dataset.id; render(); } }
+      else if (a === 'delall') { if (delArm === '*') deleteChat('*'); else { delArm = '*'; render(); } }
       else if (a === 'resetpos') resetLayout();
       else if (a === 'sug') ask(b.textContent);
       else if (a === 'unquote') { quote = ''; render(); ta.focus(); }
@@ -475,6 +551,6 @@ window.Assistant = (() => {
       if (!fab.hidden) place(fab, 'fab');
     },
     /** Log out: forget the chat completely. */
-    reset() { newChat(); close(); left = null; },
+    reset() { newChat(); close(); left = null; limits = null; },
   };
 })();

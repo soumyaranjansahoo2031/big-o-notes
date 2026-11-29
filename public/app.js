@@ -273,7 +273,7 @@ async function loadQuizBoard(id) {
 }
 
 /* ---------- Shell ---------- */
-const NAV = [['home', '#/home', 'home', 'Home', 'H'], ['past', '#/past', 'bars', 'Results', 'R'], ['notes', '#/notes', 'book', 'Notes', 'N'], ['articles', '#/articles', 'bulb', 'Articles', 'A'], ['stests', '#/practice', 'target', 'Practice', 'T'], ['revisit', '#/revisit', 'bookmark', 'Revisit', 'V'], ['lb', '#/leaderboard', 'trophy', 'Leaderboard', 'L'], ['profile', '#/profile', 'user', 'Profile', 'P']];
+const NAV = [['home', '#/home', 'home', 'Home', 'H'], ['past', '#/past', 'bars', 'Results', 'R'], ['notes', '#/notes', 'book', 'Notes', 'N'], ['stests', '#/practice', 'target', 'Practice', 'T'], ['revisit', '#/revisit', 'bookmark', 'Revisit', 'V'], ['lb', '#/leaderboard', 'trophy', 'Leaderboard', 'L'], ['profile', '#/profile', 'user', 'Profile', 'P'], ['articles', '#/articles', 'bulb', 'Articles', 'A']];
 
 function crumbFor(active) {
   const z = V.quiz;

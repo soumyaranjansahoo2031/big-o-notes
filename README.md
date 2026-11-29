@@ -100,4 +100,5 @@ quizzes/         Starter quizzes, added to the database once on first run
 | `tests` | `date`, `start`, `duration`, `papers[{ quizId, everyone, sets[], rolls[], shuffle }]` |
 | `attempts` | `roll`, `quizId`, `status`, `startedAt`, `deadline`, `order`, `byQ`, `score`, `total`, `secs`, `auto` |
 | `ai_usage` | BigO Assistant questions per student: `_id` (roll), `day`, `dayN`, `month`, `monthN` (only counts, never the questions) |
+| `ai_chats` | Saved BigO Assistant chats (History in the chat box): `_id`, `owner` (`s:ROLL` or `a:email`), `title`, `msgs` (questions and answers), `n`, `createdAt`, `updatedAt`. Each person sees only their own; up to 50 per person; removed after 90 days untouched, and when the student is deleted. A chat holds at most 15 questions |
 | `usage` | Time on the site per student per day: `_id` (`ROLL:YYYY-MM-DD`), `roll`, `day`, `secs`, `by` (seconds per section: notes, practice, articles, test, …). Counted by the student's page only while the tab is visible, in front and in use (2 minutes with no input stops it); the server never adds more than the real time since the student's last check-in |

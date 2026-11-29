@@ -470,10 +470,10 @@ window.Notes = (() => {
         ${article.note ? `<aside class="nt-call ar-fit"><b>${esc(article.note.title)}</b><ul>${article.note.items.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul></aside>` : ''}`;
     }
     return `<div class="page-head"><h1>Articles</h1><p>Short reads on how to think about problems, for every level.</p></div>
-      <div class="lvls">${ARTICLES.map(a => `<a class="card lvl" href="${ahref(a.id)}">
-        <div class="lvl-top"><h2>${esc(a.title)}</h2></div>
-        <p class="muted" style="font-size:14px">${esc(a.desc)}</p>
-        <ul>${a.parts.map(p => `<li class="on"><span>${esc(p.title)}</span></li>`).join('')}</ul>
+      <div class="lvls">${ARTICLES.map(a => `<a class="card lvl ar-card" href="${ahref(a.id)}">
+        <div class="lvl-top"><h2>${esc(a.title)}</h2><span class="ar-n">${a.parts.length} parts</span></div>
+        <p class="muted ar-desc">${esc(a.desc)}</p>
+        <ul class="${a.parts.length > 3 ? 'ar-fade' : ''}">${a.parts.map(p => `<li class="on"><span>${esc(p.title)}</span></li>`).join('')}</ul>
         <span class="go">Read${icon('right')}</span>
       </a>`).join('')}</div>`;
   }
