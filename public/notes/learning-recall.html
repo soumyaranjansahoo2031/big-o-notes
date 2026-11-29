@@ -1,0 +1,50 @@
+<!-- Article: Learning Methods That Work, part 1 (Active Recall). Fragment: loaded into the notes reader. -->
+<aside class="nt-call"><b>The idea:</b> Pull what you learned <b>out</b> of your head instead of putting it <b>in</b> again. Rereading feels like learning. Recalling <i>is</i> learning. Of all the methods in this article, this one has the strongest research behind it.</aside>
+
+<h2 id="why" data-key="Why it works">Why it works</h2>
+<p><b>Every time you pull a fact out of memory, the path to it gets stronger.</b> Reading the same page again only makes it look familiar, and familiar <i>feels</i> like known. That feeling is a trap, sometimes called the <b>illusion of competence</b>: you nod along while reading, then go blank in the test.</p>
+<p>In a well-known study (Roediger and Karpicke, 2006), students learned a short text. One group reread it again and again. The other read it once and then kept writing down what they remembered. A week later, the group who tested themselves remembered about <b>60%</b>, and the group who reread remembered about <b>40%</b>. The rereaders also felt <i>more</i> confident.</p>
+
+<h2 id="how" data-key="How to do it">How to do it</h2>
+<div class="nt-steps">
+  <p><b>Step 1 · Learn it once, properly:</b> Read the notes or watch the class with full attention.</p>
+  <p><b>Step 2 · Close everything:</b> Notes shut, no tabs open.</p>
+  <p><b>Step 3 · Recall on a blank page:</b> Write or say everything you remember: the idea, the steps, an example, the code, the complexity.</p>
+  <p><b>Step 4 · Check:</b> Open the notes and compare. Mark what you missed or got wrong.</p>
+  <p><b>Step 5 · Recall again later:</b> Next time, start with the parts you missed.</p>
+</div>
+
+<h2 id="example" data-key="Example">Example: Binary search</h2>
+<p>You've just read the notes on binary search. Close them and answer these on paper:</p>
+<ul>
+  <li>What must be true about the array before you can use it?</li>
+  <li>What do <code>lo</code>, <code>hi</code> and <code>mid</code> start as?</li>
+  <li>When do you move <code>lo</code>, and when do you move <code>hi</code>?</li>
+  <li>When does the loop stop?</li>
+  <li>What is the time complexity, and why?</li>
+</ul>
+<p>Then write the code from memory. Say you write this:</p>
+<pre><code class="cpp">int lo = 0, hi = n - 1;
+while (lo &lt; hi) {                 // you wrote &lt; here
+    int mid = (lo + hi) / 2;
+    if (a[mid] == x) return mid;
+    if (a[mid] &lt; x) lo = mid + 1; else hi = mid - 1;
+}
+return -1;</code></pre>
+<p>Now check against the notes: the loop should be <code>while (lo &lt;= hi)</code>. With <code>&lt;</code>, the search stops before checking the last element left, so it misses x when <code>lo == hi</code>. <b>That one gap is what you study next.</b> You didn't waste time rereading the parts you already knew.</p>
+
+<h2 id="ways" data-key="Ways to recall">Ways to recall on BigONotebook</h2>
+<div class="nt-steps">
+  <p><b>Test yourself:</b> The quiz at the end of each notes topic. Take it with the notes closed.</p>
+  <p><b>Practice:</b> Solve the topic's problems without looking at your old solutions.</p>
+  <p><b>Blank page:</b> Write the topic's title at the top of a page and fill it from memory.</p>
+  <p><b>Flashcards:</b> Question on the front, answer on the back. For example, “Sum of 1 to n?” → “n × (n + 1) / 2”.</p>
+  <p><b>Ask yourself questions while you read:</b> At the end of each section, look away and say the main point in one sentence.</p>
+</div>
+
+<h2 id="mistakes" data-key="Mistakes">Common mistakes</h2>
+<ul>
+  <li><b>Peeking too soon:</b> Struggle for a few minutes before you check. The effort of searching your memory is what makes it stick.</li>
+  <li><b>Only testing what you already know:</b> It feels good but teaches little. Spend most of the time on the parts you got wrong.</li>
+  <li><b>Highlighting and rereading as the main method:</b> They feel productive but help little. Turn each highlight into a question you can answer from memory.</li>
+</ul>

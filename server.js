@@ -1312,8 +1312,13 @@ app.get('/api/admin/leaderboard', async (req, res) => {
   const hall = req.query.hall === undefined ? (halls[0] ? halls[0].id : null) : cleanHall(req.query.hall);
   const now = Date.now();
   const testList = T.filter(t => startsAt(t) <= now).sort((a, b) => startsAt(b) - startsAt(a)).map(t => ({ id: t._id, title: t.title || 'Untitled test', date: t.date, start: t.start }));
+  // board=practice: the practice board students see (problems solved), with roll numbers for the admin.
+  if (req.query.board === 'practice') {
+    const [totals, rows] = await Promise.all([practiceTotals(), practiceRows(hall)]);
+    return res.json({ now, halls, hall, tests: testList, test: null, board: 'practice', total: totalOf(totals), rows });
+  }
   const testId = req.query.test && testList.some(t => t.id === req.query.test) ? String(req.query.test) : null;
-  res.json({ now, halls, hall, tests: testList, test: testId, rows: await boardRows(testId, hall) });
+  res.json({ now, halls, hall, tests: testList, test: testId, board: 'tests', rows: await boardRows(testId, hall) });
 });
 
 /* ----- Tests (scheduling) ----- */

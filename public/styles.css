@@ -142,6 +142,15 @@ input[type=date].input,input[type=time].input{color-scheme:dark}
 .seg button,.seg a{border:0;background:none;min-height:30px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:500;color:var(--mute);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .seg button:hover,.seg a:hover{color:var(--ink)}
 .seg .on{background:var(--line-2);color:var(--ink)}
+.seg button,.seg a{transition:background .15s ease,color .15s ease}
+/* Admin leaderboard: switching hall / test / board */
+.lb-body{transition:opacity .18s ease}
+.lb-body.busy{opacity:.4;pointer-events:none}
+.lb-body.in{animation:lb-in .26s ease both}
+.lb-body.in .progress i{transform-origin:left center;animation:lb-grow .55s cubic-bezier(.2,.8,.2,1) both}
+@keyframes lb-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes lb-grow{from{transform:scaleX(0)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.lb-body,.lb-body.in,.lb-body.in .progress i,.seg button,.seg a{animation:none;transition:none}}
 .seg .n{font-family:var(--mono);font-size:12px;color:var(--faint)}
 .progress{height:4px;background:var(--line-2);border-radius:2px;overflow:hidden}
 .progress i{display:block;height:100%;background:var(--acc);border-radius:2px;transition:width .3s ease}
@@ -819,6 +828,7 @@ a.trow .tnum{color:var(--ink);border-color:var(--line-3)}
 .nt-table tr.dim td{color:var(--faint)}
 .nt-call{padding:14px 18px;border-radius:10px;border:1px solid var(--line-2);border-left:3px solid var(--acc);background:var(--panel);font-size:14.5px}
 .nt-call.tip{border-left-color:var(--warn)}
+.nt-body blockquote{margin:0;padding:10px 16px;border-left:3px solid var(--line-3);background:var(--panel);border-radius:0 10px 10px 0;color:var(--ink-2);font-style:italic}
 .ar-fit{display:grid;gap:8px}
 .ar-fit ul{margin:0;padding-left:18px;display:grid;gap:4px;color:var(--ink-2)}
 .nt-aside{font-size:14px;color:var(--mute)}

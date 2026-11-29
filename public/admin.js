@@ -25,7 +25,8 @@ const V = {
 const pvUrl = (roll, page = '') => `/?back=${encodeURIComponent(location.hash || '#/')}#/preview/${encodeURIComponent(roll)}/${session.token}${page}`;
 const viewAs = (s, cls = 'btn-ghost btn-sm') => `<a class="btn ${cls}" href="${pvUrl(s.roll)}" target="_blank" rel="noopener" title="See the student site exactly as ${esc(s.name)} sees it (read-only)">${icon('user')}View as student</a>`;
 const hallName = h => h === null || h === undefined || h === '' ? 'No hall' : /^\d+$/.test(h) ? 'Hall ' + h : h;
-const loadBoard = () => api('/api/admin/leaderboard?' + new URLSearchParams({ ...(V.lbHall !== undefined ? { hall: V.lbHall ?? '' } : {}), test: V.lbTest || '' }));
+const loadBoard = () => api('/api/admin/leaderboard?' + new URLSearchParams({ ...(V.lbHall !== undefined ? { hall: V.lbHall ?? '' } : {}), test: V.lbTest || '', board: V.lbMode === 'practice' ? 'practice' : 'tests' }))
+  .then(d => { boardCache.set(boardKey(d), d); return d; });
 let navSeq = 0, lastHash = location.hash, skipHash = false;
 const now = () => Date.now() + V.skew;
 
@@ -967,10 +968,31 @@ function analysisCsv() {
 
 /* ---------- Leaderboard (hall by hall, only students who took it) ---------- */
 function viewBoard() {
+  const D = V.data;
+  const modes = `<div class="seg" role="tablist" aria-label="Board">${[['tests', 'Tests'], ['practice', 'Practice']].map(([k, x]) =>
+    `<button class="${(D.board || 'tests') === k ? 'on' : ''}" role="tab" aria-selected="${(D.board || 'tests') === k}" data-act="lbMode" data-m="${k}">${x}</button>`).join('')}</div>`;
+  const halls = `<div class="seg" role="tablist" aria-label="Hall">${D.halls.map(h => `<button class="${(h.id ?? null) === (D.hall ?? null) ? 'on' : ''}" role="tab" aria-selected="${(h.id ?? null) === (D.hall ?? null)}" data-act="lbHall" data-h="${esc(h.id ?? '')}">${esc(hallName(h.id))} <span class="n">${h.students}</span></button>`).join('')}</div>`;
+  return D.board === 'practice' ? viewBoardPractice(modes, halls) : viewBoardTests(modes, halls);
+}
+/** Practice board: students ranked by practice problems solved (same order students see; ties go to whoever got there first). */
+function viewBoardPractice(modes, halls) {
+  const D = V.data, rows = D.rows, total = D.total || 0;
+  const top = Math.max(1, ...rows.map(r => r.solved));
+  const table = rows.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th>#</th><th>Student</th><th>Solved</th><th class="r">Topics</th><th class="r">Of all problems</th></tr></thead><tbody>${rows.map(r => `<tr class="click" data-href="#/student/${encodeURIComponent(r.roll)}">
+      <td data-l="Rank" class="num" style="font-family:var(--mono)">${r.rank}</td>
+      <td data-l="Student"><div class="who-cell">${avatar(r.name, 'sm')}<div><b>${esc(r.name)}</b><small class="mono">${esc(r.roll)}</small></div></div></td>
+      <td data-l="Solved"><div class="row" style="gap:10px;flex-wrap:nowrap"><span style="font-family:var(--mono);min-width:48px">${r.solved}</span><span class="progress" style="flex:1;min-width:60px"><i style="width:${r.solved / top * 100}%"></i></span></div></td>
+      <td data-l="Topics" class="r">${r.topics}</td>
+      <td data-l="Of all problems" class="r">${total ? Math.round(r.solved / total * 100) + '%' : '–'}</td>
+    </tr>`).join('')}</tbody></table></div>`
+    : empty('target', 'Nobody on this board yet', `No one in ${esc(hallName(D.hall))} has marked a practice problem as solved yet.`);
+  return shell(head('Leaderboard', `${esc(hallName(D.hall))} · practice. Ranked by practice problems solved${total ? ` (out of ${total})` : ''}; the same board students see, with roll numbers.`),
+    `<div class="toolbar">${modes}${halls}<span class="muted" style="font-size:13px">${rows.length} ranked</span></div><div class="lb-body">${table}</div>`);
+}
+function viewBoardTests(modes, halls) {
   const D = V.data, rows = D.rows, qm = !!D.test;
   const t = qm ? D.tests.find(x => x.id === D.test) : null;
   const maxPts = Math.max(1, ...rows.map(r => r.points || 0));
-  const halls = `<div class="seg" role="tablist" aria-label="Hall">${D.halls.map(h => `<button class="${(h.id ?? null) === (D.hall ?? null) ? 'on' : ''}" role="tab" aria-selected="${(h.id ?? null) === (D.hall ?? null)}" data-act="lbHall" data-h="${esc(h.id ?? '')}">${esc(hallName(h.id))} <span class="n">${h.students}</span></button>`).join('')}</div>`;
   const pick = `<select class="input" id="lbT" style="width:auto;min-height:38px" aria-label="Test"><option value="">Overall (all tests)</option>${D.tests.map(x => `<option value="${esc(x.id)}"${x.id === D.test ? ' selected' : ''}>${esc(short(x.date))} ${esc(hm(x.start))} · ${esc(x.title)}</option>`).join('')}</select>`;
   const table = rows.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th>#</th><th>Student</th><th>${qm ? 'Score' : 'Points'}</th><th class="r">${qm ? 'Time' : 'Tests'}</th><th class="r">${qm ? '%' : 'Average'}</th></tr></thead><tbody>${rows.map(r => {
     const f = qm ? (r.total ? r.score / r.total : 0) : (r.points || 0) / maxPts;
@@ -983,7 +1005,36 @@ function viewBoard() {
     </tr>`; }).join('')}</tbody></table></div>`
     : empty('trophy', 'Nobody on this board yet', qm ? `No one in ${esc(hallName(D.hall))} has submitted this test yet.` : `No one in ${esc(hallName(D.hall))} has submitted a test yet.`);
   return shell(head('Leaderboard', `${esc(hallName(D.hall))} · ${qm ? esc(t ? t.title : 'Test') : 'all tests'}. Only students who took it are ranked; it updates live as they submit.`),
-    `<div class="toolbar">${halls}${pick}<span class="muted" style="font-size:13px">${rows.length} ranked</span></div>${table}`);
+    `<div class="toolbar">${modes}${halls}${pick}<span class="muted" style="font-size:13px">${rows.length} ranked</span></div><div class="lb-body">${table}</div>`);
+}
+/* Switching hall, test or board stays on the page: the pressed tab lights up at once, the table fades while the
+   new one loads, and a board already seen shows straight away (then quietly refreshes). */
+const boardCache = new Map();
+const boardKey = d => `${d.board || 'tests'}|${d.hall ?? ''}|${d.test || ''}`;
+async function switchBoard(btn) {
+  const seq = ++navSeq, pm = V.lbMode === 'practice';
+  if (btn) for (const b of btn.parentElement.children) { b.classList.toggle('on', b === btn); b.setAttribute('aria-selected', b === btn); }
+  const pick = document.getElementById('lbT');
+  if (pick) pick.hidden = pm;
+  const hit = boardCache.get(`${pm ? 'practice' : 'tests'}|${V.lbHall ?? ''}|${pm ? '' : V.lbTest || ''}`);
+  if (hit) showBoard(hit, true);
+  // Fade only if it takes a moment, so a quick answer doesn't flicker.
+  const slow = hit ? 0 : setTimeout(() => { const el = document.querySelector('.lb-body'); if (el && seq === navSeq) el.classList.add('busy'); }, 120);
+  try {
+    const d = await loadBoard();
+    if (seq !== navSeq || V.page !== 'board') return;
+    if (!hit || JSON.stringify(hit) !== JSON.stringify(d)) showBoard(d, !hit);
+  } catch (e) {
+    if (seq !== navSeq || V.page !== 'board') return;
+    toast(e.message, true);
+    Object.assign(V, { lbMode: V.data.board, lbHall: V.data.hall, lbTest: V.data.test || '' });
+    render();   // the tabs go back to the board on screen
+  } finally { clearTimeout(slow); }
+}
+function showBoard(d, fade) {
+  V.data = d;
+  render();
+  if (fade) { const el = document.querySelector('.lb-body'); if (el) el.classList.add('in'); }
 }
 
 
@@ -1287,7 +1338,7 @@ $app.addEventListener('change', async e => {
   if (el.id === 'testF') { V.testFilter = el.value; render(); return; }
   if (el.id === 'impSet') { V.importSet = el.value; return; }
   if (el.id === 'impHall') { V.importHall = el.value; return; }
-  if (el.id === 'lbT') { V.lbTest = el.value; V.lbHall = V.data.hall; load('board', loadBoard); return; }
+  if (el.id === 'lbT') { V.lbTest = el.value; V.lbHall = V.data.hall; switchBoard(); return; }
   if (el.id === 'hallF') { V.hallFilter = el.value; render(); return; }
   if (el.id === 'hallG') { V.hallG = el.value; render(); return; }
   if (V.page === 'test' && el.dataset.tf) { V.draft[el.dataset.tf] = el.value; markDirty(); return; } // no redraw: typing and tabbing keep their place
@@ -1477,7 +1528,8 @@ $app.addEventListener('click', async e => {
   if (a === 'anQuiz') { V.anQuiz = b.dataset.id; render(); return; }
   if (a === 'anRow') { V.anOpen = V.anOpen || new Set(); const id = b.dataset.id; if (V.anOpen.has(id)) V.anOpen.delete(id); else V.anOpen.add(id); render(); return; }
   if (a === 'anCsv') { analysisCsv(); return; }
-  if (a === 'lbHall') { V.lbHall = b.dataset.h || null; V.lbTest = V.data.test || ''; load('board', loadBoard); return; }
+  if (a === 'lbHall') { V.lbHall = b.dataset.h || null; switchBoard(b); return; }
+  if (a === 'lbMode') { V.lbMode = b.dataset.m; V.lbHall = V.data.hall; switchBoard(b); return; }
   if (a === 'toggleImport') { V.showImport = !V.showImport; V.importRes = null; render(); if (V.showImport) document.getElementById('imp').focus(); return; }
   if (a === 'doImport') {
     if (!V.importText.trim()) { toast('Paste at least one line: roll number then name.', true); return; }

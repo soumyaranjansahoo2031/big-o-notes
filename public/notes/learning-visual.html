@@ -1,0 +1,42 @@
+<!-- Article: Learning Methods That Work, part 5 (Draw It and Ask Why: dual coding, elaboration, worked examples). Fragment: loaded into the notes reader. -->
+<aside class="nt-call"><b>The idea:</b> Two ways to make an idea stick. <b>Draw it:</b> put it in pictures as well as words. <b>Ask why:</b> keep asking why it works and how it connects to what you already know. Both give your memory more paths back to the idea.</aside>
+
+<h2 id="draw" data-key="Draw it">Draw it (dual coding)</h2>
+<p>Psychologist <b>Allan Paivio</b> found that we store words and pictures in two different ways. An idea saved as <b>both</b> has two routes back, so it's easier to remember. In DSA, drawing is also how you <i>see</i> what the code does:</p>
+<ul>
+  <li>Arrays as a row of boxes, with the indexes written underneath.</li>
+  <li>Pointers or indexes as arrows above the boxes.</li>
+  <li>Variables as boxes whose value you cross out and update.</li>
+  <li>Loops as a trace table, one row per pass.</li>
+</ul>
+<p class="nt-k">Example: Reverse an array with two pointers</p>
+<p>Put L at the start and R at the end. Swap them, move both inward, and stop when they meet.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Step</th><th>Array</th><th>L</th><th>R</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td>Start</td><td>[1, 2, 3, 4, 5]</td><td>0</td><td>4</td><td>Swap a[0] and a[4]</td></tr>
+    <tr><td>1</td><td>[5, 2, 3, 4, 1]</td><td>1</td><td>3</td><td>Swap a[1] and a[3]</td></tr>
+    <tr><td>2</td><td>[5, 4, 3, 2, 1]</td><td>2</td><td>2</td><td>L = R: stop</td></tr>
+  </tbody>
+</table></div>
+<p>Drawing it shows you two things the code alone hides: the middle element never moves, and the loop runs about n / 2 times.</p>
+<p><b>Tips:</b> The picture must explain something. A decorative picture doesn't help. And <b>redraw it from memory</b> the next day. That's active recall (part 1) with pictures.</p>
+
+<h2 id="why" data-key="Ask why">Ask why (elaboration)</h2>
+<p>For each new idea, ask three questions: <b>Why does it work? How does it connect to what I know? When does it fail?</b></p>
+<p class="nt-k">Example: Prefix sums</p>
+<div class="nt-steps">
+  <p><b>Why does <code>pre[r] − pre[l − 1]</code> give the sum from l to r?</b> <code>pre[r]</code> is a[1] + … + a[r]. <code>pre[l − 1]</code> is a[1] + … + a[l − 1]. Subtracting removes the shared start and leaves a[l] + … + a[r].</p>
+  <p><b>How does it connect?</b> It's like a bank balance: the money spent between two dates is the difference between the two balances. You don't add up every purchase again.</p>
+  <p><b>When does it fail?</b> If the array changes often, every prefix after the changed element must be rebuilt, which is slow. So prefix sums suit arrays that don't change.</p>
+</div>
+<p>After these three questions, the formula isn't a line to memorise. It's something you can work out again.</p>
+
+<h2 id="worked" data-key="Worked examples">Learn from worked examples</h2>
+<p>A solved example is a great teacher, <b>if you explain it to yourself line by line</b> instead of just reading it. Researcher <b>Michelene Chi</b> found that students who explained each step to themselves learned much more from the same examples.</p>
+<div class="nt-steps">
+  <p><b>Explain each line:</b> “Why does <code>best</code> start at a[0] and not 0?” Because every number might be negative.</p>
+  <p><b>Cover and finish:</b> Next time, cover the second half of the solution and finish it yourself.</p>
+  <p><b>Then solve alone:</b> A similar problem with no example in front of you.</p>
+</div>
+<p>This is why the notes have dry-run tables. Don't skip them. Trace them yourself, with a pencil.</p>

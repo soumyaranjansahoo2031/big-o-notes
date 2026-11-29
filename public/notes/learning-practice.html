@@ -1,0 +1,55 @@
+<!-- Article: Learning Methods That Work, part 4 (Deliberate Practice and Interleaving). Fragment: loaded into the notes reader. -->
+<aside class="nt-call"><b>The idea:</b> Not all practice counts the same. Solving 100 problems you already know how to do teaches less than 20 problems just beyond your level, done with full focus and honest feedback. And mixing problem types beats doing ten of one kind in a row.</aside>
+
+<h2 id="deliberate" data-key="Deliberate practice">Deliberate practice</h2>
+<p>Psychologist <b>Anders Ericsson</b> studied how experts (musicians, chess players, athletes) get good. It wasn't just hours. It was a certain <b>kind</b> of hours, which he called deliberate practice. It has four parts:</p>
+<div class="nt-steps">
+  <p><b>1 · A clear goal:</b> One skill per session. Not “do DSA” but “two pointers on sorted arrays”.</p>
+  <p><b>2 · At the edge of your level:</b> Problems you can solve, but only with effort. Too easy teaches nothing, too hard just frustrates.</p>
+  <p><b>3 · Full focus:</b> Phone away, one tab, a timer running.</p>
+  <p><b>4 · Fast feedback:</b> Run the tests, find which case failed and <i>why</i>, then compare with a better solution.</p>
+</div>
+
+<h2 id="stuck" data-key="When stuck">The “stuck” rule</h2>
+<p>Giving up too fast and staring for three hours are both wasteful. Use this instead:</p>
+<div class="nt-steps">
+  <p><b>Try for 20 to 30 minutes:</b> Honestly. Work small examples by hand and write a brute force (see the Universal Problem-Solving Framework article).</p>
+  <p><b>Take one hint, not the solution:</b> Just enough to move. Try again for 10 to 15 minutes.</p>
+  <p><b>Read the solution:</b> Then <b>close it</b> and write the code yourself, from memory.</p>
+  <p><b>Schedule it again:</b> Bookmark it and solve it fresh in 3 days. A problem you needed help with isn't done until you can solve it alone.</p>
+</div>
+
+<h2 id="log" data-key="Mistake log">Keep a mistake log</h2>
+<p>Every wrong answer is free information. Write down the problem, what went wrong, and the fix:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Problem</th><th>What went wrong</th><th>Lesson</th></tr></thead>
+  <tbody>
+    <tr><td>Sum of array</td><td>Overflow: used <code>int</code></td><td>Values up to 10<sup>9</sup> and n up to 10<sup>5</sup> → <code>long long</code>.</td></tr>
+    <tr><td>Max of k consecutive</td><td>Started <code>best</code> at 0</td><td>Start at the first real value; every number may be negative.</td></tr>
+    <tr><td>Count pairs with sum x</td><td>Loop <code>i &lt;= n</code></td><td>Indexes go 0 to n − 1. Check loop bounds on the last element.</td></tr>
+  </tbody>
+</table></div>
+<p>Read the log before each test. After a few weeks you'll see your own repeat mistakes, and those are the cheapest marks to win back.</p>
+
+<h2 id="interleave" data-key="Interleaving">Interleaving: mix the problem types</h2>
+<p><b>Blocked practice</b> is ten problems of one type in a row. <b>Interleaved practice</b> is the same problems shuffled with other types.</p>
+<div class="nt-table"><table>
+  <thead><tr><th></th><th>Blocked</th><th>Interleaved</th></tr></thead>
+  <tbody>
+    <tr><td>Monday</td><td>6 loop problems</td><td>2 loops, 2 arrays, 2 strings</td></tr>
+    <tr><td>Tuesday</td><td>6 array problems</td><td>2 arrays, 2 strings, 2 loops</td></tr>
+    <tr><td>Wednesday</td><td>6 string problems</td><td>2 strings, 2 loops, 2 arrays</td></tr>
+  </tbody>
+</table></div>
+<p><b>Why it works:</b> When all ten problems are “two pointers”, you never practise the hardest part, which is <b>deciding which technique to use</b>. In a test, problems don't come with labels. In a study of maths students (Rohrer and Taylor, 2007), mixed practice felt harder and gave worse scores during practice, but much better scores on the final test.</p>
+<p><b>How to use it:</b> Learn a new technique with a few problems of the same type first. Once you can do those, mix it in with older topics.</p>
+
+<h2 id="difficulty" data-key="Hard is good">Hard is good</h2>
+<p>Researcher <b>Robert Bjork</b> calls this “desirable difficulty”: practice that feels harder (recalling, spacing, mixing) usually leads to better learning, even though it feels slower. If practice feels easy and smooth, you are probably not learning much.</p>
+
+<h2 id="mistakes" data-key="Mistakes">Common mistakes</h2>
+<ul>
+  <li><b>Counting problems instead of skills:</b> “I solved 200 problems” means little if 150 were the same easy type.</li>
+  <li><b>Watching solutions as practice:</b> Watching someone solve a problem isn't solving it, just like watching cricket doesn't make you a batsman.</li>
+  <li><b>Never going back:</b> A problem you got wrong and never redid is a lesson you didn't take.</li>
+</ul>

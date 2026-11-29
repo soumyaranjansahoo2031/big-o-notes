@@ -1,0 +1,53 @@
+<!-- Article: Learning Methods That Work, part 2 (Spaced Repetition). Fragment: loaded into the notes reader. -->
+<aside class="nt-call"><b>The idea:</b> Review a topic a few times, <b>spread over days and weeks</b>, instead of many times in one night. Same total hours, far longer memory.</aside>
+
+<h2 id="why" data-key="Why it works">Why it works</h2>
+<p><b>You forget fast at first, then slower.</b> Hermann Ebbinghaus measured this in 1885 and called it the <b>forgetting curve</b>: most of what you learn today is gone within a few days unless you review it.</p>
+<p>Each review, done just as you are starting to forget, brings the memory back <i>and</i> makes it fade more slowly next time. So the gaps between reviews can grow: one day, then three, then a week, then a month.</p>
+<p><b>Cramming</b> fills your short-term memory. It can get you through tomorrow's test, but a week later most of it is gone. In DSA that hurts, because every topic builds on the last: arrays → prefix sums → sliding window → two pointers. Forgotten basics make every new topic harder.</p>
+
+<h2 id="schedule" data-key="Schedule">A simple schedule</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Review</th><th>When</th><th>What to do</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>The same evening</td><td>Recall the main idea on a blank page (5 minutes).</td></tr>
+    <tr><td>2</td><td>1 day later</td><td>Solve one easy problem without notes.</td></tr>
+    <tr><td>3</td><td>3 days later</td><td>Solve a slightly different problem on the topic.</td></tr>
+    <tr><td>4</td><td>1 week later</td><td>Explain it out loud, then solve one problem mixed in with other topics.</td></tr>
+    <tr><td>5</td><td>2 to 3 weeks later</td><td>One problem, cold, as if it were a test.</td></tr>
+    <tr><td>6</td><td>1 month later</td><td>A quick check. If it's easy, the topic is yours.</td></tr>
+  </tbody>
+</table></div>
+<p>The days don't have to be exact. What matters is that <b>the gaps grow</b>.</p>
+
+<h2 id="example" data-key="Example">Example: Prefix sums</h2>
+<div class="nt-steps">
+  <p><b>Monday (learn):</b> Read the notes. In the evening, write from memory: <code>pre[i] = pre[i − 1] + a[i]</code>, and the sum from l to r is <code>pre[r] − pre[l − 1]</code>.</p>
+  <p><b>Tuesday:</b> Solve “answer q range-sum queries” without notes.</p>
+  <p><b>Thursday:</b> Solve “find the index where the sum on the left equals the sum on the right”. Same tool, new shape.</p>
+  <p><b>Next Monday:</b> Explain to a friend why it's <code>pre[l − 1]</code> and not <code>pre[l]</code>. Then solve one prefix-sum problem in a mixed set.</p>
+  <p><b>About three weeks later:</b> One prefix-sum problem, timed, no notes.</p>
+</div>
+
+<h2 id="track" data-key="Keep track">Keep track with a revision list</h2>
+<p>Keep one list (a notebook page or a sheet) with these columns:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Topic or problem</th><th>Learned on</th><th>Next review</th><th>Last result</th></tr></thead>
+  <tbody>
+    <tr><td>Prefix sums</td><td>2 Dec</td><td>9 Dec</td><td>Easy</td></tr>
+    <tr><td>Binary search (first position of x)</td><td>4 Dec</td><td>5 Dec</td><td>Failed</td></tr>
+  </tbody>
+</table></div>
+<div class="nt-steps">
+  <p><b>Easy:</b> Double the gap.</p>
+  <p><b>Hard but done:</b> Keep the same gap.</p>
+  <p><b>Failed:</b> Back to 1 day.</p>
+</div>
+<p>On BigONotebook, <b>bookmark</b> a question you got wrong. It goes to your <b>Revisit</b> page, ready for your next review.</p>
+
+<h2 id="mistakes" data-key="Mistakes">Common mistakes</h2>
+<ul>
+  <li><b>Reviewing by rereading:</b> Each review should be a recall (part 1), not another read.</li>
+  <li><b>Only moving forward:</b> New topics every day, old ones never seen again. Save some time every day for reviews.</li>
+  <li><b>One long session a week:</b> One hour every day beats seven hours on Sunday, even though the total is the same.</li>
+</ul>

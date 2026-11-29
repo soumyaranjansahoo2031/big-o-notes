@@ -1,0 +1,38 @@
+<!-- Article: Learning Methods That Work, part 3 (The Feynman Technique). Fragment: loaded into the notes reader. -->
+<aside class="nt-call"><b>The idea:</b> If you can't explain it simply, you don't understand it yet. Named after physicist <b>Richard Feynman</b>, who was famous for explaining hard ideas in plain words. Explaining shows you exactly where your understanding has holes.</aside>
+
+<h2 id="steps" data-key="The four steps">The four steps</h2>
+<div class="nt-steps">
+  <p><b>Step 1 · Pick a topic:</b> Write its name at the top of a blank page.</p>
+  <p><b>Step 2 · Explain it to a beginner:</b> Write it as if for a friend who has never coded. Plain words, a small example, no jargon.</p>
+  <p><b>Step 3 · Find the gaps:</b> Mark every place where you got stuck, used a big word you can't explain, or wrote “it just works”. Go back to the notes for <i>exactly</i> those parts.</p>
+  <p><b>Step 4 · Simplify:</b> Rewrite it shorter and clearer, with an everyday comparison. Repeat until it flows.</p>
+</div>
+
+<h2 id="example" data-key="Example">Example: Binary search</h2>
+<p><b>First try:</b></p>
+<blockquote><p>“Binary search is an O(log n) divide-and-conquer algorithm for searching sorted arrays.”</p></blockquote>
+<p>It's correct, but it explains nothing. Every word is a label. Try again, plainly:</p>
+<blockquote><p>“I think of a number from 1 to 100, and you guess. After each guess I say ‘higher’ or ‘lower’. Smart guess: 50. Whatever I say, half the numbers are gone. Then guess the middle of what's left. Each guess cuts the list in half, so 100 numbers take at most 7 guesses.”</p></blockquote>
+<p>While writing this, two gaps appear:</p>
+<div class="nt-steps">
+  <p><b>Gap 1 · Why must the array be sorted?</b> “Higher” or “lower” only tells you which half to throw away if the numbers are in order. In a jumbled array, x could be on either side.</p>
+  <p><b>Gap 2 · Why at most 7?</b> Halving 100 again and again: 100 → 50 → 25 → 13 → 7 → 4 → 2 → 1, which is 7 halvings. In general, about log<sub>2</sub> n. <b>That's where O(log n) comes from.</b></p>
+</div>
+<p>Now you don't just remember “binary search is O(log n)”. You know <i>why</i>, and you can rebuild it if you forget.</p>
+
+<h2 id="ways" data-key="Ways to do it">Ways to do it</h2>
+<div class="nt-steps">
+  <p><b>Teach a friend:</b> In a study pair, each person teaches one topic to the other. The teacher often learns the most.</p>
+  <p><b>Five lines in your notebook:</b> After each topic, explain it in five plain lines and one example.</p>
+  <p><b>Rubber duck:</b> Explain your code line by line to any object on your desk. Programmers really do this to find bugs.</p>
+  <p><b>Ask BigO Assistant:</b> Type “Here is my explanation of binary search: … What is missing or wrong?”. Write the explanation yourself first. The point is your own words.</p>
+</div>
+
+<h2 id="signs" data-key="Signs you get it">Signs you really understand</h2>
+<ul>
+  <li>You can explain it without notes.</li>
+  <li>You can make up your own example, not just repeat the one from class.</li>
+  <li>You can say <b>why</b> each step is needed.</li>
+  <li>You can answer “what if” questions. What if the array has duplicates? What if it's empty?</li>
+</ul>
