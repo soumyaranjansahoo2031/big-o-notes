@@ -54,6 +54,7 @@ const meta = db.collection('meta');
 const solved = db.collection('solved');      // Practice marks per student and topic: { roll, key: "<topic>-test", done: [question index], rev: [index saved to revisit], at }
 const practice = db.collection('practice');
 const activity = db.collection('activity');  // sign-ins and site opens, kept 90 days: { who: 'student'|'admin', id, name, kind: 'login'|'open'|'failed', at, device }
+const usage = db.collection('usage');         // time on the site per student per day (QUIZ_TZ): { _id: "ROLL:YYYY-MM-DD", roll, day, secs, by: { notes: secs, practice, test, ... }, at }
 const aiUsage = db.collection('ai_usage');   // BigO Assistant questions per student: { _id: roll, day, dayN, month, monthN, at } (days and months in QUIZ_TZ)
 const presence = db.collection('presence');  // last seen per person: { _id: "student:ROLL" | "admin:email", who, id, name, seenAt, openedAt, device, page }  // notes "Test yourself": { roll, key, score, total, at, best: { score, total, at } }
 await Promise.all([
@@ -66,6 +67,8 @@ await Promise.all([
   tests.createIndex({ date: 1, start: 1 }),
   activity.createIndex({ at: 1 }, { expireAfterSeconds: 90 * 86400 }),
   presence.createIndex({ seenAt: -1 }),
+  usage.createIndex({ day: 1 }),
+  usage.createIndex({ roll: 1, day: 1 }),
 ]);
 
 /* ---------- In-memory cache ----------
@@ -474,7 +477,7 @@ const PAGES = { home: 'Home', profile: 'Profile', past: 'Past tests', leaderboar
   tests: 'Tests', day: 'Daily results', quizzes: 'Question bank', edit: 'Question bank', groups: 'Groups', students: 'Students', student: 'Students', analysis: 'Test analysis', preview: 'Test preview', activity: 'Activity', new: 'Question bank' };
 /** Heartbeat from an open page. The first beat after a gap counts as opening the site. */
 const ADMIN_PAGES = { test: 'Tests', quiz: 'Question bank', leaderboard: 'Leaderboard', notes: 'Notes', practice: 'Practice' };
-async function seen(req, who, id, name) {
+async function seen(req, who, id, name) {   // returns when this person last checked in before now (or null)
   const key = String(req.body?.page || '').toLowerCase();
   const now = new Date(), page = (who === 'admin' && ADMIN_PAGES[key]) || PAGES[key] || (who === 'admin' ? 'Overview' : 'Home');
   const prev = await presence.findOneAndUpdate({ _id: `${who}:${id}` },
@@ -483,6 +486,40 @@ async function seen(req, who, id, name) {
     await presence.updateOne({ _id: `${who}:${id}` }, { $set: { openedAt: now } });
     logActivity(req, who, id, name, 'open');
   }
+  return prev ? prev.seenAt : null;
+}
+
+/* ---------- Time on the site ----------
+   The student's page counts seconds itself (tab visible, window in front, some input in the last 2 minutes; during a
+   running test just being on it) and sends them with the heartbeat, by section. The server adds them to the day,
+   never more than the time that really passed since the student's previous check-in, so two open tabs or devices
+   can't count twice and a page can't send made-up hours. */
+const USAGE_KEYS = ['notes', 'practice', 'articles', 'revisit', 'home', 'results', 'leaderboard', 'profile', 'test'];
+async function addUsage(roll, t, prevSeen) {
+  if (!t || typeof t !== 'object') return;
+  const by = {};
+  let sum = 0;
+  for (const k of USAGE_KEYS) { const v = Math.floor(Number(t[k])); if (v > 0) { by[k] = Math.min(v, 6 * 3600); sum += by[k]; } }
+  if (!sum) return;
+  const room = Math.min(6 * 3600, prevSeen ? (Date.now() - prevSeen) / 1000 + 5 : 90);
+  const f = sum > room ? room / sum : 1, $inc = {};
+  let n = 0;
+  for (const [k, v] of Object.entries(by)) { const x = Math.round(v * f); if (x > 0) { $inc['by.' + k] = x; n += x; } }
+  if (!n) return;
+  $inc.secs = n;
+  const day = today();
+  await usage.updateOne({ _id: `${roll}:${day}` }, { $inc, $set: { roll, day, at: new Date() } }, { upsert: true });
+}
+/** Totals over days: { secs, test, days (days with any study time), by }. */
+function usageTotal(docs) {
+  const r = { secs: 0, test: 0, days: 0, by: {} };
+  for (const d of docs) {
+    const test = (d.by && d.by.test) || 0;
+    r.secs += d.secs || 0; r.test += test;
+    if ((d.secs || 0) - test > 0) r.days++;
+    for (const [k, v] of Object.entries(d.by || {})) r.by[k] = (r.by[k] || 0) + v;
+  }
+  return r;
 }
 
 /* ---------- App ---------- */
@@ -604,7 +641,10 @@ app.post('/api/login', async (req, res) => {
 
 /** An open student page says it is still open (every minute while visible). */
 app.post('/api/ping', auth, async (req, res) => {
-  if (!req.preview) await seen(req, 'student', req.student.roll, req.student.name);
+  if (!req.preview) {
+    const prev = await seen(req, 'student', req.student.roll, req.student.name);
+    await addUsage(req.student.roll, req.body?.t, prev);
+  }
   res.json({ ok: true });
 });
 
@@ -1075,14 +1115,19 @@ const dayRange = d => [new Date(zoned(d, '00:00')), new Date(zoned(addDays(d, 1)
 app.get('/api/admin/activity', async (req, res) => {
   const now = Date.now(), t = today(), dayStart = new Date(zoned(t, '00:00'));
   const date = isDate(String(req.query.date || '')) && req.query.date <= t ? String(req.query.date) : t, [from, to] = dayRange(date);
-  const [pres, log, lastLogins, todayAgg, perDay] = await Promise.all([
+  const [pres, log, lastLogins, todayAgg, perDay, useDocs, S] = await Promise.all([
     presence.find({}).sort({ seenAt: -1 }).limit(400).toArray(),
     activity.find({ at: { $gte: from, $lt: to } }).sort({ at: -1 }).limit(2000).toArray(),
     activity.aggregate([{ $match: { who: 'admin', kind: 'login' } }, { $sort: { at: -1 } }, { $group: { _id: '$id', at: { $first: '$at' }, device: { $first: '$device' } } }]).toArray(),
     activity.aggregate([{ $match: { at: { $gte: dayStart } } }, { $group: { _id: { who: '$who', kind: '$kind' }, n: { $sum: 1 }, people: { $addToSet: '$id' } } }]).toArray(),
     activity.aggregate([{ $match: { at: { $gte: new Date(zoned(addDays(t, -13), '00:00')) } } },
       { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$at', timezone: QUIZ_TZ } }, n: { $sum: 1 }, people: { $addToSet: '$id' } } }]).toArray(),
+    usage.find({ day: { $gte: addDays(t, -29) } }).toArray(),
+    students.find({}, { projection: { roll: 1, name: 1, hall: 1 } }).toArray(),
   ]);
+  const byRoll = new Map();
+  for (const d of useDocs) { if (!byRoll.has(d.roll)) byRoll.set(d.roll, []); byRoll.get(d.roll).push(d); }
+  const since = (await usage.find({}, { projection: { day: 1 } }).sort({ day: 1 }).limit(1).toArray())[0];
   const person = p => ({ who: p.who, id: p.id, name: p.name, seenAt: +p.seenAt, openedAt: p.openedAt ? +p.openedAt : null, device: p.device || '', page: p.page || '', online: now - p.seenAt < ONLINE_MS });
   const people = pres.map(person);
   const count = (who, kind) => (todayAgg.find(x => x._id.who === who && x._id.kind === kind) || { n: 0 }).n;
@@ -1099,6 +1144,14 @@ app.get('/api/admin/activity', async (req, res) => {
     date, today: t,
     days: Array.from({ length: 14 }, (_, i) => { const d = addDays(t, -i), x = perDay.find(y => y._id === d); return { date: d, n: x ? x.n : 0, people: x ? x.people.length : 0 }; }),
     log: log.map(a => ({ key: String(a._id), at: +a.at, who: a.who, id: a.id, name: a.name, kind: a.kind, device: a.device || '' })),
+    usage: {
+      since: since ? since.day : null,
+      students: S.map(s => {
+        const L = byRoll.get(s.roll) || [];
+        return { roll: s.roll, name: s.name, hall: s.hall || null, d1: usageTotal(L.filter(d => d.day === t)),
+          d7: usageTotal(L.filter(d => d.day >= addDays(t, -6))), d30: usageTotal(L) };
+      }),
+    },
   });
 });
 app.delete('/api/admin/activity/:key', async (req, res) => {
@@ -1594,8 +1647,11 @@ app.post('/api/admin/split', async (req, res) => {
 });
 
 /* ----- Students ----- */
+/** When a student last used the site: the latest of being seen on an open page, finishing a test and signing in. */
+const lastActive = (...t) => Math.max(0, ...t.map(x => x ? +new Date(x) : 0)) || null;
 app.get('/api/admin/students', async (req, res) => {
-  const st = await adminState();
+  const [st, P] = await Promise.all([adminState(), presence.find({ who: 'student' }, { projection: { id: 1, seenAt: 1 } }).toArray()]);
+  const seenAt = new Map(P.map(p => [p.id, p.seenAt]));
   const by = new Map();
   for (const a of st.A.filter(a => a.status === 'submitted')) {
     const r = by.get(a.roll) || { taken: 0, points: 0, possible: 0, last: null };
@@ -1608,7 +1664,8 @@ app.get('/api/admin/students', async (req, res) => {
     halls: [...new Set(st.S.map(s => s.hall || null))].sort(hallSort),
     students: st.S.map(s => {
       const r = by.get(s.roll) || { taken: 0, points: 0, possible: 0, last: null };
-      return { name: s.name, roll: s.roll, set: st.groupOf(s), hall: s.hall || null, createdAt: s.createdAt, lastLoginAt: s.lastLoginAt, taken: r.taken, points: r.points, avgPct: r.possible ? Math.round(r.points / r.possible * 100) : null, lastAttempt: r.last };
+      return { name: s.name, roll: s.roll, set: st.groupOf(s), hall: s.hall || null, createdAt: s.createdAt, lastLoginAt: s.lastLoginAt, taken: r.taken, points: r.points, avgPct: r.possible ? Math.round(r.points / r.possible * 100) : null, lastAttempt: r.last,
+        lastActive: lastActive(seenAt.get(s.roll), r.last, s.lastLoginAt) };
     }).sort((a, b) => a.roll.localeCompare(b.roll)),
   });
 });
@@ -1644,10 +1701,18 @@ app.get('/api/admin/students/:roll', async (req, res) => {
   const roll = cleanRoll(req.params.roll);
   const s = await students.findOne({ roll });
   if (!s) return res.status(404).json({ error: 'Student not found.' });
-  const [v, SETS] = await Promise.all([studentView(s), getSets()]);
+  const t = today();
+  const [v, SETS, p, useDocs] = await Promise.all([studentView(s), getSets(), presence.findOne({ _id: 'student:' + roll }, { projection: { seenAt: 1 } }),
+    usage.find({ roll, day: { $gte: addDays(t, -29) } }).toArray()]);
   const all = [...v.items.values()];
+  const lastTest = Math.max(0, ...[...v.byTest.values()].filter(isDone).map(a => +new Date(a.at || 0)));
   res.json({
-    student: { name: s.name, roll: s.roll, set: s.set && SETS.some(x => x._id === s.set) ? s.set : null, hall: s.hall || null, createdAt: s.createdAt, lastLoginAt: s.lastLoginAt },
+    student: { name: s.name, roll: s.roll, set: s.set && SETS.some(x => x._id === s.set) ? s.set : null, hall: s.hall || null, createdAt: s.createdAt, lastLoginAt: s.lastLoginAt,
+      lastActive: lastActive(p && p.seenAt, lastTest, s.lastLoginAt) },
+    usage: {
+      d1: usageTotal(useDocs.filter(d => d.day === t)), d7: usageTotal(useDocs.filter(d => d.day >= addDays(t, -6))), d30: usageTotal(useDocs),
+      days: Array.from({ length: 14 }, (_, i) => { const day = addDays(t, i - 13), d = useDocs.find(x => x.day === day); return { date: day, secs: d ? d.secs : 0, test: d && d.by ? d.by.test || 0 : 0 }; }),
+    },
     sets: SETS.map(x => ({ id: x._id, name: x.name })),
     quizzes: all.filter(it => it.startsAt <= v.now || v.byTest.has(it.testId)).map(it => {
       const z = v.Z.get(it.quizId), a = v.byTest.get(it.testId);
@@ -1683,6 +1748,7 @@ app.delete('/api/admin/students/:roll', async (req, res) => {
   await practice.deleteMany({ roll });
   await solved.deleteMany({ roll });
   await aiUsage.deleteOne({ _id: roll });
+  await usage.deleteMany({ roll });
   await tests.updateMany({}, { $pull: { 'papers.$[].rolls': roll } });
   invalidate('stu', 'tests', 'lb');
   res.json({ deleted: true, attemptsDeleted: a.deletedCount });

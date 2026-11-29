@@ -100,3 +100,4 @@ quizzes/         Starter quizzes, added to the database once on first run
 | `tests` | `date`, `start`, `duration`, `papers[{ quizId, everyone, sets[], rolls[], shuffle }]` |
 | `attempts` | `roll`, `quizId`, `status`, `startedAt`, `deadline`, `order`, `byQ`, `score`, `total`, `secs`, `auto` |
 | `ai_usage` | BigO Assistant questions per student: `_id` (roll), `day`, `dayN`, `month`, `monthN` (only counts, never the questions) |
+| `usage` | Time on the site per student per day: `_id` (`ROLL:YYYY-MM-DD`), `roll`, `day`, `secs`, `by` (seconds per section: notes, practice, articles, test, …). Counted by the student's page only while the tab is visible, in front and in use (2 minutes with no input stops it); the server never adds more than the real time since the student's last check-in |

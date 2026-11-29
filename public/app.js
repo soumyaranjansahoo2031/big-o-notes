@@ -1121,14 +1121,62 @@ route();
 // An admin preview opened straight on a result page: fetch the student's name for the "Viewing as" bar.
 if (preview && !preview.name) api('/api/home').then(d => { setMe(d.me); render(); }).catch(() => {});
 
-/* Heartbeat: an open, visible page tells the server every minute (admin Activity → Online now). */
-let beatAt = 0;
-function beat() {
-  if (!me || preview || document.visibilityState !== 'visible' || Date.now() - beatAt < 55_000) return;
+/* Time on the site, counted here a second at a time. A second counts while the tab is visible, the window is in
+   front and the student did something (scroll, key, click, touch) in the last 2 minutes. Seconds since the last
+   input wait in `quiet`: the next input confirms them, and 2 minutes of nothing (walked away) drops them. During a
+   running test, being on it is enough. Counted seconds wait in localStorage until the server has them. */
+const IDLE_MS = 120_000, TKEY = 'dq-time';
+const SECTION = { home: 'home', past: 'results', notes: 'notes', articles: 'articles', practice: 'practice', revisit: 'revisit', leaderboard: 'leaderboard', profile: 'profile' };
+let lastInput = Date.now(), quiet = {}, held = {}, heldRoll = null;
+const addTo = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
+const none = o => !Object.keys(o).length;
+try { const s = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (s && s.roll && s.t) { held = s.t; heldRoll = s.roll; } } catch (e) {}
+function keepTime() { try { if (heldRoll) localStorage.setItem(TKEY, JSON.stringify({ roll: heldRoll, t: held })); } catch (e) {} }
+function section() {
+  const p = location.hash.split('/')[1] || 'home';
+  if (p === 'test' || p === 'quiz') return V.quiz && V.quiz.state === 'started' ? 'test' : 'results';
+  return SECTION[p] || 'home';
+}
+for (const ev of ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel', 'touchstart']) addEventListener(ev, () => {
+  lastInput = Date.now();
+  if (!none(quiet)) { addTo(held, quiet); quiet = {}; }
+}, { capture: true, passive: true });
+setInterval(() => {
+  if (!me || preview) return;
+  if (heldRoll !== me.roll) { held = {}; quiet = {}; heldRoll = me.roll; }   // another student on this browser
+  if (document.visibilityState !== 'visible' || !document.hasFocus()) return;
+  const k = section();
+  if (k === 'test') { held.test = (held.test || 0) + 1; return; }
+  if (Date.now() - lastInput > IDLE_MS) { quiet = {}; return; }
+  quiet[k] = (quiet[k] || 0) + 1;
+}, 1000);
+setInterval(keepTime, 5000);
+
+/* Heartbeat: an open, visible page tells the server every minute (admin Activity → Online now) and hands over the
+   seconds counted since. Leaving the page (tab hidden or closed) sends what is left straight away. */
+let beatAt = 0, sending = false;
+function beat(leaving) {
+  if (!me || preview || sending || heldRoll !== me.roll) return;
+  if (leaving ? none(held) : document.visibilityState !== 'visible' || Date.now() - beatAt < 55_000) return;
   beatAt = Date.now();
-  api('/api/ping', { page: location.hash.split('/')[1] || '' }).catch(() => {});
+  const t = held;
+  held = {}; sending = true; keepTime();
+  fetch(window.API_BASE + '/api/ping', {
+    method: 'POST', keepalive: !!leaving,
+    headers: { 'Content-Type': 'application/json', 'X-Roll': me.roll, 'X-Token': me.token || '' },
+    body: JSON.stringify({ page: location.hash.split('/')[1] || '', t }),
+  }).then(r => { if (!r.ok) throw new Error(r.status); })
+    .catch(() => { addTo(held, t); keepTime(); })      // try again with the next one
+    .finally(() => { sending = false; });
+}
+function leave() {
+  // Left by switching tab or app: the quiet seconds just before were still use, unless it had gone quiet a while.
+  if (!none(quiet) && Date.now() - lastInput < 60_000) addTo(held, quiet);
+  quiet = {};
+  keepTime(); beat(true);
 }
 setInterval(beat, 15_000);
-document.addEventListener('visibilitychange', beat);
+document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? leave() : beat()));
+addEventListener('pagehide', leave);
 setTimeout(beat, 1500);
 })();

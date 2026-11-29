@@ -553,6 +553,17 @@ $app.addEventListener('focusin', e => { if (e.target.id === 'clkH') clkMode('h')
 const ago = t => t ? `<span data-rel="${t}">${rel(t)}</span>` : '–';
 const EVENT = { login: ['Signed in', 'accent'], open: ['Opened the site', ''], failed: ['Wrong password', 'warn'] };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+/* Time on the site */
+const SEC = { notes: 'Notes', practice: 'Practice', articles: 'Articles', revisit: 'Revisit', home: 'Home', results: 'Results', leaderboard: 'Leaderboard', profile: 'Profile', test: 'Tests' };
+const fmtDur = s => !s ? '–' : s < 60 ? '<1 min' : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')} min`;
+const durShort = s => s < 60 ? (s ? '<1m' : '') : s < 3600 ? `${Math.floor(s / 60)}m` : `${(s / 3600).toFixed(1).replace(/\.0$/, '')}h`;
+const studyOf = x => x.secs - x.test;
+/** Sections a student spent time on, biggest first, as bars (tests left out unless asked). */
+const usageBars = (by, withTests) => {
+  const e = Object.entries(by).filter(([k, v]) => v > 0 && (withTests || k !== 'test')).sort((a, b) => b[1] - a[1]);
+  const top = Math.max(1, ...e.map(x => x[1]));
+  return e.map(([k, v]) => `<div class="bar use-bar" title="${esc(SEC[k] || k)}: ${esc(fmtDur(v))}"><span class="lab">${esc(SEC[k] || k)}</span><div class="track"><i style="width:${v / top * 100}%"></i></div><span class="v">${durShort(v)}</span></div>`).join('');
+};
 const onBadge = '<span class="badge ok"><span class="dot"></span>Online</span>';
 function viewActivity() {
   const D = V.data, on = D.online, st = on.filter(p => p.who === 'student').length, ad = on.length - st, T = D.todayStats;
@@ -598,8 +609,24 @@ function viewActivity() {
       <td data-l="Device" class="muted">${esc(e.device)}</td>
       <td class="r">${armed('delAct:' + e.key, icon('trash'), 'Delete?', 'btn-ghost btn-sm act-del', ` data-key="${e.key}" title="Delete this entry" aria-label="Delete this entry"`)}</td></tr>`; }).join('')}</tbody></table></div>` : `<p class="muted" style="font-size:14px">${sq || f !== 'all' ? 'Nothing matches.' : 'Nothing on this day.'}</p>`}
   </section>`;
-  return shell(head('Activity', 'Who has the site open, when people were last on, and every sign-in.', `<button class="btn btn-ghost" data-act="anRefresh">${icon('history')}Refresh</button>`),
-    `${kpis}<div class="act-grid">${online}${admins}</div>${students}${log}`);
+  const UR = V.useR || 'd7', US = D.usage ? D.usage.students : [];
+  const uList = [...US].sort((a, b) => studyOf(b[UR]) - studyOf(a[UR]) || a.name.localeCompare(b.name));
+  const uMax = Math.max(1, ...uList.map(s => studyOf(s[UR])));
+  const uAvg = uList.length ? Math.round(uList.reduce((n, s) => n + studyOf(s[UR]), 0) / uList.length) : 0;
+  const uOn = uList.filter(s => studyOf(s[UR]) > 0).length;
+  const uSeg = `<div class="seg" role="tablist" aria-label="Period">${[['d1', 'Today'], ['d7', '7 days'], ['d30', '30 days']].map(([k, l]) => `<button class="${UR === k ? 'on' : ''}" role="tab" aria-selected="${UR === k}" data-act="useR" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const mostly = by => Object.entries(by).filter(([k, v]) => k !== 'test' && v >= 60).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${esc(SEC[k] || k)} <span class="muted">${durShort(v)}</span>`).join(' · ') || '<span class="muted">–</span>';
+  const timeSec = `<section class="act-sec"><div class="section-head"><h2>Time on the site</h2>${uSeg}</div>
+    <p class="muted use-note">Average study time <b>${fmtDur(uAvg)}</b> per student · ${uOn} of ${uList.length} studied. Counted only while the site's tab is open, in front and in use: 2 minutes with no scroll, key or tap stops the count. Study time leaves out time in tests.${D.usage && D.usage.since ? ` Tracking since ${esc(fmtDay(D.usage.since, { day: 'numeric', month: 'short' }))}.` : ' Tracking has just started.'}</p>
+    ${uList.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th>Student</th><th>Study time</th><th class="r">In tests</th><th class="r">Days active</th><th>Mostly on</th></tr></thead><tbody>${uList.map(s => { const x = s[UR], st = studyOf(x); return `<tr class="click${st ? '' : ' use-zero'}" data-href="#/student/${encodeURIComponent(s.roll)}">
+      <td data-l="Student"><div class="who-cell">${avatar(s.name, 'sm')}<div><b>${esc(s.name)}</b><small class="mono">${esc(s.roll)}${s.hall ? ` · ${esc(hallName(s.hall))}` : ''}</small></div></div></td>
+      <td data-l="Study time"><div class="row" style="gap:10px;flex-wrap:nowrap"><span style="font-family:var(--mono);min-width:86px;font-size:13px">${fmtDur(st)}</span><span class="progress" style="flex:1;min-width:60px"><i style="width:${st / uMax * 100}%"></i></span></div></td>
+      <td data-l="In tests" class="r">${fmtDur(x.test)}</td>
+      <td data-l="Days active" class="r">${x.days}<small class="muted"> / ${UR === 'd1' ? 1 : UR === 'd7' ? 7 : 30}</small></td>
+      <td data-l="Mostly on" style="font-size:13px">${mostly(x.by)}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted" style="font-size:14px">No students yet.</p>'}
+  </section>`;
+  return shell(head('Activity', 'Who has the site open, when people were last on, how long they spend, and every sign-in.', `<button class="btn btn-ghost" data-act="anRefresh">${icon('history')}Refresh</button>`),
+    `${kpis}<div class="act-grid">${online}${admins}</div>${timeSec}${students}${log}`);
 }
 
 /* Heartbeat: an open, visible admin page tells the server every minute (Activity → Online now). */
@@ -1097,7 +1124,7 @@ function viewStudents() {
       <td data-l="Tests" class="r">${s.taken}</td>
       <td data-l="Points" class="r"><b>${s.points}</b></td>
       <td data-l="Average" class="r">${s.avgPct === null ? '–' : s.avgPct + '%'}</td>
-      <td data-l="Last active" class="r">${esc(fmtWhen(s.lastAttempt || s.lastLoginAt))}</td>
+      <td data-l="Last active" class="r">${esc(fmtWhen(s.lastActive || s.lastAttempt || s.lastLoginAt))}</td>
       <td data-l="" class="r">${viewAs(s)}</td>
     </tr>`).join('')}</tbody></table></div>`;
   const tabs = `<div class="seg" role="tablist" aria-label="Hall">${halls.map(h => `<button class="${hf === hk(h) ? 'on' : ''}" role="tab" aria-selected="${hf === hk(h)}" data-act="hallTab" data-h="${esc(hk(h))}">${esc(hallName(h))} <span class="n">${count(h)}</span></button>`).join('')}<button class="${hf === 'all' ? 'on' : ''}" role="tab" aria-selected="${hf === 'all'}" data-act="hallTab" data-h="all">All <span class="n">${S.length}</span></button></div>`;
@@ -1123,7 +1150,7 @@ function viewStudent() {
   const done = Q.filter(z => z.attempt);
   const pts = done.reduce((t, z) => t + z.attempt.score, 0), poss = done.reduce((t, z) => t + z.attempt.total, 0);
   return shell(
-    head(esc(s.name), `Roll <span class="mono">${esc(s.roll)}</span> · ${esc(hallName(s.hall))} · registered ${esc(fmtWhen(s.createdAt))} · last sign-in ${esc(fmtWhen(s.lastLoginAt))}`, viewAs(s, 'btn-primary'), `<a href="#/students">Students</a> / Profile`),
+    head(esc(s.name), `Roll <span class="mono">${esc(s.roll)}</span> · ${esc(hallName(s.hall))} · registered ${esc(fmtWhen(s.createdAt))} · last active ${esc(fmtWhen(s.lastActive || s.lastLoginAt))} · last sign-in ${esc(fmtWhen(s.lastLoginAt))}`, viewAs(s, 'btn-primary'), `<a href="#/students">Students</a> / Profile`),
     `<div class="grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)">
       <section class="card pad">
         <div class="row" style="gap:16px;margin-bottom:18px">${avatar(s.name, 'lg')}<div><h3 style="font-size:20px">${esc(s.name)}</h3><span class="mono muted">${esc(s.roll)}</span></div></div>
@@ -1140,6 +1167,7 @@ function viewStudent() {
           <div class="card kpi"><div class="k-label">Points</div><div class="k-val">${pts}</div></div>
           <div class="card kpi"><div class="k-label">Average</div><div class="k-val">${poss ? Math.round(pts / poss * 100) + '%' : '–'}</div></div>
         </div>
+        ${usageCard(V.data.usage)}
         ${U.length ? `<section class="card pad"><div class="card-head"><h3>Upcoming for this student</h3></div><div class="topics">${U.map(u => `<div class="topic"><div><b>${esc(u.title)}</b><small>${esc(new Date(u.startsAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))} · ${u.duration} min</small></div></div>`).join('')}</div></section>` : ''}
         <section class="card table-wrap">${Q.length ? `<table class="table stackable"><thead><tr><th>Date</th><th>Test</th><th class="r">Score</th><th class="r">Time</th><th class="r">Submitted</th></tr></thead><tbody>${Q.map(z => `<tr class="click" data-href="#/quiz/${esc(z.quizId)}">
           <td data-l="Date">${esc(short(z.date))}</td>
@@ -1149,6 +1177,22 @@ function viewStudent() {
           <td data-l="Submitted" class="r">${z.attempt ? esc(fmtWhen(z.attempt.at)) + (z.attempt.auto ? ' <span class="badge">Auto</span>' : '') : '–'}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><p>No tests have been given to this student yet.</p></div>'}</section>
       </div>
     </div>`);
+}
+
+/** Student page: study time today / 7 / 30 days, the last 14 days, and where the last 30 days went. */
+function usageCard(u) {
+  if (!u) return '';
+  const max = Math.max(1, ...u.days.map(x => x.secs - x.test));
+  const today = u.days[u.days.length - 1].date;
+  const days = u.days.map(x => { const st = x.secs - x.test; return `<div class="act-day${x.date === today ? ' on' : ''}" title="${esc(fmtDay(x.date, { weekday: 'short', day: 'numeric', month: 'short' }))}: study ${esc(fmtDur(st))}${x.test ? `, tests ${esc(fmtDur(x.test))}` : ''}">
+      <span class="act-bar"><i style="height:${st ? Math.max(6, Math.round(st / max * 100)) : 0}%"></i></span><b>${durShort(st) || '·'}</b><small>${esc(x.date === today ? 'Today' : fmtDay(x.date, { weekday: 'short' }))}</small><small>${Number(x.date.slice(8))}</small></div>`; }).join('');
+  const bars = usageBars(u.d30.by, true);
+  return `<section class="card pad use-card"><div class="card-head"><h3>Time on the site</h3></div>
+    <div class="use-tots"><div><small>Today</small><b>${fmtDur(studyOf(u.d1))}</b></div><div><small>Last 7 days</small><b>${fmtDur(studyOf(u.d7))}</b></div><div><small>Last 30 days</small><b>${fmtDur(studyOf(u.d30))}</b></div><div><small>Days active (30)</small><b>${u.d30.days}</b></div></div>
+    <div class="act-days use-days">${days}</div>
+    ${bars ? `<div class="use-by"><small class="muted">Where the last 30 days went</small>${bars}</div>` : '<p class="muted" style="font-size:13.5px">No time recorded yet. It is counted while the student has the site open and in use.</p>'}
+    <p class="muted" style="font-size:12.5px;margin-top:10px">Study time, without time in tests. Counted only while the site's tab is open, in front and in use.</p>
+  </section>`;
 }
 
 /* ---------- Quiz editor ---------- */
@@ -1477,6 +1521,7 @@ $app.addEventListener('click', async e => {
   if (a === 'setfilter') { V.setFilter = b.dataset.f; render(); return; }
   if (a === 'actF') { V.actF = b.dataset.v; render(); return; }
   if (a === 'actMore') { V.actMore = !V.actMore; render(); return; }
+  if (a === 'useR') { V.useR = b.dataset.v; render(); return; }
   if (a === 'delAct' || a === 'delActDay') {
     const sure = await askConfirm(a === 'delAct'
       ? { title: 'Delete this activity entry?', text: 'It will be removed from the activity log. This can\'t be undone.' }
