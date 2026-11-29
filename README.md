@@ -8,7 +8,7 @@ Timed class quizzes with a student site and an admin dashboard. Built with Node.
 ## Features
 
 **Students**
-- Sign in with a roll number and the class password (`STUDENT_PASSWORD`). A new roll number asks for a name once, which registers the student.
+- Sign in with a roll number and the class password (`STUDENT_PASSWORD`). Only students the teacher has added (Admin → Students) can sign in; an unknown roll number is refused and shows up in Activity as "Not registered".
 - The home page shows upcoming tests with a live countdown, their topics, the duration and the number of questions. Questions stay hidden until the student presses Start.
 - Tests are timed:
   - The timer starts on Start and the server enforces it.

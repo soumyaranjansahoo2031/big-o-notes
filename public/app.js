@@ -319,27 +319,20 @@ function shell(content) {
 /* ---------- Sign in ---------- */
 function viewLogin() {
   // The one sign-in page for everyone: a roll number signs in a student, an admin email opens the admin site.
-  const S = V.login, roll = S.step === 'roll';
+  const S = V.login;
   return `${UI.modeBtn('corner')}<div class="auth-page">
   <main class="auth-main">
     <form class="card pad slide-in" id="lf" novalidate style="width:min(100%,420px);padding:32px">
       <a class="brand" href="#/login" style="margin-bottom:22px;padding:0"><span class="logo">bo</span>BigONotebook</a>
-      ${roll ? `
       <h2 style="font-size:26px;font-weight:800;margin:4px 0 22px">Sign in</h2>
       <div class="stack" style="gap:14px">
         <div class="field"><label for="rl">Username</label><input class="input mono" id="rl" value="${esc(S.roll)}" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" inputmode="text"></div>
         <div class="field"><label for="pw">Password</label>
           <div class="pw-wrap"><input class="input" id="pw" type="${V.showPw ? 'text' : 'password'}" value="${esc(S.password)}" autocomplete="current-password" maxlength="100" autocapitalize="off" spellcheck="false">
             <button type="button" class="pw-eye" data-act="togglePw" aria-label="${V.showPw ? 'Hide password' : 'Show password'}" aria-pressed="${!!V.showPw}" title="${V.showPw ? 'Hide password' : 'Show password'}">${icon(V.showPw ? 'eyeOff' : 'eye')}</button></div></div>
-      </div>`
-      : `
-      <div class="roll-chip"><b>${esc(S.roll)}</b><span>· new here</span></div>
-      <h2 style="font-size:26px;font-weight:800;margin:4px 0 6px">What's your name?</h2>
-      <p class="muted" style="margin-bottom:22px">Use the name your teacher knows you by, so they can find your results. You only do this once.</p>
-      <div class="field"><label for="nm">Full name</label><input class="input" id="nm" value="${esc(S.name)}" autocomplete="name" maxlength="60"></div>`}
+      </div>
       ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
-      <button class="btn btn-primary btn-lg btn-block" style="margin-top:22px"${S.busy ? ' disabled' : ''}>${S.busy ? 'Signing in…' : roll ? 'Sign in' : 'Create my account'}</button>
-      ${roll ? '' : '<p style="text-align:center;margin-top:14px"><button type="button" class="back-link" data-act="changeRoll">← Wrong roll number?</button></p>'}
+      <button class="btn btn-primary btn-lg btn-block" style="margin-top:22px"${S.busy ? ' disabled' : ''}>${S.busy ? 'Signing in…' : 'Sign in'}</button>
     </form>
   </main>
   <footer class="auth-foot"><span>Tests run in full screen. Use a laptop or an Android phone.</span><span class="mono">Times in IST</span></footer>
@@ -1063,21 +1056,19 @@ async function signIn() {
     return;
   }
   const roll = id.toUpperCase();
-  if (S.step === 'name' && S.name.trim().length < 2) return fail('Please enter your full name.', 'nm');
   S.busy = true; S.err = ''; S.roll = roll; render();
   try {
-    const d = await api('/api/login', S.step === 'name' ? { roll, password: S.password, name: S.name } : { roll, password: S.password });
+    const d = await api('/api/login', { roll, password: S.password });
     setMe(d.student, d.token);
-    V.welcome = d.isNew ? `You're registered, ${me.name}. Welcome to BigONotebook.` : '';
+    V.welcome = '';
     V.login = { step: 'roll', roll: '', password: '', name: '', err: '', busy: false };
     V.showPw = false;
-    toast(d.isNew ? 'Registered. Welcome aboard.' : `Welcome back, ${me.name}`);
+    toast(`Welcome back, ${me.name}`);
     location.hash = '#/home';
   } catch (e) {
-    if (e.data && e.data.needName) { S.step = 'name'; S.busy = false; S.err = S.name ? e.message : ''; render(); const el = document.getElementById('nm'); if (el) el.focus(); return; }
-    // Wrong password: back to the first step with the password cleared.
-    if (e.data && e.data.badPassword) { S.step = 'roll'; S.password = ''; return fail(e.message, 'pw'); }
-    fail(e.message, S.step === 'name' ? 'nm' : 'rl');
+    // Wrong password: cleared, to type again. Not registered: back to the roll number.
+    if (e.data && e.data.badPassword) { S.password = ''; return fail(e.message, 'pw'); }
+    fail(e.message, 'rl');
   }
 }
 

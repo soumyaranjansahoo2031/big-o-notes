@@ -622,24 +622,15 @@ app.post('/api/login', async (req, res) => {
   }
   failures.delete(key);
   const now = new Date();
+  // Only students the teacher has added can sign in; nobody registers on their own.
   const existing = await students.findOne({ roll });
-  if (existing) {
-    await students.updateOne({ _id: existing._id }, { $set: { lastLoginAt: now } });
-    logActivity(req, 'student', roll, existing.name, 'login');
-    return res.json({ student: { name: existing.name, roll }, token: makeStudentToken(roll), isNew: false });
+  if (!existing) {
+    logActivity(req, 'student', roll, roll, 'unknown');
+    return res.status(403).json({ notRegistered: true, error: "This roll number isn't registered on BigONotebook. Check it for typos, or ask your teacher to add you." });
   }
-  const name = cleanName(req.body?.name);
-  if (!name) return res.status(404).json({ needName: true, roll, error: 'This roll number is new here. Enter your name to register.' });
-  if (name.length < 2) return res.status(400).json({ needName: true, error: 'Please enter your full name.' });
-  try { await students.insertOne({ name, roll, set: null, createdAt: now, lastLoginAt: now }); }
-  catch (e) {
-    if (e.code !== 11000) throw e;
-    const s = await students.findOne({ roll });
-    logActivity(req, 'student', roll, s.name, 'login');
-    return res.json({ student: { name: s.name, roll }, token: makeStudentToken(roll), isNew: false });
-  }
-  logActivity(req, 'student', roll, name, 'login');
-  res.status(201).json({ student: { name, roll }, token: makeStudentToken(roll), isNew: true });
+  await students.updateOne({ _id: existing._id }, { $set: { lastLoginAt: now } });
+  logActivity(req, 'student', roll, existing.name, 'login');
+  res.json({ student: { name: existing.name, roll }, token: makeStudentToken(roll), isNew: false });
 });
 
 /** An open student page says it is still open (every minute while visible). */
@@ -1227,7 +1218,7 @@ app.get('/api/admin/activity', async (req, res) => {
   const person = p => ({ who: p.who, id: p.id, name: p.name, seenAt: +p.seenAt, openedAt: p.openedAt ? +p.openedAt : null, device: p.device || '', page: p.page || '', online: now - p.seenAt < ONLINE_MS });
   const people = pres.map(person);
   const count = (who, kind) => (todayAgg.find(x => x._id.who === who && x._id.kind === kind) || { n: 0 }).n;
-  const visitors = new Set(todayAgg.filter(x => x._id.who === 'student').flatMap(x => x.people));
+  const visitors = new Set(todayAgg.filter(x => x._id.who === 'student' && x._id.kind !== 'unknown').flatMap(x => x.people));
   res.json({
     now,
     online: people.filter(p => p.online),

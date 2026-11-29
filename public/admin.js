@@ -551,7 +551,7 @@ $app.addEventListener('focusin', e => { if (e.target.id === 'clkH') clkMode('h')
 
 /* ---------- Activity: who has the site open, when people were last on, sign-ins ---------- */
 const ago = t => t ? `<span data-rel="${t}">${rel(t)}</span>` : '–';
-const EVENT = { login: ['Signed in', 'accent'], open: ['Opened the site', ''], failed: ['Wrong password', 'warn'] };
+const EVENT = { login: ['Signed in', 'accent'], open: ['Opened the site', ''], failed: ['Wrong password', 'warn'], unknown: ['Not registered', 'warn'] };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 /* Time on the site */
 const SEC = { notes: 'Notes', practice: 'Practice', articles: 'Articles', revisit: 'Revisit', home: 'Home', results: 'Results', leaderboard: 'Leaderboard', profile: 'Profile', test: 'Tests' };
