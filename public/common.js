@@ -159,5 +159,36 @@ window.UI = (() => {
     toggleMini();
   });
 
+  /* Hover tips: any element with data-tip="..." explains itself in a small box on hover or keyboard focus (and on a
+     tap, for plain labels on touch screens). One box on <body>, so cards and scrolling tables never cut it off. */
+  let tipBox = null, tipEl = null;
+  const tipOf = t => (t && t.closest ? t.closest('[data-tip]') : null);
+  function hideTip() { if (tipBox) tipBox.classList.remove('on'); tipEl = null; }
+  function showTip(el) {
+    const text = el.getAttribute('data-tip');
+    if (!text) return;
+    if (!tipBox) { tipBox = document.createElement('div'); tipBox.className = 'tipbox'; tipBox.setAttribute('role', 'tooltip'); document.body.appendChild(tipBox); }
+    tipEl = el;
+    tipBox.textContent = text;
+    tipBox.style.left = '0px'; tipBox.style.top = '0px';
+    const r = el.getBoundingClientRect(), b = tipBox.getBoundingClientRect(), m = 8;
+    const x = Math.max(m, Math.min(r.left + r.width / 2 - b.width / 2, innerWidth - b.width - m));
+    let y = r.bottom + 8;
+    if (y + b.height > innerHeight - m) y = Math.max(m, r.top - b.height - 8);
+    tipBox.style.left = x + 'px'; tipBox.style.top = y + 'px';
+    tipBox.classList.add('on');
+  }
+  document.addEventListener('mouseover', e => { const el = tipOf(e.target); if (el !== tipEl) { if (el) showTip(el); else hideTip(); } });
+  document.addEventListener('focusin', e => { const el = tipOf(e.target); if (el) showTip(el); });
+  document.addEventListener('focusout', hideTip);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
+  document.addEventListener('click', e => {
+    const el = tipOf(e.target);
+    if (el && !el.closest('a,button,select,input')) { if (el === tipEl) hideTip(); else showTip(el); }   // a label: tap to read
+    else hideTip();                                                                                    // a tab or button: it acts
+  });
+  addEventListener('scroll', hideTip, true);
+  addEventListener('hashchange', hideTip);
+
   return { modeBtn, sideMini, sideEdge, esc, fmtT, fmtClock, fmtDay, short, fmtWhen, iso, addDays, store, initials, avatar, icon, tile, gauge, miniRing, toast };
 })();

@@ -160,17 +160,20 @@ async function load(page, fn) {
 
 async function loadHome(stale) {
   const prof = V.page === 'profile';
-  const [d, b, s] = await Promise.all([api('/api/home'), prof ? api('/api/leaderboard').catch(() => null) : null, prof ? api('/api/solved').catch(() => null) : null]);
+  const [d, b, s, q] = await Promise.all([api('/api/home'), prof ? api('/api/leaderboard').catch(() => null) : null, prof ? api('/api/solved').catch(() => null) : null,
+    prof ? api('/api/practice?board=1').catch(() => null) : null]);
   if (stale()) return;
-  V.home = d; V.board = b; V.solved = s; setMe(d.me);
+  V.home = d; V.board = b; V.solved = s; V.qz = q; setMe(d.me);
   watchUnlocks(d.items);
 }
 
 async function fetchBoard(id, stale, keep) {
-  const pm = id === 'practice';
-  const [all, one] = await Promise.all([keep && id ? keep : api('/api/leaderboard'), pm ? api('/api/practice-board') : id ? api('/api/leaderboard/' + encodeURIComponent(id)) : null]);
+  const pm = id === 'practice', qz = id === 'quizzes';
+  const [all, one] = await Promise.all([keep && id ? keep : api('/api/leaderboard'),
+    pm ? api('/api/practice-board') : qz ? api('/api/quiz-board') : id ? api('/api/leaderboard/' + encodeURIComponent(id)) : null]);
   if (stale()) return;
-  V.lb = pm ? { all, practice: one, quiz: null, rows: one.rows } : { all, quiz: one ? one.test : null, rows: one ? one.rows : all.rows };
+  V.lb = pm ? { all, practice: one, quiz: null, rows: one.rows } : qz ? { all, quizzes: one, quiz: null, rows: one.rows }
+    : { all, quiz: one ? one.test : null, rows: one ? one.rows : all.rows };
 }
 async function openBoard(id) {
   if (V.page !== 'lb' || !V.lb || V.loading) return load('lb', stale => fetchBoard(id, stale));
@@ -477,6 +480,7 @@ function viewProfile() {
     ${done.length ? `<div class="card rlist">${done.slice(0, 5).map(resultRow).join('')}</div>` : '<div class="dashed"><span>Your scores show up here after your first test.</span></div>'}
   </section>
   ${practiceCard()}
+  ${quizCard()}
   ${todo.length ? `<section style="display:grid;gap:12px">
     <div class="card-head" style="margin:0"><h2 style="font-size:16px">Catch up</h2><span class="muted" style="font-size:13px">Missed tests you can still take. They count as late.</span></div>
     <div class="card rlist">${todo.map(resultRow).join('')}</div>
@@ -526,10 +530,46 @@ function practiceCard() {
     <div class="card-head" style="margin:0"><h2 style="font-size:16px">Practice</h2><a class="btn btn-sm" href="#/practice">Open practice</a></div>
     ${Notes.progressCard(s, '#/leaderboard/practice')}
     <div class="card pr-card">
-      <div class="pr-list">${rows.map(r => `<a class="pr-row" href="#/practice/${r.l.id}/${r.sub.id}/${r.t.id}">
+      ${moreList('practice', rows, r => `<a class="pr-row" href="#/practice/${r.l.id}/${r.sub.id}/${r.t.id}">
         <span class="pr-t"><b>${esc(r.t.title)}</b><small>${esc(r.l.name)} · ${esc(r.sub.title)}</small></span>
         <span class="pr-bar"><i style="width:${r.k / r.n * 100}%"></i></span>
-        <span class="pr-v${r.k === r.n ? ' all' : ''}">${r.k}/${r.n}</span></a>`).join('')}</div>
+        <span class="pr-v${r.k === r.n ? ' all' : ''}">${r.k}/${r.n}</span></a>`)}
+    </div>
+  </section>`;
+}
+
+/* A long list on the profile shows its first rows; the arrow at the bottom opens the whole list in place. */
+const LIST_SHOWN = 5;
+function moreList(id, rows, row) {
+  const open = !!(V.more && V.more.has(id)), shown = open ? rows : rows.slice(0, LIST_SHOWN);
+  return `<div class="pr-list${open ? ' all' : ''}">${shown.map(row).join('')}</div>${rows.length > LIST_SHOWN
+    ? `<button type="button" class="pr-more" data-act="moreList" data-id="${id}" aria-expanded="${open}">${open ? 'Show less' : `Show all ${rows.length}`}<span class="pr-arrow">${icon('down')}</span></button>` : ''}`;
+}
+
+// Profile: the notes "Test yourself" quizzes, best score on each (only topics that have a quiz).
+function quizCard() {
+  const q = V.qz;
+  if (!q || !q.keys) return '';
+  const have = new Set(q.keys), rows = [];
+  for (const l of Notes.CATALOG) for (const sub of l.subjects) for (const t of sub.topics) {
+    const key = t.files && t.files.quiz;
+    if (key && have.has(key)) { const r = q.scores[key]; rows.push({ l, sub, t, b: r ? r.best || r : null }); }
+  }
+  if (!rows.length) return '';
+  const taken = rows.filter(r => r.b), pts = taken.reduce((n, r) => n + r.b.score, 0), poss = taken.reduce((n, r) => n + r.b.total, 0);
+  return `<section style="display:grid;gap:12px">
+    <div class="card-head" style="margin:0"><h2 style="font-size:16px">Test yourself quizzes</h2><a class="btn btn-sm" href="#/leaderboard/quizzes">Quizzes leaderboard</a></div>
+    <div class="kpis">
+      <div class="card kpi" data-tip="Notes quizzes you have taken, out of all of them."><span class="k-label">Quizzes taken</span><span class="k-val">${taken.length}<small>/${rows.length}</small></span></div>
+      <div class="card kpi" data-tip="Your best score on each quiz you took, added up."><span class="k-label">Points</span><span class="k-val">${pts}<small>/${poss}</small></span></div>
+      <div class="card kpi" data-tip="Share of answers right on your best attempts."><span class="k-label">Right answers</span><span class="k-val">${poss ? Math.round(pts / poss * 100) + '%' : '–'}</span></div>
+      <div class="card kpi" data-tip="Your place on the quizzes leaderboard in your hall."><span class="k-label">Hall rank</span><span class="k-val">${q.rank ? `#${q.rank.rank}<small> of ${q.rank.of}</small>` : '–'}</span></div>
+    </div>
+    <div class="card pr-card">
+      ${moreList('quizzes', rows, r => `<a class="pr-row" href="#/notes/${r.l.id}/${r.sub.id}/${r.t.id}/quiz">
+        <span class="pr-t"><b>${esc(r.t.title)}</b><small>${esc(r.l.name)} · ${esc(r.sub.title)}${r.b ? '' : ' · Not taken yet'}</small></span>
+        <span class="pr-bar"><i style="width:${r.b ? r.b.score / r.b.total * 100 : 0}%"></i></span>
+        <span class="pr-v${r.b && r.b.score === r.b.total ? ' all' : ''}">${r.b ? `${r.b.score}/${r.b.total}` : '–'}</span></a>`)}
     </div>
   </section>`;
 }
@@ -741,7 +781,14 @@ function viewResult() {
 }
 
 /* ---------- Leaderboard ---------- */
-const boardTabs = pm => `<div class="seg lb-tabs" role="tablist"><a href="#/leaderboard" role="tab" aria-selected="${!pm}" class="${pm ? '' : 'on'}">Tests</a><a href="#/leaderboard/practice" role="tab" aria-selected="${pm}" class="${pm ? 'on' : ''}">Practice</a></div>`;
+const BOARD_TIPS = {
+  tests: 'Everyone in your hall, ranked by test points: one point for every right answer across all tests. Pick a single test to see its own board.',
+  practice: 'Everyone in your hall, ranked by how many practice problems they have marked as solved.',
+  quizzes: 'Everyone in your hall, ranked by the “Test yourself” quizzes at the end of each notes topic: the best score on each quiz, added up.',
+};
+const boardTabs = mode => `<div class="seg lb-tabs" role="tablist">${[['tests', '#/leaderboard', 'Tests'], ['practice', '#/leaderboard/practice', 'Practice'], ['quizzes', '#/leaderboard/quizzes', 'Quizzes']]
+  .map(([k, h, x]) => `<a href="${h}" role="tab" aria-selected="${mode === k}" class="${mode === k ? 'on' : ''}" data-tip="${BOARD_TIPS[k]}">${x}</a>`).join('')}</div>`;
+const RANK_TIP = 'Position in your hall. The same score shares the same position.';
 const boardHead = (hall, line, ctl, raw) => `<div class="page-head lb-headx"><h1>Leaderboard</h1>
     <div class="lb-ctl">${ctl}</div>
     <p>${hall ? `<span style="color:var(--ink)">${esc(hallName(hall))}</span> only. ` : ''}${raw ? line : esc(line)}</p></div>`;
@@ -759,10 +806,10 @@ function viewPracticeBoard() {
     line = mine.rank === 1 ? (rows.length > 1 ? 'Top of the hall.' : 'Only one on the board so far.')
       : above ? `${plural(above.solved - mine.solved + 1, 'more problem')} to pass #${above.rank}.` : '';
   }
-  return `${boardHead(p.hall, 'Ranked by practice problems solved.', boardTabs(true))}
+  return `${boardHead(p.hall, 'Ranked by practice problems solved.', boardTabs('practice'))}
   ${rows.length ? `<div class="lb-wrap">
     <div class="card lb-main">
-      <div class="lb-head"><span>#</span><span>Student</span><span class="h-sc">Solved</span><span class="lb-t">Topics</span></div>
+      <div class="lb-head"><span data-tip="${RANK_TIP}">#</span><span>Student</span><span class="h-sc"><span data-tip="Practice problems marked as solved, across all topics.">Solved</span></span><span class="lb-t"><span data-tip="Topics with at least one practice problem solved.">Topics</span></span></div>
       ${shown.map(row).join('')}${extra ? `<div class="lb-gap">⋯</div>${row(extra)}` : ''}
     </div>
     <aside class="lb-side">
@@ -774,8 +821,40 @@ function viewPracticeBoard() {
     </aside>
   </div>` : '<div class="dashed"><span>No one has solved a practice problem yet. Be the first on the board.</span></div>'}`;
 }
+/** Notes "Test yourself" quizzes: the best score on each quiz, added up. */
+function viewQuizBoard() {
+  const { quizzes: q, rows } = V.lb, mine = rows.find(r => r.me);
+  const top = Math.max(1, ...rows.map(r => r.points));
+  const shown = rows.slice(0, 50), extra = mine && !shown.includes(mine) ? mine : null;
+  const row = r => `<div class="lb-row${r.me ? ' me' : ''}"><span class="lb-rank">${r.rank}</span>
+      <span class="lb-name">${avatar(r.name, 'sm' + (r.me ? ' me' : ''))}<span>${esc(r.name)}</span>${r.me ? '<span class="you">you</span>' : ''}</span>
+      <span class="lb-sc"><span>${r.points} pts</span><span class="progress" style="flex:1"><i style="width:${r.points / top * 100}%"></i></span></span>
+      <span class="lb-t" title="${r.quizzes} of ${q.total} quizzes taken, ${r.avgPct}% right">${r.quizzes}/${q.total}</span></div>`;
+  let line = '';
+  if (mine) {
+    const above = rows.filter(r => r.rank < mine.rank).pop();
+    line = mine.rank === 1 ? (rows.length > 1 ? 'Top of the hall.' : 'Only one on the board so far.')
+      : above ? `${plural(above.points - mine.points + 1, 'more point')} to pass #${above.rank}. Take a new quiz, or retake one to beat your best.` : '';
+  }
+  return `${boardHead(q.hall, 'Your best score on each “Test yourself” quiz in the notes, added up. Same points: the better average ranks higher.', boardTabs('quizzes'))}
+  ${rows.length ? `<div class="lb-wrap">
+    <div class="card lb-main">
+      <div class="lb-head"><span data-tip="${RANK_TIP}">#</span><span>Student</span><span class="h-sc"><span data-tip="The best score on each notes quiz, added up. A retake only counts if it beats the best.">Points</span></span><span class="lb-t"><span data-tip="Quizzes taken, out of all the “Test yourself” quizzes in the notes.">Quizzes</span></span></div>
+      ${shown.map(row).join('')}${extra ? `<div class="lb-gap">⋯</div>${row(extra)}` : ''}
+    </div>
+    <aside class="lb-side">
+      <div class="card panel" style="gap:10px"><span class="panel-label">Your position</span>
+        ${mine ? `<span class="bigrank">#${mine.rank}<small> of ${rows.length}</small></span><span style="font-size:14px;line-height:1.5;color:var(--ink-2)">${esc(line)}</span>
+          <span style="font-size:13px;color:var(--mute)">${mine.quizzes} of ${q.total} quizzes taken · ${mine.avgPct}% right</span>`
+          : '<span style="font-size:14px;color:var(--ink-2)">Take a “Test yourself” quiz at the end of a notes topic to get on the board.</span>'}
+        <a href="#/notes" style="font-size:13px;text-decoration:none">Go to notes →</a>
+      </div>
+    </aside>
+  </div>` : '<div class="dashed"><span>No one has taken a notes quiz yet. Be the first on the board.</span></div>'}`;
+}
 function viewBoard() {
   if (V.lb.practice) return viewPracticeBoard();
+  if (V.lb.quizzes) return viewQuizBoard();
   const { all, quiz, rows } = V.lb, qm = !!quiz;
   const mine = rows.find(r => r.me);
   const opts = all.tests.map(z => `<option value="${esc(z.id)}"${quiz && quiz.id === z.id ? ' selected' : ''}>${esc(short(z.date))} · ${esc(z.title)}${z.isToday ? ' (today)' : ''}</option>`).join('');
@@ -789,10 +868,12 @@ function viewBoard() {
       <span class="lb-t">${qm ? mmss(r.secs) : `${r.avgPct}%`}</span></div>`;
   };
   return `${boardHead(all.hall, quiz ? `<b>${esc(quiz.title)}</b> · ${esc(fmtDay(quiz.date))}. Higher score first; on the same score, the faster time ranks higher.` : 'One point for every right answer across every test. Ties go to the faster total time.',
-    `${boardTabs(false)}<label class="sr" for="lbq">Choose a leaderboard</label><select class="input lb-pick" id="lbq"><option value="">Overall</option>${opts}</select>`, true)}
+    `${boardTabs('tests')}<label class="sr" for="lbq">Choose a leaderboard</label><select class="input lb-pick" id="lbq" data-tip="Overall adds up every test. Pick one test to see the board for just that test."><option value="">Overall</option>${opts}</select>`, true)}
   ${rows.length ? `<div class="lb-wrap">
     <div class="card lb-main">
-      <div class="lb-head"><span>#</span><span>Student</span><span class="h-sc">${qm ? 'Score' : 'Points'}</span><span class="lb-t">${qm ? 'Time' : 'Average'}</span></div>
+      <div class="lb-head"><span data-tip="${RANK_TIP}">#</span><span>Student</span>
+        <span class="h-sc"><span data-tip="${qm ? 'Right answers out of the questions in this test.' : 'One point for every right answer, across every test taken.'}">${qm ? 'Score' : 'Points'}</span></span>
+        <span class="lb-t"><span data-tip="${qm ? 'How long they took. On the same score, the faster time ranks higher.' : 'Share of answers right, across all the tests they took.'}">${qm ? 'Time' : 'Average'}</span></span></div>
       ${shown.map(row).join('')}${extra ? `<div class="lb-gap">⋯</div>${row(extra)}` : ''}
     </div>
     <aside class="lb-side">
@@ -1022,6 +1103,14 @@ document.addEventListener('click', e => {
     const pw = document.getElementById('pw'), label = V.showPw ? 'Hide password' : 'Show password';
     if (pw) { pw.type = V.showPw ? 'text' : 'password'; pw.focus(); const n = pw.value.length; try { pw.setSelectionRange(n, n); } catch (err) {} }
     b.innerHTML = icon(V.showPw ? 'eyeOff' : 'eye'); b.setAttribute('aria-label', label); b.title = label; b.setAttribute('aria-pressed', V.showPw);
+  }
+  else if (a === 'moreList') {
+    V.more = V.more || new Set();
+    const id = b.dataset.id, opening = !V.more.has(id);
+    if (opening) V.more.add(id); else V.more.delete(id);
+    render();
+    // Closing: keep the button where the reader is looking.
+    if (!opening) { const btn = document.querySelector(`[data-act="moreList"][data-id="${id}"]`); if (btn) btn.scrollIntoView({ block: 'nearest' }); }
   }
   else if (a === 'askLogout') { V.askOut = true; render(); const c = document.querySelector('.dialog [data-act="noLogout"]'); if (c) c.focus(); }
   else if (a === 'noLogout') { if (b.classList.contains('overlay') && e.target.closest('.dialog')) return; V.askOut = false; render(); }

@@ -755,7 +755,12 @@ async function loadPracticeQuiz(key) {
 }
 app.get('/api/practice', auth, async (req, res) => {
   const rows = await practice.find({ roll: req.student.roll }, { projection: { _id: 0, key: 1, score: 1, total: 1, at: 1, best: 1 } }).toArray();
-  res.json({ scores: Object.fromEntries(rows.map(r => [r.key, { score: r.score, total: r.total, at: r.at, best: r.best || { score: r.score, total: r.total, at: r.at } }])) });
+  const scores = Object.fromEntries(rows.map(r => [r.key, { score: r.score, total: r.total, at: r.at, best: r.best || { score: r.score, total: r.total, at: r.at } }]));
+  if (req.query.board === undefined) return res.json({ scores });
+  // Profile: also which quizzes exist, and the student's place on the quizzes board.
+  const [keys, board] = await Promise.all([quizKeys(), quizRows(req.student.hall || null)]);
+  const mine = board.find(r => r.roll === req.student.roll);
+  res.json({ scores, keys, rank: mine ? { rank: mine.rank, of: board.length } : null });
 });
 app.post('/api/practice/:key', auth, readOnly, async (req, res) => {
   const key = String(req.params.key);
@@ -770,6 +775,7 @@ app.post('/api/practice/:key', auth, readOnly, async (req, res) => {
   const old = prev && (prev.best || { score: prev.score, total: prev.total, at: prev.at });
   const best = !old || score / total >= old.score / old.total ? { score, total, at } : old;
   await practice.updateOne({ roll: req.student.roll, key }, { $set: { score, total, at, best } }, { upsert: true });
+  memo.delete(`qzb:${req.student.hall || '-'}`);
   res.json({ score, total, at, best });
 });
 
@@ -808,6 +814,42 @@ function practiceRows(hall) {
   });
 }
 const totalOf = totals => Object.values(totals).reduce((a, n) => a + n, 0);
+
+/* ===== Notes quizzes board: the "Test yourself" quiz at the end of each notes topic ===== */
+let quizKeyList = null;   // the notes quizzes there are ("<topic>-quiz"), read once from the files
+async function quizKeys() {
+  if (quizKeyList) return quizKeyList;
+  try { quizKeyList = (await readdir(path.join(PUB, 'notes'))).filter(f => /^[a-z0-9-]+-quiz\.json$/.test(f)).map(f => f.slice(0, -5)); } catch (e) { quizKeyList = []; }
+  return quizKeyList;
+}
+const quizTotal = async () => (await quizKeys()).length;
+/** Students in a hall ranked by their best score on each notes quiz, added up. Same points: the better average,
+    then whoever got there first. */
+function quizRows(hall) {
+  return cachedGet(`qzb:${hall ?? '-'}`, 5_000, async () => {
+    const [list, S] = await Promise.all([
+      practice.find({}, { projection: { _id: 0, roll: 1, score: 1, total: 1, at: 1, best: 1 } }).toArray(),
+      students.find({}, { projection: { roll: 1, name: 1, hall: 1 } }).toArray(),
+    ]);
+    const names = new Map(S.filter(s => (s.hall || null) === (hall || null)).map(s => [s.roll, s.name]));
+    const by = new Map();
+    for (const r of list) {
+      if (!names.has(r.roll)) continue;
+      const b = r.best || { score: r.score, total: r.total, at: r.at };
+      if (!b.total) continue;
+      const x = by.get(r.roll) || { roll: r.roll, points: 0, possible: 0, quizzes: 0, at: 0 };
+      x.points += b.score; x.possible += b.total; x.quizzes++; x.at = Math.max(x.at, +b.at || 0);
+      by.set(r.roll, x);
+    }
+    const avg = r => r.possible ? r.points / r.possible : 0;
+    return rankRows([...by.values()].sort((a, b) => b.points - a.points || avg(b) - avg(a) || a.at - b.at), (a, b) => a.points === b.points && a.possible === b.possible)
+      .map(r => ({ roll: r.roll, rank: r.rank, name: names.get(r.roll), points: r.points, possible: r.possible, quizzes: r.quizzes, avgPct: Math.round(avg(r) * 100) }));
+  });
+}
+app.get('/api/quiz-board', auth, async (req, res) => {
+  const [total, rows] = await Promise.all([quizTotal(), quizRows(req.student.hall || null)]);
+  res.json({ hall: req.student.hall || null, total, rows: forViewer(rows, req.student.roll) });
+});
 app.get('/api/solved', auth, async (req, res) => {
   const [totals, rows, board] = await Promise.all([
     practiceTotals(),
@@ -1365,6 +1407,11 @@ app.get('/api/admin/leaderboard', async (req, res) => {
   const hall = req.query.hall === undefined ? (halls[0] ? halls[0].id : null) : cleanHall(req.query.hall);
   const now = Date.now();
   const testList = T.filter(t => startsAt(t) <= now).sort((a, b) => startsAt(b) - startsAt(a)).map(t => ({ id: t._id, title: t.title || 'Untitled test', date: t.date, start: t.start }));
+  // board=quizzes: the notes quizzes board students see, with roll numbers for the admin.
+  if (req.query.board === 'quizzes') {
+    const [total, rows] = await Promise.all([quizTotal(), quizRows(hall)]);
+    return res.json({ now, halls, hall, tests: testList, test: null, board: 'quizzes', total, rows });
+  }
   // board=practice: the practice board students see (problems solved), with roll numbers for the admin.
   if (req.query.board === 'practice') {
     const [totals, rows] = await Promise.all([practiceTotals(), practiceRows(hall)]);
