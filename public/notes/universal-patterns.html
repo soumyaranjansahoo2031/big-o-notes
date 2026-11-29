@@ -1,0 +1,72 @@
+<!-- Article: Universal Problem-Solving Framework, part 3 (Spot the Pattern). Fragment: loaded into the notes reader.
+     The M (Match) of the UMPIRE method: signal words → known technique. -->
+<aside class="nt-call"><b>The idea:</b> Most problems are a known technique in disguise. Certain words in the problem are signals. Match the words, check the limits, and you usually know where to start.</aside>
+
+<h2 id="basics" data-key="1 · Basics">1. Patterns you already know</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>When the problem says…</th><th>Try</th><th>Cost</th></tr></thead>
+  <tbody>
+    <tr><td>“Digits of n”, reverse, palindrome number</td><td>The <code>% 10</code> and <code>/ 10</code> loop</td><td>O(digits)</td></tr>
+    <tr><td>“Divisors”, “factors”, “is it prime”</td><td>Loop i while <code>i * i &lt;= n</code></td><td>O(√n)</td></tr>
+    <tr><td>“All primes up to n”, many prime checks</td><td>Sieve of Eratosthenes</td><td>O(n log log n)</td></tr>
+    <tr><td>“GCD”, “LCM”, “split into equal groups”</td><td>Euclid's algorithm</td><td>O(log n)</td></tr>
+    <tr><td>“a<sup>b</sup>”, “mod 10<sup>9</sup> + 7”, huge powers</td><td>Fast exponentiation</td><td>O(log b)</td></tr>
+    <tr><td>Largest, smallest, count or sum of an array</td><td>One pass with a running answer</td><td>O(n)</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="arrays" data-key="2 · Arrays">2. Patterns on arrays and strings</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>When the problem says…</th><th>Try</th><th>Cost</th></tr></thead>
+  <tbody>
+    <tr><td>“Sum from l to r”, many range questions</td><td>Prefix sums</td><td>O(n) once, then O(1) per question</td></tr>
+    <tr><td>“Sorted”, “find x”, “first position where”</td><td>Binary search</td><td>O(log n)</td></tr>
+    <tr><td>“Pair with sum x” in a sorted array, “from both ends”</td><td>Two pointers</td><td>O(n)</td></tr>
+    <tr><td>“k consecutive”, “subarray”, “substring”, “longest window with…”</td><td>Sliding window</td><td>O(n)</td></tr>
+    <tr><td>“Seen before?”, “how many times”, “duplicates”, “anagram”</td><td>Hash map or set, or a count array</td><td>O(n)</td></tr>
+    <tr><td>“Order doesn't matter”, “closest pair”, “arrange”</td><td>Sort first</td><td>O(n log n)</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="later" data-key="3 · Later topics">3. Patterns you'll meet later</h2>
+<p><b>You don't need these yet. They're here so you recognise the words when you see them.</b></p>
+<div class="nt-table"><table>
+  <thead><tr><th>When the problem says…</th><th>Try</th></tr></thead>
+  <tbody>
+    <tr><td>“Brackets”, “next greater element”, “undo”</td><td>Stack</td></tr>
+    <tr><td>“k largest”, “smallest each time”</td><td>Heap (<code>priority_queue</code>)</td></tr>
+    <tr><td>“All subsets”, “all orders”, small n (≤ 20)</td><td>Recursion and backtracking</td></tr>
+    <tr><td>“Number of ways”, “minimum cost”, choices that repeat</td><td>Dynamic programming</td></tr>
+    <tr><td>“Grid”, “cities and roads”, “connected”, “fewest steps”</td><td>Graphs: BFS and DFS</td></tr>
+    <tr><td>“Best choice at each step” (coins, meetings)</td><td>Greedy (test it on a tricky example first)</td></tr>
+    <tr><td>“Smallest value that works”, “maximise the minimum”</td><td>Binary search on the answer</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="combine" data-key="4 · Combine clues">4. Use the words and the limits together</h2>
+<p><b>The words suggest a technique. The limits confirm it or rule it out.</b></p>
+<ul>
+  <li>n ≤ 20 and “choose some items” → try every subset, O(2<sup>n</sup>).</li>
+  <li>n ≤ 10<sup>5</sup> and “subarray” → sliding window or prefix sums, O(n).</li>
+  <li>n ≤ 10<sup>12</sup> and “divisors” → loop up to √n = 10<sup>6</sup>.</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Given n numbers (n ≤ 10<sup>5</sup>), does any number appear twice?</p>
+<div class="nt-steps">
+  <p><b>Words:</b> “Appear twice” → have I seen it before? → a set.</p>
+  <p><b>Limits:</b> Comparing every pair is O(n²) = 10<sup>10</sup>. Too slow. A set is O(n). Sorting and comparing neighbours is O(n log n). Both fit.</p>
+</div>
+<pre><code class="cpp">set&lt;int&gt; seen;
+for (int x : a) {
+    if (seen.count(x)) { cout &lt;&lt; "YES"; return 0; }
+    seen.insert(x);
+}
+cout &lt;&lt; "NO";</code></pre>
+
+<h2 id="stuck" data-key="5 · No match?">5. If nothing matches</h2>
+<ul>
+  <li><b>Solve tiny cases:</b> Write the answers for n = 1, 2, 3, 4, 5 and look for a pattern.</li>
+  <li><b>Simplify:</b> Solve an easier version first (sorted input, no negatives, small n), then add the rule back.</li>
+  <li><b>Work backwards:</b> Start from what the answer must look like.</li>
+  <li><b>Go to the basics:</b> Use <a href="#/articles/thinking-framework/first-principles">First Principles Thinking</a>.</li>
+</ul>

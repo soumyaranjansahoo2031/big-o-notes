@@ -1,0 +1,83 @@
+<!-- Article: Thinking Framework, part 2 (Pólya's four steps). Fragment: loaded into the notes reader.
+     Examples stay at Level 0 / Level 1: loops, digits, simple maths. -->
+<aside class="nt-call"><b>The idea:</b> Four steps that work for almost any problem. From mathematician <b>George Pólya</b>’s book <i>How to Solve It</i> (1945). It was written for maths, but it fits programming just as well. If step 3 fails, go back to step 2. That's normal, not a defeat.</aside>
+
+<h2 id="understand" data-key="1 · Understand">1. Understand the problem</h2>
+<p><b>Before any code, be sure you know exactly what is asked.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>What do I need to find? What am I given?</li>
+  <li>Are there special conditions (0, negatives, limits)?</li>
+  <li>Can I say the problem in my own words? Can I work a small example by hand?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Count the digits of an integer n.</p>
+<div class="nt-steps">
+  <p><b>Find:</b> How many digits n has.</p>
+  <p><b>Given:</b> One integer n. Can it be 0? Can it be negative?</p>
+  <p><b>By hand:</b> 472 → 3, 7 → 1, 0 → 1, −58 → 2.</p>
+</div>
+<p>The hand examples catch two traps before you write any code: <b>0 has one digit</b> (a plain <code>while (n &gt; 0)</code> loop says 0), and a <b>negative</b> number needs its sign removed first.</p>
+
+<h2 id="plan" data-key="2 · Make a plan">2. Devise a plan</h2>
+<p><b>Connect what you're given to what you need to find. Decide the steps before you code.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>Have I solved a similar problem before?</li>
+  <li>Can I solve a simpler or smaller version first?</li>
+  <li>Can I work backwards from the answer?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Is n a palindrome (reads the same both ways, like 121)?</p>
+<p>Have I seen something related? Yes: <b>reversing a number</b>. So the plan is:</p>
+<div class="nt-steps">
+  <p><b>Step 1:</b> Save a copy of n.</p>
+  <p><b>Step 2:</b> Reverse n with the digit loop.</p>
+  <p><b>Step 3:</b> Compare the reversed number with the copy.</p>
+</div>
+
+<h2 id="carry-out" data-key="3 · Do it carefully">3. Carry out the plan</h2>
+<p><b>Write the code one step at a time and check each step. Trace it by hand on a small input.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>Did I do every step of the plan?</li>
+  <li>If I trace a small input by hand, do I get the right answer?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p>A first try at the palindrome, which skips step 1 of the plan:</p>
+<pre><code class="cpp">int rev = 0;
+while (n &gt; 0) { rev = rev * 10 + n % 10; n /= 10; }
+if (rev == n) cout &lt;&lt; "YES";   // bug: n is 0 here</code></pre>
+<p>Trace it with n = 121:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Digit taken</th><th>Value of <code>rev</code></th><th>Value of <code>n</code> after</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>1</td><td>12</td></tr>
+    <tr><td>2</td><td>12</td><td>1</td></tr>
+    <tr><td>1</td><td>121</td><td>0</td></tr>
+  </tbody>
+</table></div>
+<p>After the loop, <code>rev</code> is 121 but <code>n</code> is 0, so the program prints nothing for a real palindrome. The trace shows the bug at once. Follow the plan and save a copy:</p>
+<pre><code class="cpp">int copy = n, rev = 0;
+while (n &gt; 0) { rev = rev * 10 + n % 10; n /= 10; }
+if (rev == copy) cout &lt;&lt; "YES"; else cout &lt;&lt; "NO";</code></pre>
+
+<h2 id="look-back" data-key="4 · Look back">4. Look back</h2>
+<p><b>Check the answer, then ask how to make it better. Pólya called this the most skipped step, and it's where the real learning happens.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>Is it right? Can I check it another way?</li>
+  <li>Can I make it simpler or faster?</li>
+  <li>Can I use the same idea on other problems?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Find the sum of the even numbers from 1 to n. A first solution:</p>
+<pre><code class="cpp">long long sum = 0;
+for (int i = 1; i &lt;= n; i++)
+    if (i % 2 == 0) sum += i;</code></pre>
+<div class="nt-steps">
+  <p><b>Check:</b> For n = 6, by hand: 2 + 4 + 6 = 12. The code also gives 12.</p>
+  <p><b>Improve:</b> Jump from even to even: <code>for (int i = 2; i &lt;= n; i += 2) sum += i;</code>, which does half the steps.</p>
+  <p><b>Improve more:</b> There are k = n / 2 even numbers, and 2 + 4 + … + 2k = k × (k + 1). For n = 6: k = 3 → 12. No loop at all.</p>
+  <p><b>Reuse:</b> The same idea gives the sum of odd numbers, or of multiples of 3.</p>
+</div>

@@ -75,11 +75,17 @@ npm start
 | `ADMIN_PASSWORD` | Admin sign-in password |
 | `ADMINS` | Optional extra admins, as `email:password,email:password` |
 | `ADMIN_SECRET` | Long random string that signs admin sessions |
+| `GEMINI_KEYS` | BigO Assistant: Gemini API keys, comma-separated. Google counts free-tier limits per project, so make each key in a different Google Cloud project. Without keys the assistant says it is not set up. |
+| `GEMINI_MODELS` | Optional. Models to try in order (default `gemini-flash-latest,gemini-flash-lite-latest`) |
+| `ASSISTANT_DAILY_LIMIT` | Optional. BigO Assistant questions per student per day (default `25`). Admins have no daily or monthly cap. |
+| `ASSISTANT_MONTHLY_LIMIT` | Optional. BigO Assistant questions per student per month (default `300`) |
 
 ## Project layout
 
 ```
 server.js        Express API, scheduling, timing and marking
+assistant.js     BigO Assistant: Gemini key rotation and streaming (the chat panel is public/chat.js)
+ai-index.js      BigO Assistant: section index of public/notes, so each question sends only the matching parts of a page
 public/          Front end: index.html (students), admin.html, styles.css, common.js, app.js, admin.js
 quizzes/         Starter quizzes, added to the database once on first run
 ```
@@ -93,3 +99,4 @@ quizzes/         Starter quizzes, added to the database once on first run
 | `quizzes` | `title`, `description`, `topics`, `duration`, `questions[]` |
 | `tests` | `date`, `start`, `duration`, `papers[{ quizId, everyone, sets[], rolls[], shuffle }]` |
 | `attempts` | `roll`, `quizId`, `status`, `startedAt`, `deadline`, `order`, `byQ`, `score`, `total`, `secs`, `auto` |
+| `ai_usage` | BigO Assistant questions per student: `_id` (roll), `day`, `dayN`, `month`, `monthN` (only counts, never the questions) |

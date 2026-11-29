@@ -101,14 +101,17 @@ window.UI = (() => {
     return `<div class="mring" role="img" aria-label="${s} of ${t}"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="var(--panel-3)" stroke-width="4"/><circle cx="22" cy="22" r="18" fill="none" style="stroke:${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - f)}"/></svg><b>${Math.round(f * 100)}</b></div>`;
   }
 
-  function toast(msg, bad) {
-    let box = document.getElementById('toasts');
-    if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.className = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  /** A short message. opts.top shows it at the top of the screen, opts.ms keeps it longer (for news that matters,
+      like time added to a running test). */
+  function toast(msg, bad, opts = {}) {
+    const id = opts.top ? 'toasts-top' : 'toasts';
+    let box = document.getElementById(id);
+    if (!box) { box = document.createElement('div'); box.id = id; box.className = 'toasts' + (opts.top ? ' top' : ''); box.setAttribute('role', 'status'); document.body.appendChild(box); }
     const t = document.createElement('div');
-    t.className = 'toast' + (bad ? ' bad' : '');
+    t.className = 'toast' + (bad ? ' bad' : '') + (opts.top ? ' big' : '');
     t.textContent = msg;
     box.appendChild(t);
-    setTimeout(() => t.remove(), bad ? 5000 : 2600);
+    setTimeout(() => t.remove(), opts.ms || (bad ? 5000 : 2600));
   }
 
   store.del('dq-theme'); // accent themes were removed; forget any saved choice

@@ -1,0 +1,51 @@
+<!-- Article: Universal Problem-Solving Framework, part 5 (Code, Dry Run and Test). Fragment: loaded into the notes reader.
+     The I, R and E of the UMPIRE method: implement, review, evaluate. -->
+<aside class="nt-call"><b>The idea:</b> Code is the last step, not the first. With a clear plan, writing it is quick. Then prove it works before you submit.</aside>
+
+<h2 id="comments" data-key="1 · Plan in comments">1. Plan in comments first</h2>
+<p><b>Write the steps as comments, then fill in the code under each one.</b></p>
+<pre><code class="cpp">// 1. Read n and the array
+// 2. Start with the first answer
+// 3. Go through the rest and update the answer
+// 4. Print the answer</code></pre>
+<ul>
+  <li>Use clear names: <code>sum</code>, <code>best</code>, <code>count</code>, not <code>x1</code>, <code>x2</code>.</li>
+  <li>Choose the types you decided in the constraints step (<code>long long</code> where needed).</li>
+</ul>
+
+<h2 id="dry-run" data-key="2 · Dry run">2. Dry run on paper</h2>
+<p><b>Trace your code on the example with a table: one row per step, one column per variable.</b></p>
+<p>Most small bugs show up here. Check these three places in particular:</p>
+<ul>
+  <li><b>Loop limits:</b> <code>&lt;</code> or <code>&lt;=</code>? Does the loop run n times or n − 1 times?</li>
+  <li><b>First and last index:</b> 0 and n − 1. Never n.</li>
+  <li><b>Starting values:</b> 0 for a sum, 1 for a product, <code>a[0]</code> (not 0) for a maximum.</li>
+</ul>
+
+<h2 id="test" data-key="3 · Test">3. Test the edge cases</h2>
+<p><b>Run, in this order:</b></p>
+<ol>
+  <li>The examples given in the problem.</li>
+  <li>Your own examples from the understanding step.</li>
+  <li>The edge cases you listed: smallest input, all values equal, negatives, zero, the largest values.</li>
+</ol>
+
+<h2 id="complexity" data-key="4 · Complexity">4. State the complexity</h2>
+<p><b>Count the loops to get the time. Count the extra arrays to get the space. Then compare with the limits table.</b></p>
+<p>If the complexity doesn't fit the limits, go back to the optimize step before you submit.</p>
+
+<h2 id="verdict" data-key="5 · Fix the verdict">5. Read the verdict</h2>
+<p><b>When the judge rejects your code, the verdict tells you where to look.</b></p>
+<div class="nt-table"><table>
+  <thead><tr><th>Verdict</th><th>Usual cause</th><th>What to check</th></tr></thead>
+  <tbody>
+    <tr><td>Wrong Answer</td><td>A missed condition, an edge case, overflow</td><td>Re-read the problem. Test the edge cases. Use <code>long long</code>.</td></tr>
+    <tr><td>Time Limit Exceeded</td><td>Complexity too high, slow input</td><td>Compare with the limits table. Add fast input (below).</td></tr>
+    <tr><td>Runtime Error</td><td>Index out of range, division by zero</td><td>Array sizes, loop limits, n = 0.</td></tr>
+    <tr><td>Memory Limit Exceeded</td><td>An array that is too big</td><td>Size × bytes, compared with the memory limit.</td></tr>
+    <tr><td>Compilation Error</td><td>A typo, a missing header</td><td>Read the first error message only, and fix that first.</td></tr>
+  </tbody>
+</table></div>
+<p>Fast input and output for large inputs. Put these two lines at the start of <code>main</code>:</p>
+<pre><code class="cpp">ios::sync_with_stdio(false);
+cin.tie(nullptr);</code></pre>

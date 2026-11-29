@@ -367,6 +367,93 @@ window.Notes = (() => {
     </div>`;
   };
 
+  /* ---------- Articles ----------
+     #/articles[/article[/part]]: reads that aren't tied to one topic. An article is a list of parts (one row each);
+     a part is an HTML fragment at /notes/<file>.html, shown in the same reader as the notes.
+     To publish: add the file and list it under the article's `parts` (order = reading order). */
+  const ABASE = '#/articles';
+  const ARTICLES = [
+    { id: 'thinking-framework', title: 'Thinking Framework', date: '2026-11-29', by: 'Rajveer',
+      desc: 'Three step-by-step ways to think through any problem before you write code.',
+      note: { title: 'How they fit together', items: [['Pólya', 'The overall process: understand, plan, do, look back.'],
+        ['Computational thinking', 'The tools for making the plan: break it up, spot patterns, drop the story, write the steps.'],
+        ['First principles', 'What to reach for when no known pattern fits: question the assumptions and build up from plain facts.']] },
+      parts: [
+        { id: 'computational-thinking', title: 'Computational Thinking', file: 'thinking-computational',
+          desc: 'Break it up, spot the pattern, drop the story, write the steps, then check.' },
+        { id: 'polya', title: 'Pólya’s Four Steps', file: 'thinking-polya',
+          desc: 'Understand the problem, make a plan, carry it out, look back.' },
+        { id: 'first-principles', title: 'First Principles Thinking', file: 'thinking-first-principles',
+          desc: 'Question what you assume, find the plain facts, build the answer up from them.' },
+      ] },
+    { id: 'universal-framework', title: 'Universal Problem-Solving Framework', date: '2026-11-29', by: 'Rajveer',
+      desc: 'One step-by-step method for any DSA problem: understand it, read the limits, spot the pattern, then build, check and test.',
+      note: { title: 'Use it on every problem', items: [['The order', 'Understand → limits → pattern → brute force → optimize → code → dry run → test.'],
+        ['Stuck?', 'Go back one step. Most wrong answers come from skipping step 1 or step 2.'],
+        ['Practice', 'Say each step out loud (or write it as comments) until it becomes a habit.']] },
+      parts: [
+        { id: 'understand', title: 'Understand the Problem', file: 'universal-understand',
+          desc: 'Restate it, find the input and output, work examples by hand, list the edge cases.' },
+        { id: 'constraints', title: 'Read the Constraints', file: 'universal-constraints',
+          desc: 'The limits tell you how fast your solution must be, and which data type to use.' },
+        { id: 'patterns', title: 'Spot the Pattern', file: 'universal-patterns',
+          desc: 'Signal words in the problem point to the technique that solves it.' },
+        { id: 'brute-to-better', title: 'Brute Force, Then Optimize', file: 'universal-optimize',
+          desc: 'Get a correct slow answer first, find the repeated work, then remove it.' },
+        { id: 'code-and-test', title: 'Code, Dry Run and Test', file: 'universal-code-test',
+          desc: 'Plan in comments, dry run on paper, test the edge cases, fix the verdict.' },
+        { id: 'full-example', title: 'The Whole Framework on One Problem', file: 'universal-example',
+          desc: 'Every step, start to finish, on one problem, plus a one-page checklist.' },
+      ] },
+  ];
+  const ahref = (...p) => [ABASE, ...p.filter(Boolean)].join('/');
+  const parseArticles = h => { const m = h.match(/^\/articles(?:\/([\w-]+)(?:\/([\w-]+))?)?$/); return m ? m.slice(1) : null; };
+  async function loadArticles(ar, pt) {
+    const article = ar ? ARTICLES.find(a => a.id === ar) : null;
+    if (ar && !article) return { redirect: ABASE };
+    const part = article && pt ? article.parts.find(p => p.id === pt) : null;
+    if (pt && !part) return { redirect: ahref(article.id) };
+    return { article, part, doc: part ? await fetchDoc(part.file) : null };
+  }
+  const crumbArticles = st => {
+    if (!st || !st.article) return '';
+    const { article, part } = st;
+    return [`<a href="${ABASE}">Articles</a>`, part ? `<a href="${ahref(article.id)}">${esc(article.title)}</a>` : `<b>${esc(article.title)}</b>`,
+      ...(part ? [`<b>${esc(part.title)}</b>`] : [])].join('<span>/</span>');
+  };
+  const titleArticles = st => !st || !st.article ? 'Articles' : st.part ? `${st.part.title} · ${st.article.title}` : st.article.title;
+  const viewArticles = st => `<div class="nt-scope${st && st.part ? ' nt-page' : ''}">${articlesInner(st)}</div>`;
+  function articlesInner(st) {
+    const { article, part, doc } = st || {};
+    if (part) {
+      const i = article.parts.indexOf(part), n = article.parts.length;
+      const meta = `<div class="nt-meta">${[article.by ? 'By ' + esc(article.by) : '', article.date ? esc(fmtDay(article.date, { day: 'numeric', month: 'short', year: 'numeric' })) : '', doc.mins + ' min read'].filter(Boolean).join('<i>·</i>')}</div>`;
+      const keys = doc.toc.filter(s => s[2]);
+      const jump = keys.length ? `<nav class="nt-jump" aria-label="Steps">${keys.map(([id, x, key]) =>
+        `<button type="button" data-nt="toc" data-id="${esc(id)}" title="${esc(x)}">${esc(key)}</button>`).join('')}</nav>` : '';
+      const pager = (p, dir) => !p ? '<span></span>'
+        : `<a class="nt-pg ${dir}" href="${ahref(article.id, p.id)}"><span>${dir === 'prev' ? 'Previous' : 'Next'}</span><b>${esc(p.title)}</b></a>`;
+      return `<div class="nt-top"><a class="nt-back" href="${ahref(article.id)}">${icon('left')}${esc(article.title)}</a>${fsBtn()}</div>
+        <div class="nt-wrap"><article class="nt">
+          <header class="page-head"><span class="eyebrow">${esc(article.title)} · Part ${i + 1} of ${n}</span><h1>${esc(part.title)}</h1>${meta}</header>${jump}
+          <div class="nt-body">${doc.html}</div>
+          <nav class="nt-pager" aria-label="More parts">${pager(article.parts[i - 1], 'prev')}${pager(article.parts[i + 1], 'next')}</nav>
+        </article></div>`;
+    }
+    if (article) {
+      return `<div class="page-head"><a class="nt-back" href="${ABASE}">${icon('left')}All articles</a><h1>${esc(article.title)}</h1><p>${esc(article.desc)}</p></div>
+        <div class="card tlist">${article.parts.map((p, i) => `<a class="trow" href="${ahref(article.id, p.id)}"><span class="tnum">${String(i + 1).padStart(2, '0')}</span><div class="t"><b>${esc(p.title)}</b><span>${esc(p.desc)}</span></div><span class="go">Open${icon('chev')}</span></a>`).join('')}</div>
+        ${article.note ? `<aside class="nt-call ar-fit"><b>${esc(article.note.title)}</b><ul>${article.note.items.map(([k, v]) => `<li><b>${esc(k)}:</b> ${esc(v)}</li>`).join('')}</ul></aside>` : ''}`;
+    }
+    return `<div class="page-head"><h1>Articles</h1><p>Short reads on how to think about problems, for every level.</p></div>
+      <div class="lvls">${ARTICLES.map(a => `<a class="card lvl" href="${ahref(a.id)}">
+        <div class="lvl-top"><h2>${esc(a.title)}</h2></div>
+        <p class="muted" style="font-size:14px">${esc(a.desc)}</p>
+        <ul>${a.parts.map(p => `<li class="on"><span>${esc(p.title)}</span></li>`).join('')}</ul>
+        <span class="go">Read${icon('right')}</span>
+      </a>`).join('')}</div>`;
+  }
+
   /* ---------- Test yourself ----------
      The app passes hooks: scores() → { key: { score, total, at } } and save(key, answers) → { score, total, at }.
      Without save (admin pages, admin preview) the quiz still works, but nothing is saved. */
@@ -478,7 +565,7 @@ window.Notes = (() => {
   document.addEventListener('fullscreenchange', onFs);
   document.addEventListener('webkitfullscreenchange', onFs);
   window.addEventListener('hashchange', () => {
-    if (ownFs && fsEl() && !/^#\/notes(\/[\w-]+){3,4}$/.test(location.hash)) {
+    if (ownFs && fsEl() && !/^#\/(notes(\/[\w-]+){3,4}|articles(\/[\w-]+){2})$/.test(location.hash)) {
       ownFs = false;
       const fn = document.exitFullscreen || document.webkitExitFullscreen;
       try { const r = fn && fn.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {}
@@ -555,5 +642,16 @@ window.Notes = (() => {
       if (navigator.clipboard && pre) navigator.clipboard.writeText(pre.textContent).then(() => done(true), () => done(false)); else done(false);
     }
   });
-  return { CATALOG, SECTIONS, init, load, parse, view, crumb, title, hlCpp, progressCard, loadRevisit, viewRevisit, loadTests, parseTests, viewTests, crumbTests, titleTests };
+  /** The content files behind a page (for BigO Assistant, which reads them from the server's index instead of the page text). */
+  function aiFiles(hash) {
+    const h = String(hash || '').replace(/^#/, '');
+    const topicOf = (lv, sb, tp) => { const l = CATALOG.find(x => x.id === lv), s = l && l.subjects.find(x => x.id === sb); return s && s.topics.find(x => x.id === tp); };
+    let m;
+    if ((m = parse(h)) && m[2]) { const t = topicOf(m[0], m[1], m[2]), f = t && t.files && t.files[m[3] || 'notes']; return f ? [f] : null; }
+    if ((m = parseTests(h)) && m[2]) { const t = topicOf(m[0], m[1], m[2]); return t && t.files && t.files.test ? [t.files.test] : null; }
+    if ((m = parseArticles(h)) && m[1]) { const a = ARTICLES.find(x => x.id === m[0]), p = a && a.parts.find(x => x.id === m[1]); return p ? [p.file] : null; }
+    return null;
+  }
+  return { CATALOG, SECTIONS, init, aiFiles, load, parse, view, crumb, title, hlCpp, progressCard, loadRevisit, viewRevisit, loadTests, parseTests, viewTests, crumbTests, titleTests,
+    loadArticles, parseArticles, viewArticles, crumbArticles, titleArticles };
 })();

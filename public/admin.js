@@ -8,6 +8,8 @@ const KEY = 'dq-admin';
 
 /* ---------- State ---------- */
 let session = store.get(KEY);
+// BigO Assistant (chat.js) asks with the admin's sign-in.
+Assistant.init({ headers: () => ({ Authorization: session ? 'Bearer ' + session.token : '' }) });
 const V = {
   page: '', loading: false, err: '', data: null, loader: null, skew: 0,
   busy: false,
@@ -18,8 +20,10 @@ const V = {
   dayView: 'day', pick: null, pickQ: '', preview: 'all',
   lbHall: undefined, lbTest: '', importHall: '',
 };
-/** Opens the student site in a new tab as this student (read-only admin preview). */
-const viewAs = (s, cls = 'btn-ghost btn-sm') => `<a class="btn ${cls}" href="/#/preview/${encodeURIComponent(s.roll)}/${session.token}" target="_blank" rel="noopener" title="See the student site exactly as ${esc(s.name)} sees it (read-only)">${icon('user')}View as student</a>`;
+/** The student site as this student (read-only admin preview), in a new tab. "back" is this admin page, so the
+    preview's Exit can return here. `page` opens a page inside the preview, like "/test/<id>". */
+const pvUrl = (roll, page = '') => `/?back=${encodeURIComponent(location.hash || '#/')}#/preview/${encodeURIComponent(roll)}/${session.token}${page}`;
+const viewAs = (s, cls = 'btn-ghost btn-sm') => `<a class="btn ${cls}" href="${pvUrl(s.roll)}" target="_blank" rel="noopener" title="See the student site exactly as ${esc(s.name)} sees it (read-only)">${icon('user')}View as student</a>`;
 const hallName = h => h === null || h === undefined || h === '' ? 'No hall' : /^\d+$/.test(h) ? 'Hall ' + h : h;
 const loadBoard = () => api('/api/admin/leaderboard?' + new URLSearchParams({ ...(V.lbHall !== undefined ? { hall: V.lbHall ?? '' } : {}), test: V.lbTest || '' }));
 let navSeq = 0, lastHash = location.hash, skipHash = false;
@@ -44,6 +48,7 @@ const toSignIn = () => location.replace('/#/login');
 
 function logout() {
   session = null; store.del(KEY); V.dirty = false;
+  Assistant.reset();
   toSignIn();
 }
 
@@ -91,6 +96,10 @@ function route() {
     const parts = m;
     return load('stests', async () => { const st = await Notes.loadTests(...parts); if (st.redirect) { location.replace(st.redirect); return null; } return st; });
   }
+  if ((m = Notes.parseArticles(h))) {
+    const parts = m;
+    return load('articles', async () => { const st = await Notes.loadArticles(...parts); if (st.redirect) { location.replace(st.redirect); return null; } return st; });
+  }
   if (h === '/groups') return load('sets', () => api('/api/admin/sets'));
   if (h === '/students') return load('students', () => api('/api/admin/students'));
   if (h === '/activity' || (m = h.match(/^\/activity\/(\d{4}-\d{2}-\d{2})$/))) { const d = m ? m[1] : ''; return load('activity', () => api('/api/admin/activity' + (d ? '?date=' + d : ''))); }
@@ -118,6 +127,34 @@ async function load(page, fn) {
   V.loading = false; render(); window.scrollTo(0, 0);
 }
 
+/* Confirmation popup for anything that deletes. Resolves true only on the red button; Cancel, Esc or a click
+   outside resolve false. o: { title, text | html, ok, typed } - with `typed`, that text must be typed to enable it. */
+function askConfirm(o) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'overlay ask-ov';
+    ov.innerHTML = `<div class="dialog ask slide-in" role="alertdialog" aria-modal="true" aria-labelledby="askh" aria-describedby="askd">
+      <div class="ask-top"><span class="ask-ico">${icon('trash')}</span><h2 id="askh">${esc(o.title)}</h2></div>
+      <div id="askd" class="ask-body">${o.html || `<p>${esc(o.text || '')}</p>`}</div>
+      ${o.typed ? `<label class="field ask-type"><span>Type <b>${esc(o.typed)}</b> to confirm</span><input class="input" autocomplete="off" spellcheck="false"></label>` : ''}
+      <div class="row"><button type="button" class="btn" data-ask="no">Cancel</button><button type="button" class="btn btn-danger" data-ask="yes"${o.typed ? ' disabled' : ''}>${icon('trash')}${esc(o.ok || 'Delete')}</button></div>
+    </div>`;
+    document.body.appendChild(ov);
+    const ok = ov.querySelector('[data-ask="yes"]'), inp = ov.querySelector('.ask-type input');
+    const done = v => { document.removeEventListener('keydown', onKey, true); ov.remove(); resolve(v); };
+    const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(false); } };
+    document.addEventListener('keydown', onKey, true);
+    ov.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b && !b.disabled) done(b.dataset.ask === 'yes'); else if (e.target === ov) done(false); });
+    if (inp) {
+      const match = () => inp.value.trim().toLowerCase() === String(o.typed).trim().toLowerCase();
+      inp.addEventListener('input', () => { ok.disabled = !match(); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && match()) done(true); });
+      inp.focus();
+    } else ov.querySelector('[data-ask="no"]').focus();
+  });
+}
+const plu = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
 async function refresh() {
   if (!V.loader) return;
   const seq = navSeq;
@@ -137,7 +174,11 @@ function newTestDraft(d) {
 const testDraftOf = t => JSON.parse(JSON.stringify({ version: t.updatedAt || null, fullscreen: !!t.fullscreen, title: t.title, date: t.date, start: t.start, duration: t.duration, papers: t.papers.map(p => ({ id: p.id, quizId: p.quizId, everyone: p.everyone, shuffle: !!p.shuffle, sets: p.sets, rolls: p.rolls })) }));
 
 /* ---------- Shared bits ---------- */
-const NAV = [['overview', '#/', 'grid', 'Overview'], ['tests', '#/tests', 'calendar', 'Tests'], ['day', '#/day', 'list', 'Daily results'], ['board', '#/leaderboard', 'trophy', 'Leaderboard'], ['quizzes', '#/quizzes', 'book', 'Question bank'], ['sets', '#/groups', 'layers', 'Groups'], ['students', '#/students', 'users', 'Students'], ['activity', '#/activity', 'pulse', 'Activity'], ['notes', '#/notes', 'file', 'Notes'], ['stests', '#/practice', 'target', 'Practice']];
+// The left panel: everyday pages first, then the management pages under an "Admin panel" label (ADMIN_NAV, kept last).
+const ADMIN_NAV = ['quizzes', 'sets', 'students', 'activity'];
+const NAV = [['overview', '#/', 'grid', 'Overview'], ['tests', '#/tests', 'calendar', 'Tests'], ['day', '#/day', 'list', 'Daily results'], ['board', '#/leaderboard', 'trophy', 'Leaderboard'],
+  ['notes', '#/notes', 'file', 'Notes'], ['stests', '#/practice', 'target', 'Practice'], ['articles', '#/articles', 'bulb', 'Articles'],
+  ['quizzes', '#/quizzes', 'book', 'Question bank'], ['sets', '#/groups', 'layers', 'Groups'], ['students', '#/students', 'users', 'Students'], ['activity', '#/activity', 'pulse', 'Activity']];
 
 function shell(head, body) {
   const active = { quiz: 'quizzes', edit: 'quizzes', student: 'students', test: 'tests', analysis: 'tests' }[V.page] || V.page;
@@ -150,8 +191,7 @@ function shell(head, body) {
   <div class="scrim" data-act="menuClose" aria-hidden="true"></div>
   <aside class="side card" id="adminNav" aria-label="Admin menu">
     <div class="side-top"><a class="brand" href="#/"><span class="logo">bo</span><span>BigONotebook <small>Admin</small></span></a><button type="button" class="btn btn-icon btn-sm side-x" data-act="menuClose" aria-label="Close menu">${icon('x')}</button></div>
-    ${NAV.map(([k, h, i, t]) => `<a class="nv${active === k ? ' on' : ''}" href="${h}" title="${t}">${icon(i)}<span>${t}</span></a>`).join('')}
-    <a class="nv nv-site" href="/" title="Student site">${icon('external')}<span>Student site</span></a>
+    ${NAV.map(([k, h, i, t]) => `${k === ADMIN_NAV[0] ? '<div class="nv-group">Admin panel</div>' : ''}<a class="nv${active === k ? ' on' : ''}" href="${h}" title="${t}">${icon(i)}<span>${t}</span></a>`).join('')}
     <div class="acct">
       ${avatar(session.email.split('@')[0], 'sm')}
       <div class="acct-t"><b title="${esc(session.email)}">${esc(session.email)}</b><span>Admin</span></div>
@@ -624,7 +664,7 @@ function viewDay() {
       <td data-l="Test"><b>${esc(r.testTitle || r.quizTitle)}</b>${multi ? ` <small class="muted">${esc(hm(r.time))}</small>` : ''}<br><a href="#/quiz/${esc(r.quizId)}" style="font-size:12px" class="muted">${esc(r.quizTitle)}</a></td>
       <td data-l="Score" class="r">${r.state === 'done' ? `${pctBadge(r.score, r.total)} <span class="muted" style="font-size:13px">${Math.round(r.score / r.total * 100)}%</span>` : stateBadge(r)}</td>
       <td data-l="Time" class="r">${r.state === 'done' ? fmtT(r.secs) : '–'}</td>
-      <td data-l="Submitted" class="r">${r.state === 'done' ? `${esc(fmtWhen(r.at))}${r.auto ? ' <span class="badge" title="Time ran out">Auto</span>' : ''}${r.late ? ' <span class="badge warn">Late</span>' : ''}${r.endReason === 'left-fullscreen' ? ' <span class="badge bad" title="Left full screen, so the test was submitted">Left full screen</span>' : ''}${r.reloads ? ` <span class="badge warn" title="Came back to the running test without full screen">Reloaded ×${r.reloads}</span>` : ''}` : '–'}</td>
+      <td data-l="Submitted" class="r">${r.state === 'done' ? `${esc(fmtWhen(r.at))}${r.auto ? ' <span class="badge" title="Time ran out">Auto</span>' : ''}${r.late ? ' <span class="badge warn">Late</span>' : ''}${r.endReason === 'left-fullscreen' ? ' <span class="badge bad" title="Left full screen, so the test was submitted">Left full screen</span>' : ''}${r.reloads ? ` <span class="badge warn" title="Came back to the running test without full screen">Reloaded ×${r.reloads}</span>` : ''}${r.exits ? ` <span class="badge warn" title="Left full screen during the test">Left full screen ×${r.exits}</span>` : ''}` : '–'}</td>
     </tr>`).join('')}</tbody></table></div>` : '<div class="card empty"><p>No students match.</p></div>';
   return shell(head(d.date === d.today ? "Today's results" : 'Daily results', `${esc(fmtDay(d.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}. What every student scored on the quiz they were given, whatever their group or set.`, nav),
     `<div class="toolbar">${seg}</div>
@@ -724,7 +764,7 @@ function viewQuiz() {
     <td data-l="Group"><span class="badge">${esc(groupName(D.sets, r.set))}</span></td>
     <td data-l="Score" class="r">${pctBadge(r.score, r.total)}</td>
     <td data-l="Time" class="r">${fmtT(r.secs)}</td>
-    <td data-l="Submitted" class="r"><span class="muted" style="font-size:12px">${esc(r.testTitle)}</span><br>${esc(fmtWhen(r.at))}${r.auto ? ' <span class="badge" title="Time ran out">Auto</span>' : ''}${r.late ? ' <span class="badge warn">Late</span>' : ''}${r.endReason === 'left-fullscreen' ? ' <span class="badge bad" title="Left full screen, so the test was submitted">Left full screen</span>' : ''}${r.reloads ? ` <span class="badge warn" title="Came back to the running test without full screen">Reloaded ×${r.reloads}</span>` : ''}</td>
+    <td data-l="Submitted" class="r"><span class="muted" style="font-size:12px">${esc(r.testTitle)}</span><br>${esc(fmtWhen(r.at))}${r.auto ? ' <span class="badge" title="Time ran out">Auto</span>' : ''}${r.late ? ' <span class="badge warn">Late</span>' : ''}${r.endReason === 'left-fullscreen' ? ' <span class="badge bad" title="Left full screen, so the test was submitted">Left full screen</span>' : ''}${r.reloads ? ` <span class="badge warn" title="Came back to the running test without full screen">Reloaded ×${r.reloads}</span>` : ''}${r.exits ? ` <span class="badge warn" title="Left full screen during the test">Left full screen ×${r.exits}</span>` : ''}</td>
     <td data-l="Answers"><div class="strip">${Q.map((q, k) => `<i class="${r.ans[k] < 0 ? '' : r.ans[k] === q.a ? 'ok' : 'bad'}" title="Q${k + 1}: ${r.ans[k] < 0 ? 'blank' : L[r.ans[k]]}"></i>`).join('')}</div></td>
     <td data-l="">${armed('retake:' + r.roll + ':' + r.testId, 'Allow retake', 'Confirm: delete attempt', 'btn-ghost btn-sm', ` data-roll="${esc(r.roll)}" data-test="${esc(r.testId)}"`)}</td>
   </tr>`).join('')}</tbody></table></div>
@@ -870,17 +910,25 @@ function viewAnalysis() {
   const others = R.mine.filter(s => s.state !== 'done');
   const studentsT = `<section class="stack" style="gap:12px">
     <div class="section-head" style="margin:6px 0 0"><h2>Students</h2><span class="muted" style="font-size:13px">green right · red wrong · grey blank, in question-bank order</span></div>
-    <div class="card table-wrap"><table class="table stackable"><thead><tr><th>#</th><th>Student</th><th class="r">Score</th><th class="r">Time</th><th>Answers</th><th>How it ended</th></tr></thead><tbody>${ranked.map((s, i) => `<tr class="click" data-open="/#/preview/${encodeURIComponent(s.roll)}/${session.token}/test/${encodeURIComponent(V.data.test.id)}" title="See ${esc(s.name)}'s answers, as they see them">
+    <div class="card table-wrap"><table class="table stackable"><thead><tr><th>#</th><th>Student</th><th class="r">Score</th><th class="r">Time</th><th>Answers</th><th>How it ended</th></tr></thead><tbody>${ranked.map((s, i) => `<tr class="click" data-open="${pvUrl(s.roll, '/test/' + encodeURIComponent(V.data.test.id))}" title="See ${esc(s.name)}'s answers, as they see them">
       <td data-l="Rank" style="font-family:var(--mono)">${i + 1}</td>
       <td data-l="Student"><div class="who-cell">${avatar(s.name, 'sm')}<div><b>${esc(s.name)}</b><small class="mono">${esc(s.roll)}${s.group ? ' · ' + esc(s.group) : ''}</small></div></div></td>
       <td data-l="Score" class="r">${pctBadge(s.score, s.total)}</td>
       <td data-l="Time" class="r">${mmss(s.secs)}</td>
       <td data-l="Answers"><div class="strip">${Q.map((q, k) => { const kd = R.kind(s, q); return `<i class="${kd === 'ok' ? 'ok' : kd === 'bad' ? 'bad' : ''}" title="Q${k + 1}: ${kd === 'skip' ? 'blank' : L[s.byQ[q.id]] + (kd === 'ok' ? ' · correct' : ' · wrong')}"></i>`; }).join('')}</div></td>
-      <td data-l="How it ended"><div class="row" style="gap:6px">${s.endReason === 'left-fullscreen' ? '<span class="badge bad">Left full screen</span>' : s.auto ? '<span class="badge warn">Time ran out</span>' : '<span class="badge">Submitted</span>'}${s.reloads ? ` <span class="badge warn">Reloaded ×${s.reloads}</span>` : ''}${s.reopened ? ' <span class="badge">Reopened</span>' : ''}${reopenCell(s)}</div></td>
+      <td data-l="How it ended"><div class="row" style="gap:6px">${s.endReason === 'left-fullscreen' ? '<span class="badge bad" title="Left full screen, so the test was submitted">Left full screen</span>' : s.auto ? '<span class="badge warn">Time ran out</span>' : '<span class="badge">Submitted</span>'}${s.reloads ? ` <span class="badge warn">Reloaded ×${s.reloads}</span>` : ''}${s.exits ? ` <span class="badge warn" title="Left full screen during the test">Left full screen ×${s.exits}</span>` : ''}${s.reopened ? ' <span class="badge">Reopened</span>' : ''}${reopenCell(s)}</div></td>
     </tr>`).join('')}${others.map(s => `<tr class="click" data-href="#/student/${encodeURIComponent(s.roll)}"><td data-l="Rank" class="muted">–</td><td data-l="Student"><div class="who-cell">${avatar(s.name, 'sm')}<div><b>${esc(s.name)}</b><small class="mono">${esc(s.roll)}</small></div></div></td><td data-l="Score" class="r" colspan="4"><span class="badge${s.state === 'started' ? ' accent' : ''}">${s.state === 'started' ? 'Taking it now' : s.state === 'upcoming' ? 'Not started yet' : 'Did not take it'}</span></td></tr>`).join('')}</tbody></table></div>
   </section>`;
 
-  return shell(head1, `${paperTabs}${liveP}${kpis}${missedBlock}${where}${qTable}${studentsT}`);
+  // Answer keys still hidden from students: open them now if you want (asks twice).
+  const unlockBar = T.lockedN ? `<section class="card pad unlock-ctl">
+      <span class="unlock-ico">${icon('lock')}</span>
+      <div class="unlock-t"><b>Answer keys are hidden from ${T.lockedN} student${T.lockedN === 1 ? '' : 's'} until ${esc(clock(T.lockedUntil))}</b>
+        <small>They open by themselves when the test closes. Unlock now to show answer keys and analysis to everyone who has submitted${liveN ? `. <span style="color:var(--warn)">${liveN} ${liveN === 1 ? 'is' : 'are'} still taking it and will see theirs as soon as they submit.</span>` : '.'}</small></div>
+      ${armed('unlockKeys', `${icon('lock')}Unlock answer keys now`, 'Click again to unlock', 'btn-primary btn-sm')}
+    </section>`
+    : T.unlockedAt ? `<p class="note ok">Answer keys unlocked at ${esc(clock(T.unlockedAt))}. Students see their answers and explanations.</p>` : '';
+  return shell(head1, `${paperTabs}${liveP}${kpis}${unlockBar}${where}${qTable}${studentsT}${missedBlock}`);
 }
 
 /* Live control on a test's analysis page: add time to students taking it, reopen a finished attempt. */
@@ -1171,8 +1219,8 @@ function downloadCsv(name, headRow, rows) {
 }
 function quizCsv() {
   const { quiz: z, attempts: A, sets } = V.data, Q = z.questions;
-  downloadCsv(`${z.id}-results.csv`, ['Name', 'Roll', 'Group', 'Score', 'Total', 'Percent', 'Time (s)', 'Submitted', 'How it ended', 'Reloads', ...Q.map((q, i) => 'Q' + (i + 1))],
-    A.slice().sort((a, b) => b.score - a.score).map(r => [r.name, r.roll, groupName(sets, r.set), r.score, r.total, Math.round(r.score / r.total * 100), r.secs, new Date(r.at).toLocaleString(), r.endReason === 'left-fullscreen' ? 'left full screen' : r.auto ? 'time ran out' : 'submitted', r.reloads || 0, ...r.ans.map((x, i) => x < 0 ? '' : L[x] + (x === Q[i].a ? '' : ' (wrong)'))]));
+  downloadCsv(`${z.id}-results.csv`, ['Name', 'Roll', 'Group', 'Score', 'Total', 'Percent', 'Time (s)', 'Submitted', 'How it ended', 'Reloads', 'Left full screen', ...Q.map((q, i) => 'Q' + (i + 1))],
+    A.slice().sort((a, b) => b.score - a.score).map(r => [r.name, r.roll, groupName(sets, r.set), r.score, r.total, Math.round(r.score / r.total * 100), r.secs, new Date(r.at).toLocaleString(), r.endReason === 'left-fullscreen' ? 'left full screen' : r.auto ? 'time ran out' : 'submitted', r.reloads || 0, r.exits || 0, ...r.ans.map((x, i) => x < 0 ? '' : L[x] + (x === Q[i].a ? '' : ' (wrong)'))]));
 }
 function dayCsv() {
   const d = V.data.day;
@@ -1187,16 +1235,18 @@ function gridCsv() {
 
 /* ---------- Render ---------- */
 function render() {
+  Assistant.setEnabled(!!session);
   if (!session) return;
   let html;
   if (V.loading) html = shell('<div class="skel" style="height:56px;width:40%;margin-bottom:24px"></div>', '<div class="kpis"><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div></div><div class="skel" style="height:320px;margin-top:18px"></div>');
   else if (V.page === 'notes' && V.data) html = shell(V.data.level ? `<div class="crumb nt-crumb">${Notes.crumb(V.data)}</div>` : '', Notes.view(V.data, { sub: 'The class notes exactly as students see them. Open a level, then a topic.' }));
   else if (V.page === 'stests' && V.data) html = shell(V.data.level ? `<div class="crumb nt-crumb">${Notes.crumbTests(V.data)}</div>` : '', Notes.viewTests(V.data));
+  else if (V.page === 'articles' && V.data) html = shell(V.data.article ? `<div class="crumb nt-crumb">${Notes.crumbArticles(V.data)}</div>` : '', Notes.viewArticles(V.data));
   else if (!V.data) html = shell('', empty('', "Couldn't load this page", esc(V.err), '<button class="btn btn-primary" data-act="retry">Try again</button>'));
   else html = ({ overview: viewOverview, tests: viewTests, test: viewTest, day: viewDay, quizzes: viewQuizzes, quiz: viewQuiz, sets: viewSets, board: viewBoard, analysis: viewAnalysis, preview: viewPreview, students: viewStudents, student: viewStudent, activity: viewActivity, edit: viewEdit })[V.page]();
   $app.innerHTML = html;
   const t = document.querySelector('.ahead h1');
-  document.title = `${V.page === 'notes' ? Notes.title(V.data) : V.page === 'stests' ? Notes.titleTests(V.data) : t ? t.textContent : 'Admin'} · BigONotebook Admin`;
+  document.title = `${V.page === 'notes' ? Notes.title(V.data) : V.page === 'stests' ? Notes.titleTests(V.data) : V.page === 'articles' ? Notes.titleArticles(V.data) : t ? t.textContent : 'Admin'} · BigONotebook Admin`;
 }
 function renderKeepFocus(id) {
   const el = document.getElementById(id), pos = el ? el.selectionStart : 0;
@@ -1377,9 +1427,10 @@ $app.addEventListener('click', async e => {
   if (a === 'actF') { V.actF = b.dataset.v; render(); return; }
   if (a === 'actMore') { V.actMore = !V.actMore; render(); return; }
   if (a === 'delAct' || a === 'delActDay') {
-    const key = a === 'delAct' ? 'delAct:' + b.dataset.key : 'delActDay:' + b.dataset.date;
-    if (V.confirm !== key) { V.confirm = key; render(); return; }
-    V.confirm = '';
+    const sure = await askConfirm(a === 'delAct'
+      ? { title: 'Delete this activity entry?', text: 'It will be removed from the activity log. This can\'t be undone.' }
+      : { title: 'Delete this day\'s activity log?', text: 'Every sign-in and visit recorded on this day will be removed. This can\'t be undone.', ok: 'Delete the day' });
+    if (!sure) return;
     try {
       if (a === 'delAct') {
         await api('/api/admin/activity/' + b.dataset.key, 'DELETE');
@@ -1440,10 +1491,16 @@ $app.addEventListener('click', async e => {
     return;
   }
   if (a === 'deltest') {
-    const key = 'deltest:' + b.dataset.id;
-    if (V.confirm !== key) { V.confirm = key; render(); return; }
-    V.confirm = '';
-    try { await api('/api/admin/tests/' + b.dataset.id, 'DELETE'); toast('Test deleted'); V.dirty = false; if (V.page === 'test') location.hash = '#/tests'; else refresh(); }
+    const t = ((V.data && V.data.tests) || []).find(x => x.id === b.dataset.id) || (V.data && V.data.editing) || {};
+    const papers = t.papers || [], took = papers.reduce((n, p) => n + (p.submitted || 0) + (p.started || 0), 0);
+    const now = papers.reduce((n, p) => n + (p.started || 0), 0), name = t.title || 'this test';
+    const sure = await askConfirm(took ? {
+      title: `Delete "${name}"?`, ok: 'Delete test and results', typed: t.title || 'delete',
+      html: `<p class="ask-warn"><b>${plu(took, 'student')} ${took === 1 ? 'has' : 'have'} taken this test${now ? ` (${now} still taking it)` : ''}.</b></p>
+        <p>Deleting it also deletes their answers and scores, permanently. The test disappears from their Results, leaderboards and the admin pages. This can't be undone.</p>`,
+    } : { title: `Delete "${name}"?`, text: 'Nobody has taken it yet. It will be removed for all students. This can\'t be undone.' });
+    if (!sure) return;
+    try { const r = await api('/api/admin/tests/' + b.dataset.id, 'DELETE'); toast(r.attemptsDeleted ? `Test deleted, with ${plu(r.attemptsDeleted, 'student result')}` : 'Test deleted'); V.dirty = false; if (V.page === 'test') location.hash = '#/tests'; else refresh(); }
     catch (err) { toast(err.message, true); render(); }
     return;
   }
@@ -1492,10 +1549,18 @@ $app.addEventListener('click', async e => {
   if (a === 'moveSel') return assign([...V.sel], b.dataset.id || null);
   if (a === 'rename') { V.renaming = b.dataset.id; render(); const i = document.getElementById('rename'); if (i) { i.focus(); i.select(); } return; }
   if (a === 'addset') { try { const r = await api('/api/admin/sets', 'POST', {}); toast(`${r.name} created`); refresh(); } catch (err) { toast(err.message, true); } return; }
-  if (a === 'delset') {
-    const key = 'delset:' + b.dataset.id;
-    if (V.confirm !== key) { V.confirm = key; render(); return; }
+  if (a === 'unlockKeys') {
+    if (V.confirm !== 'unlockKeys') { V.confirm = 'unlockKeys'; render(); return; }
     V.confirm = '';
+    const tid = V.data && V.data.test && V.data.test.id; if (!tid) return;
+    b.disabled = true;
+    try { const r = await api('/api/admin/tests/' + tid + '/unlock', 'POST', {}); toast(`Answer keys unlocked for ${r.unlocked} student${r.unlocked === 1 ? '' : 's'}`); refresh(); }
+    catch (err) { toast(err.message, true); b.disabled = false; }
+    return;
+  }
+  if (a === 'delset') {
+    const g = ((V.data && V.data.sets) || []).find(x => String(x.id) === String(b.dataset.id));
+    if (!await askConfirm({ title: `Delete the group${g && g.name ? ` "${g.name}"` : ''}?`, text: `${g && g.count ? `Its ${plu(g.count, 'student')} move${g.count === 1 ? 's' : ''} to No group.` : 'It has no students.'} Tests given to this group stop going to its students. This can't be undone.` })) return;
     try { const r = await api('/api/admin/sets/' + encodeURIComponent(b.dataset.id), 'DELETE'); toast(`Group deleted. ${r.studentsUnassigned} student${r.studentsUnassigned === 1 ? '' : 's'} moved to No group.`); refresh(); } catch (err) { toast(err.message, true); }
     return;
   }
@@ -1514,21 +1579,28 @@ $app.addEventListener('click', async e => {
 
   // Quiz results
   if (a === 'delquiz') {
-    if (V.confirm !== 'delquiz') { V.confirm = 'delquiz'; render(); return; }
+    const z = V.data.quiz, n = (V.data.attempts || []).length;
+    const sure = await askConfirm(n ? {
+      title: `Delete "${z.title}"?`, ok: 'Delete quiz and results', typed: z.title,
+      html: `<p class="ask-warn"><b>${plu(n, 'student result')} use${n === 1 ? 's' : ''} this quiz.</b></p>
+        <p>Deleting it also deletes those answers and scores, and any test that only uses this quiz. They disappear from students' Results and leaderboards. This can't be undone.</p>`,
+    } : { title: `Delete "${z.title}"?`, text: 'No student has taken it. Its questions will be removed from the question bank. This can\'t be undone.' });
+    if (!sure) return;
     try { await api('/api/admin/quizzes/' + V.data.quiz.id, 'DELETE'); toast('Quiz deleted'); location.hash = '#/quizzes'; }
     catch (err) { V.confirm = ''; toast(err.message, true); render(); }
     return;
   }
   if (a === 'retake') {
-    const roll = b.dataset.roll, test = b.dataset.test, key = 'retake:' + roll + ':' + test;
-    if (V.confirm !== key) { V.confirm = key; render(); return; }
-    V.confirm = '';
+    const roll = b.dataset.roll, test = b.dataset.test;
+    if (!await askConfirm({ title: `Delete ${roll}'s attempt?`, text: 'Their answers and score for this test will be deleted so they can take it again. This can\'t be undone.', ok: 'Delete attempt' })) return;
     try { await api(`/api/admin/tests/${encodeURIComponent(test)}/attempts/${encodeURIComponent(roll)}`, 'DELETE'); toast('Attempt removed. They can take this test again.'); refresh(); }
     catch (err) { toast(err.message, true); }
     return;
   }
   if (a === 'delstudent') {
-    if (V.confirm !== 'delstudent') { V.confirm = 'delstudent'; render(); return; }
+    const s = V.data.student;
+    if (!await askConfirm({ title: `Delete ${s.name}?`, ok: 'Delete student', typed: s.roll,
+      html: `<p>Roll <b class="mono">${esc(s.roll)}</b>. This deletes the student and everything they did: test answers and scores, practice progress and BigO Assistant usage. They can register again with the same roll number, starting fresh. This can't be undone.</p>` })) return;
     try { await api('/api/admin/students/' + encodeURIComponent(V.data.student.roll), 'DELETE'); toast('Student deleted'); location.hash = '#/students'; }
     catch (err) { V.confirm = ''; toast(err.message, true); render(); }
     return;
@@ -1544,7 +1616,7 @@ $app.addEventListener('click', async e => {
   else if (a === 'up' && i > 0) { [Q[i - 1], Q[i]] = [Q[i], Q[i - 1]]; focus = `q${i - 1}`; }
   else if (a === 'down' && i < Q.length - 1) { [Q[i + 1], Q[i]] = [Q[i], Q[i + 1]]; focus = `q${i + 1}`; }
   else if (a === 'delq') {
-    if (V.confirm !== 'delq:' + i) { V.confirm = 'delq:' + i; render(); return; }
+    if (!await askConfirm({ title: `Delete question ${i + 1}?`, text: 'It is removed from this quiz when you save.' })) return;
     Q.splice(i, 1);
   }
   else if (a === 'setA') { Q[i].a = +b.dataset.oi; }

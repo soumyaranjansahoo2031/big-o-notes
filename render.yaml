@@ -27,3 +27,6 @@ services:
         sync: false
       - key: ADMIN_SECRET
         generateValue: true
+      # BigO Assistant: Gemini API keys, comma-separated, each from a different Google Cloud project.
+      - key: GEMINI_KEYS
+        sync: false

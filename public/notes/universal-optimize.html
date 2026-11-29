@@ -1,0 +1,52 @@
+<!-- Article: Universal Problem-Solving Framework, part 4 (Brute Force, Then Optimize). Fragment: loaded into the notes reader. -->
+<aside class="nt-call"><b>The rule:</b> A correct slow solution beats a fast wrong one. Always get the simple version first, then make it faster.</aside>
+
+<h2 id="brute" data-key="1 · Brute force">1. Write the brute force</h2>
+<p><b>Try every possibility in the most direct way you can think of.</b></p>
+<ul>
+  <li>It proves you understand the problem.</li>
+  <li>It may already be fast enough. Check it against the limits table.</li>
+  <li>It becomes a checker for your fast version (step 5).</li>
+</ul>
+
+<h2 id="bottleneck" data-key="2 · Find the bottleneck">2. Find the bottleneck</h2>
+<p><b>Find the part that does the same work again and again. It's usually the inner loop.</b></p>
+<p>Ask: “What is my inner loop recomputing that it already knew?”</p>
+
+<h2 id="moves" data-key="3 · Optimize">3. Remove the repeated work</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Move</th><th>Idea</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>Precompute</td><td>Work it out once, reuse it many times</td><td>Prefix sums for range sums</td></tr>
+    <tr><td>Remember</td><td>Store what you've already seen</td><td>A set to find duplicates</td></tr>
+    <tr><td>Use maths</td><td>A formula instead of a loop</td><td><code>n * (n + 1) / 2</code></td></tr>
+    <tr><td>Sort first</td><td>Order unlocks faster methods</td><td>Two pointers, binary search</td></tr>
+    <tr><td>Stop early</td><td>Skip what can't change the answer</td><td>Loop to √n; <code>break</code> once found</td></tr>
+    <tr><td>Slide</td><td>Update the answer instead of rebuilding it</td><td>Sliding window</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="example" data-key="4 · Example">4. Worked example</h2>
+<p><b>Problem:</b> Given an array of n numbers, answer q questions of the form “what is the sum from index l to index r?” <b>Limits:</b> n, q ≤ 10<sup>5</sup>.</p>
+<div class="nt-steps">
+  <p><b>Brute force:</b> For each question, loop from l to r and add. That's O(n) per question, O(n × q) = 10<sup>10</sup> in total. Too slow.</p>
+  <p><b>Bottleneck:</b> Every question adds up the same elements again.</p>
+  <p><b>Move:</b> Precompute. Let <code>prefix[i]</code> be the sum of the first i elements. Then the sum from l to r is <code>prefix[r + 1] − prefix[l]</code>.</p>
+</div>
+<p>Check it on a = [3, 1, 4, 1, 5]:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Index <code>i</code></th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead>
+  <tbody><tr><td><code>prefix[i]</code></td><td>0</td><td>3</td><td>4</td><td>8</td><td>9</td><td>14</td></tr></tbody>
+</table></div>
+<p>Sum from index 1 to 3 = <code>prefix[4] − prefix[1]</code> = 9 − 3 = 6. By hand: 1 + 4 + 1 = 6. Correct.</p>
+<pre><code class="cpp">vector&lt;long long&gt; prefix(n + 1, 0);
+for (int i = 0; i &lt; n; i++) prefix[i + 1] = prefix[i] + a[i];   // O(n), once
+while (q--) {
+    int l, r; cin &gt;&gt; l &gt;&gt; r;
+    cout &lt;&lt; prefix[r + 1] - prefix[l] &lt;&lt; "\n";                   // O(1) per question
+}</code></pre>
+<p>Total: O(n + q), about 2 × 10<sup>5</sup> steps instead of 10<sup>10</sup>.</p>
+
+<h2 id="compare" data-key="5 · Compare">5. Check the fast version against the slow one</h2>
+<p><b>Run both on many small random inputs. If they ever disagree, print that input.</b></p>
+<p>The smallest input where they disagree usually shows the bug straight away. This is called <b>stress testing</b>, and it's how strong programmers find bugs they can't see.</p>

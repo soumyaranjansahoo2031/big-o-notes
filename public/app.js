@@ -18,13 +18,21 @@ const ss = {
 let preview = ss.get();
 const pvm = location.hash.match(/^#\/preview\/([^/]+)\/([^/]+)(\/.*)?$/); // optional page after the token, e.g. /test/<id>
 if (pvm) {
-  preview = { roll: decodeURIComponent(pvm[1]).toUpperCase(), token: pvm[2], name: '' };
+  // ?back=#/analysis/... : the admin page that opened this preview (only an admin page path is accepted).
+  const back = new URLSearchParams(location.search).get('back') || '';
+  preview = { roll: decodeURIComponent(pvm[1]).toUpperCase(), token: pvm[2], name: '', back: /^#\/[\w\/%.-]*$/.test(back) ? back : '' };
   ss.set(preview);
   const to = '#' + (pvm[3] || '/home');
   try { history.replaceState(null, '', location.pathname + to); } catch (e) { location.replace(to); }
 }
 
 /* ---------- State ---------- */
+// BigO Assistant (chat.js) asks with the same sign-in as the rest of the site.
+Assistant.init({
+  headers: () => ({ 'X-Roll': me ? me.roll : '', 'X-Token': me && me.token ? me.token : '', ...(preview ? { 'X-Preview': preview.token } : {}) }),
+  name: () => (me && me.name) || '',
+  student: true,
+});
 let me = preview ? { roll: preview.roll, name: preview.name || preview.roll } : store.get(ME_KEY);
 // A saved sign-in from before passwords (no token) counts as signed out.
 if (!me || !me.roll || (!preview && !me.token)) me = null;
@@ -76,11 +84,18 @@ function setMe(s, token) {
   if (preview) { preview.name = s.name; ss.set(preview); } else store.set(ME_KEY, me);
 }
 
-function exitPreview() { ss.del(); location.href = '/admin#/students'; }
+// Exit: close this tab (it was opened from the admin pages, which are still open), else go back to that admin page.
+function exitPreview() {
+  const back = (preview && preview.back) || '#/students';
+  ss.del();
+  try { window.close(); } catch (e) {}
+  setTimeout(() => { location.href = '/admin' + back; }, 200);
+}
 
 function logout() {
   if (preview) return exitPreview();
   me = null; store.del(ME_KEY);
+  Assistant.reset();
   Object.assign(V, { home: null, board: null, quiz: null, welcome: '' });
   V.login = { step: 'roll', roll: '', password: '', name: '', err: '', busy: false };
   V.showPw = false;
@@ -125,6 +140,7 @@ function route() {
   if ((m = h.match(/^\/(?:test|quiz)\/([\w-]+)$/))) return load('quiz', stale => openQuiz(m[1], stale));
   if ((m = Notes.parse(h))) return openNotes(m);
   if ((m = Notes.parseTests(h))) return openTests(m);
+  if ((m = Notes.parseArticles(h))) return openArticles(m);
   if (h === '/revisit') return load('revisit', async stale => { const st = await Notes.loadRevisit(); if (!stale()) V.revisit = st; });
   location.replace('#/home');
 }
@@ -147,6 +163,7 @@ async function loadHome(stale) {
   const [d, b, s] = await Promise.all([api('/api/home'), prof ? api('/api/leaderboard').catch(() => null) : null, prof ? api('/api/solved').catch(() => null) : null]);
   if (stale()) return;
   V.home = d; V.board = b; V.solved = s; setMe(d.me);
+  watchUnlocks(d.items);
 }
 
 async function fetchBoard(id, stale, keep) {
@@ -169,6 +186,12 @@ const openNotes = parts => load('notes', async stale => {
   if (st.redirect) { location.replace(st.redirect); return; }
   V.notes = st;
 });
+const openArticles = parts => load('articles', async stale => {
+  const st = await Notes.loadArticles(...parts);
+  if (stale()) return;
+  if (st.redirect) { location.replace(st.redirect); return; }
+  V.articles = st;
+});
 const openTests = parts => load('stests', async stale => {
   const st = await Notes.loadTests(...parts);
   if (stale()) return;
@@ -183,6 +206,8 @@ async function openQuiz(id, stale) {
     setQuiz(z);
   } catch (e) {
     if (e.status === 403 && e.data && e.data.startsAt) { if (!stale()) V.locked = { id, startsAt: e.data.startsAt }; return; }
+    // The test was deleted (or no longer goes to this student): back to Results.
+    if (e.status === 404) { if (!stale()) { toast('This test was removed.', false, { top: true, ms: 6000 }); location.replace('#/past'); } return; }
     throw e;
   }
 }
@@ -190,9 +215,36 @@ async function openQuiz(id, stale) {
 const flagKey = id => 'dq-flags:' + (me ? me.roll : '') + ':' + id;
 const kindOf = (Q, ans, i) => ans[i] < 0 ? 'skip' : ans[i] === Q[i].a ? 'ok' : 'bad';
 
+/* When a submitted test's answer keys open (its window closes), say so at the top, once per test, on whatever page
+   is open; Home and Results refresh to show it. The result page reloads itself at its own countdown. */
+const unlockShown = new Set(), unlockTimers = new Map();
+function noteUnlocked(id, title) {
+  if (unlockShown.has(id)) return;
+  unlockShown.add(id);
+  toast(`Answer keys and analysis for "${title}" are open now.`, false, { top: true, ms: 8000 });
+}
+function watchUnlocks(items) {
+  for (const it of items || []) {
+    const a = it.attempt;
+    if (!a || !a.locked || !a.revealAt || unlockTimers.has(it.id) || unlockShown.has(it.id)) continue;
+    const wait = a.revealAt - now() + 1500;
+    if (wait > 864e5) continue;                          // more than a day away: picked up on a later visit
+    unlockTimers.set(it.id, setTimeout(() => {
+      unlockTimers.delete(it.id);
+      noteUnlocked(it.id, it.title);
+      if (['home', 'past', 'profile'].includes(V.page)) route();
+    }, Math.max(0, wait)));
+  }
+}
+
 function setQuiz(z) {
+  const was = V.quiz;
   V.quiz = z;
   V.fsGate = false;
+  if (z.state === 'done' && z.attempt) {
+    if (z.attempt.locked) watchUnlocks([{ id: z.id, title: z.title, attempt: z.attempt }]);
+    else if (was && was.id === z.id && was.attempt && was.attempt.locked) noteUnlocked(z.id, z.title);
+  }
   if (needsFs() && !fsEl()) {
     V.fsGate = true; // came back to a running test without full screen (reload, crash, new tab)
     api(`/api/tests/${encodeURIComponent(z.id)}/flag`, { type: 'reload' }).catch(() => {});
@@ -218,7 +270,7 @@ async function loadQuizBoard(id) {
 }
 
 /* ---------- Shell ---------- */
-const NAV = [['home', '#/home', 'home', 'Home', 'H'], ['past', '#/past', 'bars', 'Results', 'R'], ['notes', '#/notes', 'book', 'Notes', 'N'], ['stests', '#/practice', 'target', 'Practice', 'T'], ['revisit', '#/revisit', 'bookmark', 'Revisit', 'V'], ['lb', '#/leaderboard', 'trophy', 'Leaderboard', 'L'], ['profile', '#/profile', 'user', 'Profile', 'P']];
+const NAV = [['home', '#/home', 'home', 'Home', 'H'], ['past', '#/past', 'bars', 'Results', 'R'], ['notes', '#/notes', 'book', 'Notes', 'N'], ['articles', '#/articles', 'bulb', 'Articles', 'A'], ['stests', '#/practice', 'target', 'Practice', 'T'], ['revisit', '#/revisit', 'bookmark', 'Revisit', 'V'], ['lb', '#/leaderboard', 'trophy', 'Leaderboard', 'L'], ['profile', '#/profile', 'user', 'Profile', 'P']];
 
 function crumbFor(active) {
   const z = V.quiz;
@@ -228,6 +280,7 @@ function crumbFor(active) {
   }
   if (V.page === 'notes' && V.notes && V.notes.level) return Notes.crumb(V.notes);
   if (V.page === 'stests' && V.stests && V.stests.level) return Notes.crumbTests(V.stests);
+  if (V.page === 'articles' && V.articles && V.articles.article) return Notes.crumbArticles(V.articles);
   return `<b>${(NAV.find(n => n[0] === active) || NAV[0])[3]}</b>`;
 }
 
@@ -252,7 +305,7 @@ function shell(content) {
       <div class="content">${content}</div>
     </main>
   </div>
-  <nav class="bnav" aria-label="Main">${NAV.filter(n => n[0] !== 'revisit').map(([k, h, i, t]) => `<a href="${h}" class="${active === k ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${icon(i)}${t}</a>`).join('')}</nav>
+  <nav class="bnav" aria-label="Main">${NAV.filter(n => n[0] !== 'revisit' && n[0] !== 'profile').map(([k, h, i, t]) => `<a href="${h}" class="${active === k ? 'on' : ''}"${active === k ? ' aria-current="page"' : ''}>${icon(i)}${t}</a>`).join('')}</nav>
   ${V.askOut ? `<div class="overlay" data-act="noLogout"><div class="dialog slide-in" role="dialog" aria-modal="true" aria-labelledby="loh">
     <h2 id="loh">${preview ? 'Exit preview?' : 'Log out?'}</h2>
     <p>${preview ? 'You will go back to the admin dashboard.' : `You're signed in as <b>${esc(me.name)}</b> (${esc(me.roll)}). Sign in again with your roll number any time.`}</p>
@@ -548,7 +601,7 @@ function viewTake() {
       <div class="pal-head"><b>Questions</b><span>${done} done${nflag ? ` · ${nflag} flagged` : ''}</span></div>
       <div class="pal-grid">${Q.map((qq, i) => `<button class="pal${answered(qq) ? ' done' : ''}${i === V.cur ? ' cur' : ''}${V.flags.has(qq.id) ? ' flag' : ''}" data-act="go" data-q="${i}" aria-label="Question ${i + 1}${answered(qq) ? ', answered' : ''}${V.flags.has(qq.id) ? ', flagged' : ''}"${i === V.cur ? ' aria-current="step"' : ''}>${i + 1}</button>`).join('')}</div>
       <div class="legend"><span><i style="background:var(--line-2)"></i>Answered</span><span><i style="border:1px solid var(--line-3)"></i>Not yet</span><span><i class="dotw"></i>Flagged</span></div>
-      <div class="keys"><b>Keyboard</b><span><kbd>1</kbd>–<kbd>${q.o.length}</kbd> choose · ${q.o.length < 6 ? '<kbd>F</kbd> flag · ' : ''}<kbd>←</kbd> <kbd>→</kbd> move</span>${fs ? '<span class="esc"><kbd>Esc</kbd> ends the test</span>' : ''}</div>
+      <div class="keys"><b>Keyboard</b><span><kbd>1</kbd>–<kbd>${q.o.length}</kbd> choose · ${q.o.length < 6 ? '<kbd>F</kbd> flag · ' : ''}<kbd>←</kbd> <kbd>→</kbd> move</span>${fs ? '<span class="esc"><kbd>Esc</kbd> submits the test</span>' : ''}</div>
     </div></aside>
   </div>
   ${V.confirm ? `<div class="overlay"><div class="dialog confirm slide-in" role="dialog" aria-modal="true" aria-labelledby="cfh">
@@ -559,11 +612,18 @@ function viewTake() {
 }
 
 function viewFsGate() {
-  return `<div class="card empty fs-gate"><div class="ico">${icon('expand')}</div>
-    <h3>Your test is still running</h3>
-    <p>This test must be taken in full screen. Return to full screen to continue. The timer has kept running, and your answers so far are saved.</p>
-    <button class="btn btn-primary btn-lg" data-act="fsResume">Return to full screen ${icon('right')}</button>
-    <p class="muted" style="font-size:13px;margin-top:14px">Leaving full screen again will submit your test.</p></div>`;
+  const z = V.quiz, n = z.questions.length, done = z.questions.filter(answered).length;
+  return `<div class="card empty fs-gate" role="alertdialog" aria-labelledby="fsh" aria-describedby="fsd"><div class="ico">${icon('expand')}</div>
+    <h3 id="fsh">${V.fsGate === 'left' ? "Your test couldn't be submitted" : 'Your test is still running'}</h3>
+    <p id="fsd">${V.fsGate === 'left' ? 'You left full screen, so your test is being submitted, but it didn\'t go through. Check your connection and submit again.'
+      : 'This test must be taken in full screen. Return to full screen to keep answering. Leaving full screen again will submit your test.'}</p>
+    <p class="fs-stat"><span>Time left <b id="timer">${fmtClock(Math.max(0, leftMs()) / 1000)}</b></span><span>Answered <b>${done} of ${n}</b></span></p>
+    <div class="row fs-acts">
+      <button class="btn btn-primary btn-lg" data-act="fsResume"${V.busy ? ' disabled' : ''}>${icon('expand')}Return to full screen</button>
+      <button class="btn btn-danger btn-lg" data-act="fsSubmit"${V.busy ? ' disabled' : ''}>${V.busy ? 'Submitting…' : 'Submit my test'}</button>
+    </div>
+    ${V.subErr ? `<p class="err" role="alert">${esc(V.subErr)}</p>` : ''}
+    <p class="muted" style="font-size:13px;margin-top:14px">The timer keeps running and your answers are saved. ${done < n ? `${plural(n - done, 'question')} still unanswered.` : ''}</p></div>`;
 }
 
 /* ---------- Result ---------- */
@@ -612,10 +672,11 @@ function viewHeld() {
     ${endNote ? `<div style="margin-top:6px">${endNote}</div>` : ''}
   </div>
   ${scoreTiles(z, A)}
-  <div class="card panel">
-    <span class="panel-label">Correct answers and explanations unlock at ${esc(fmtTime(A.revealAt))}, when the test closes. In</span>
-    ${countdown(A.revealAt)}
-    <p class="muted" style="font-size:14px;line-height:1.55;max-width:60ch">Others may still be writing, so the answer review opens for everyone at the same time. This page updates by itself.</p>
+  <div class="card panel unlock">
+    <div class="unlock-head"><span class="unlock-ico">${icon('lock')}</span>
+      <div><h2>Answer keys and analysis unlock at ${esc(fmtTime(A.revealAt))}</h2><span>when the test closes for everyone</span></div></div>
+    <div class="unlock-cd"><span class="panel-label">Unlocks in</span>${countdown(A.revealAt)}</div>
+    <p class="unlock-why">Others may still be writing, so the answer review opens for everyone at the same time. This page updates by itself.</p>
   </div>`;
 }
 
@@ -747,6 +808,8 @@ function viewBoard() {
 
 /* ---------- Render ---------- */
 function render() {
+  // The assistant is off when signed out and while a test is running (the server checks that too).
+  Assistant.setEnabled(!!me && V.page !== 'login' && !(V.quiz && V.quiz.state === 'started'));
   if (V.page === 'login' || !me) { $app.innerHTML = viewLogin(); document.title = 'Sign in · BigONotebook'; return; }
   if (!V.loading && !V.loadErr && V.quiz && V.quiz.state === 'started' && V.page === 'quiz') {
     // Focus mode: no sidebar or menus while a test is running.
@@ -764,13 +827,14 @@ function render() {
   else if (V.page === 'notes') html = V.notes ? Notes.view(V.notes) : '';
   else if (V.page === 'stests') html = V.stests ? Notes.viewTests(V.stests) : '';
   else if (V.page === 'revisit') html = V.revisit ? Notes.viewRevisit(V.revisit) : '';
+  else if (V.page === 'articles') html = V.articles ? Notes.viewArticles(V.articles) : '';
   else if (V.locked) html = viewLocked();
   else if (V.quiz && V.quiz.state === 'started') html = viewTake();
-  else if (V.quiz && V.quiz.state === 'done') html = viewResult();
+  else if (V.quiz && V.quiz.state === 'done') html = `<div data-ai-page style="display:contents">${viewResult()}</div>`;
   else if (V.quiz) html = viewIntro();
   else html = '';
-  $app.innerHTML = shell(html) + (preview ? `<div class="pv-bar" role="status">${icon('user')}<span>Viewing as <b>${esc(me.name)}</b> <span class="mono">${esc(me.roll)}</span> · read-only</span><button class="btn btn-sm" data-act="exitPreview">Exit</button></div>` : '');
-  const nt = V.page === 'notes' ? Notes.title(V.notes) : V.page === 'stests' ? Notes.titleTests(V.stests) : V.page === 'revisit' ? 'Revisit' : '';
+  $app.innerHTML = shell(html) + noticeView() + (preview ? `<div class="pv-bar" role="status">${icon('user')}<span>Viewing as <b>${esc(me.name)}</b> <span class="mono">${esc(me.roll)}</span> · read-only</span><button class="btn btn-sm" data-act="exitPreview">Exit</button></div>` : '');
+  const nt = V.page === 'notes' ? Notes.title(V.notes) : V.page === 'stests' ? Notes.titleTests(V.stests) : V.page === 'revisit' ? 'Revisit' : V.page === 'articles' ? Notes.titleArticles(V.articles) : '';
   document.title = (preview ? 'Preview · ' : '') + (V.quiz ? `${V.quiz.title} · BigONotebook` : nt ? `${nt} · BigONotebook` : 'BigONotebook');
 }
 
@@ -798,7 +862,7 @@ setInterval(() => {
         return finish(true);
       }).finally(() => { autoSubmitting = false; });
     } else if (Date.now() - clockAt > 15_000) syncClock();
-  } else if (V.quiz && V.quiz.state === 'done' && V.quiz.isToday && Date.now() - clockAt > 15_000) syncClock();
+  } else if (V.quiz && V.quiz.state === 'done' && (V.quiz.isToday || (V.quiz.attempt && V.quiz.attempt.locked)) && Date.now() - clockAt > 15_000) syncClock();
 }, 1000);
 
 /* Live clock: an open test checks its deadline every 15 s, so time the teacher adds (or a reopened test) shows up here. */
@@ -813,9 +877,13 @@ async function syncClock() {
     if (z.state === 'started' && c.status === 'started' && c.deadline && c.deadline !== z.attempt.deadline) {
       const added = Math.round((c.deadline - z.attempt.deadline) / 60_000);
       z.attempt.deadline = c.deadline;
-      toast(added > 0 ? `${added} more minute${added === 1 ? '' : 's'} added to your test.` : 'Your test time was updated.');
+      toast(added > 0 ? `${added} more minute${added === 1 ? '' : 's'} added to your test.` : 'Your test time was updated.', false, { top: true, ms: 8000 });
     } else if ((z.state === 'started' && c.status === 'done') || (z.state === 'done' && c.status === 'started')) {
       route(); // finished elsewhere, or reopened by the teacher
+    } else if (z.state === 'done' && z.attempt && z.attempt.locked && c.status === 'done' && c.locked === false) {
+      route(); // the teacher unlocked the answer keys early
+    } else if (c.status === 'none') {
+      route(); // the test was deleted: the page reload sends them back to Results
     }
     return c;
   } catch (e) { return null; } finally { clockBusy = false; }
@@ -870,9 +938,11 @@ async function finish(auto = false, reason = null) {
   try {
     const res = await api(`/api/tests/${encodeURIComponent(z.id)}/submit`, { byQ: V.byQ, auto, reason });
     if (res.state === 'started') { // the teacher added time just now
-      if (seq === navSeq) { setQuiz(res); toast('More time was added. Keep going.'); }
+      if (seq === navSeq) { setQuiz(res); toast('More time was added. Keep going.', false, { top: true, ms: 8000 }); }
     } else {
-      if (seq === navSeq) { V.qlb = null; setQuiz(res); window.scrollTo(0, 0); if (!reason) toast(auto ? "Time's up. Your answers were submitted." : 'Submitted'); }
+      // Every finished test ends with the same clear popup (leaving full screen shows its own, from onFsChange).
+      if (seq === navSeq) { V.qlb = null; setQuiz(res); window.scrollTo(0, 0);
+        if (!reason) showNotice(auto ? "Time's up" : 'Test submitted', auto ? 'Your test was submitted automatically. Your answers were saved.' : 'Your answers were saved.'); }
       exitFs();
     }
   } catch (e) {
@@ -960,6 +1030,8 @@ document.addEventListener('click', e => {
   else if (a === 'retry') route();
   else if (a === 'changeRoll') { V.login.step = 'roll'; V.login.err = ''; render(); const el = document.getElementById('rl'); if (el) el.focus(); }
   else if (a === 'start') startQuiz();
+  else if (a === 'fsSubmit') finish(false, 'left-fullscreen');
+  else if (a === 'noticeOk') { clearTimeout(noticeT); V.notice = null; render(); }
   else if (a === 'fsResume') enterFs().then(() => { V.fsGate = false; render(); }).catch(() => toast('Allow full screen to continue your test.', true));
   else if (a === 'pick') pick(+b.dataset.i);
   else if (a === 'go') goTo(+b.dataset.q);
@@ -1000,10 +1072,10 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (!me) return;
-  // "G then H/R/L/P" jumps between pages.
+  // "G then a letter" jumps between pages (letters as shown in the sidebar).
   if (k === 'g') { gAt = Date.now(); return; }
   if (Date.now() - gAt < 1200) {
-    const to = { h: '#/home', r: '#/past', n: '#/notes', t: '#/practice', v: '#/revisit', l: '#/leaderboard', p: '#/profile' }[k];
+    const to = { h: '#/home', r: '#/past', n: '#/notes', a: '#/articles', t: '#/practice', v: '#/revisit', l: '#/leaderboard', p: '#/profile' }[k];
     gAt = 0;
     if (to) location.hash = to;
   }
@@ -1011,14 +1083,28 @@ document.addEventListener('keydown', e => {
 
 // Warn before leaving a running test (the clock keeps going, answers are saved).
 window.addEventListener('beforeunload', e => { if (V.quiz && V.quiz.state === 'started') { e.preventDefault(); e.returnValue = ''; } });
-// Leaving full screen during a full-screen test submits it straight away.
+// Leaving full screen during a full-screen test submits it straight away, then says so in a popup for a few
+// seconds. If the submit fails (no connection), the questions stay hidden until they retry or go back.
 function onFsChange() {
   if (fsEl()) { if (V.fsGate) { V.fsGate = false; render(); } return; }
   if (!needsFs() || V.fsGate || V.busy || autoSubmitting) return;
-  autoSubmitting = true;
-  toast('You left full screen, so your test was submitted.', true);
-  finish(false, 'left-fullscreen').finally(() => { autoSubmitting = false; });
+  autoSubmitting = true; V.confirm = false;
+  finish(false, 'left-fullscreen').then(() => {
+    if (V.quiz && V.quiz.state === 'started') { V.fsGate = 'left'; render(); return; }
+    showNotice('Test submitted', 'You left full screen, so your test was submitted. Your answers were saved.');
+  }).finally(() => { autoSubmitting = false; });
 }
+/* A popup that matters (the test was submitted): centred, stays NOTICE_MS or until OK. */
+const NOTICE_MS = 4000;
+let noticeT = 0;
+function showNotice(title, text) {
+  V.notice = { title, text }; render();
+  clearTimeout(noticeT); noticeT = setTimeout(() => { V.notice = null; render(); }, NOTICE_MS);
+  const b = document.querySelector('[data-act="noticeOk"]'); if (b) b.focus();
+}
+const noticeView = () => V.notice ? `<div class="overlay notice-ov"><div class="dialog notice slide-in" role="alertdialog" aria-modal="true" aria-labelledby="nth" aria-describedby="ntd">
+    <div class="ico">${icon('check')}</div><h2 id="nth">${esc(V.notice.title)}</h2><p id="ntd">${esc(V.notice.text)}</p>
+    <button type="button" class="btn btn-primary" data-act="noticeOk">OK</button></div></div>` : '';
 document.addEventListener('fullscreenchange', onFsChange);
 document.addEventListener('webkitfullscreenchange', onFsChange);
 

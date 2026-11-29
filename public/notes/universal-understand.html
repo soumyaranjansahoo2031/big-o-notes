@@ -1,0 +1,56 @@
+<!-- Article: Universal Problem-Solving Framework, part 1 (Understand the Problem). Fragment: loaded into the notes reader.
+     Built on Pólya's "understand the problem" and the U of the UMPIRE method. -->
+<aside class="nt-call"><b>Why this comes first:</b> Most wrong answers come from solving the wrong problem, not from bad code. Spend the first few minutes here, before you write a single line.</aside>
+
+<h2 id="read" data-key="1 · Read twice">1. Read it twice</h2>
+<p><b>First read: What is the story about? Second read: Mark the input, the output and every condition.</b></p>
+<ul>
+  <li>Watch for small words that change everything: <b>distinct</b>, <b>at most</b>, <b>at least</b>, <b>sorted</b>, <b>consecutive</b>, <b>return −1 if</b>.</li>
+  <li>Restate the problem in one sentence of your own. If you can't, read it again.</li>
+</ul>
+
+<h2 id="io" data-key="2 · Input and output">2. Find the input and the output</h2>
+<div class="nt-steps">
+  <p><b>Input:</b> What is given? How many values? What type (whole numbers, decimals, text)? One test case or T test cases?</p>
+  <p><b>Output:</b> What exactly do you print? A number, YES/NO, a list? In what format?</p>
+  <p><b>No answer:</b> What should you print if no answer exists (−1, “NO”, an empty line)?</p>
+</div>
+
+<h2 id="by-hand" data-key="3 · Examples by hand">3. Work examples by hand</h2>
+<p><b>Solve the given example on paper. Then make up one or two small examples of your own and solve those too.</b></p>
+<p>If you can't solve it by hand, you can't tell the computer how to solve it. Writing the examples out often shows you the method.</p>
+
+<h2 id="edge" data-key="4 · Edge cases">4. List the edge cases</h2>
+<p><b>Edge cases are the unusual inputs where code most often breaks. Write them down now, and test them at the end.</b></p>
+<div class="nt-table"><table>
+  <thead><tr><th>Edge case</th><th>Example</th><th>Why it breaks code</th></tr></thead>
+  <tbody>
+    <tr><td>Smallest input</td><td>n = 1, n = 0, empty array</td><td>Loops never run; “the second element” doesn't exist</td></tr>
+    <tr><td>All values the same</td><td>[4, 4, 4]</td><td>Largest and second largest are equal</td></tr>
+    <tr><td>Negative numbers</td><td>[−3, −1, −7]</td><td>Starting the maximum at 0 gives a wrong answer</td></tr>
+    <tr><td>Zero</td><td>0</td><td>Division by zero; 0 has one digit</td></tr>
+    <tr><td>Largest values</td><td>10<sup>9</sup>, 10<sup>18</sup></td><td>Overflow: the answer doesn't fit in <code>int</code></td></tr>
+    <tr><td>Duplicates</td><td>[2, 5, 2]</td><td>Counting the same thing twice</td></tr>
+    <tr><td>Sorted or reverse sorted</td><td>[1, 2, 3] or [3, 2, 1]</td><td>Often the slowest case for an algorithm</td></tr>
+    <tr><td>No answer exists</td><td>Target not in the array</td><td>Forgetting to print −1 or “NO”</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="ask" data-key="5 · Ask questions">5. Ask questions</h2>
+<p><b>In an interview, ask the interviewer. In a contest or an exam, the statement and the limits answer these.</b></p>
+<ul>
+  <li>Can the numbers be negative or zero?</li>
+  <li>Can there be duplicates?</li>
+  <li>Is the input sorted?</li>
+  <li>What should I print if there is no answer?</li>
+</ul>
+
+<h2 id="example" data-key="Example">Worked example</h2>
+<p><b>Problem:</b> Find the second largest element of an array.</p>
+<div class="nt-steps">
+  <p><b>Restate:</b> The biggest value that is smaller than the maximum.</p>
+  <p><b>Question:</b> For [5, 5, 3], is the answer 5 or 3? It depends on “distinct”. Check the statement (here: distinct, so 3).</p>
+  <p><b>By hand:</b> [2, 9, 4, 7] → 7. [5, 5, 3] → 3. [−4, −2, −9] → −4. [8] → no answer.</p>
+  <p><b>Edge cases found before coding:</b> n = 1, all values equal, all values negative.</p>
+</div>
+<p>Three bugs avoided, and no code written yet.</p>

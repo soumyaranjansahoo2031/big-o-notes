@@ -1,0 +1,65 @@
+<!-- Article: Universal Problem-Solving Framework, part 2 (Read the Constraints). Fragment: loaded into the notes reader.
+     The 10^8-operations-per-second rule and the limit → complexity table are the standard competitive-programming estimates
+     (Codeforces, USACO Guide); they are rules of thumb, not exact numbers. -->
+<aside class="nt-call"><b>The biggest hint in the problem:</b> The constraints (the “Limits” line, like <code>1 ≤ n ≤ 10^5</code>, <code>1 ≤ a[i] ≤ 10^9</code>) tell you how fast your solution must be, and which data type to use. Read them before you choose a method.</aside>
+
+<h2 id="rule" data-key="1 · 10⁸ per second">1. The 10<sup>8</sup> rule</h2>
+<p><b>A computer does roughly 10<sup>8</sup> (100 million) simple operations per second.</b></p>
+<p>Put the largest n into your solution's complexity. If the result is about 10<sup>8</sup> or less, it fits a 1-second limit.</p>
+<div class="nt-steps">
+  <p><b>Example:</b> n = 10<sup>5</sup>.</p>
+  <p><b>O(n²):</b> 10<sup>5</sup> × 10<sup>5</sup> = 10<sup>10</sup> operations, about 100 seconds. Too slow.</p>
+  <p><b>O(n log n):</b> 10<sup>5</sup> × 17 ≈ 1.7 × 10<sup>6</sup> operations. Instant.</p>
+</div>
+
+<h2 id="table" data-key="2 · Limit → speed">2. From the limit to the speed you need</h2>
+<p><b>Look at the largest n, then read across. This tells you what kind of solution the problem expects.</b></p>
+<div class="nt-table"><table>
+  <thead><tr><th>When n is up to</th><th>Target</th><th>What it usually means</th></tr></thead>
+  <tbody>
+    <tr><td>10</td><td>O(n!)</td><td>Try every order (permutations)</td></tr>
+    <tr><td>20</td><td>O(2<sup>n</sup>)</td><td>Try every subset</td></tr>
+    <tr><td>500</td><td>O(n³)</td><td>Three nested loops</td></tr>
+    <tr><td>5,000</td><td>O(n²)</td><td>Two nested loops, every pair</td></tr>
+    <tr><td>10<sup>5</sup> to 10<sup>6</sup></td><td>O(n log n) or O(n)</td><td>Sort, binary search, one pass, prefix sums, hashing</td></tr>
+    <tr><td>10<sup>9</sup> to 10<sup>18</sup></td><td>O(√n), O(log n) or O(1)</td><td>A formula, a loop up to √n, binary search, fast exponentiation</td></tr>
+  </tbody>
+</table></div>
+<p class="nt-aside">These are rules of thumb. Simple loops run faster, heavy work inside a loop runs slower.</p>
+
+<h2 id="type" data-key="3 · Pick the type">3. Pick the data type</h2>
+<p><b>Check the largest value your answer can reach, not just the input.</b></p>
+<div class="nt-table"><table>
+  <thead><tr><th>Type</th><th>Largest value</th><th>Use it when</th></tr></thead>
+  <tbody>
+    <tr><td><code>int</code></td><td>About 2.1 × 10<sup>9</sup></td><td>Every value and every result stays below 2 × 10<sup>9</sup></td></tr>
+    <tr><td><code>long long</code></td><td>About 9.2 × 10<sup>18</sup></td><td>Sums, products, counts that can grow past 2 × 10<sup>9</sup></td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li>Sum of 10<sup>5</sup> values, each up to 10<sup>9</sup>: up to 10<sup>14</sup> → <code>long long</code>.</li>
+  <li>Product of two values up to 10<sup>9</sup>: up to 10<sup>18</sup> → <code>long long</code>, and multiply as <code>1LL * a * b</code>.</li>
+</ul>
+<pre><code class="cpp">int a = 1000000000, b = 1000000000;
+long long wrong = a * b;        // overflows before it is stored
+long long right = 1LL * a * b;  // 1000000000000000000</code></pre>
+
+<h2 id="tests" data-key="4 · Many tests">4. Many test cases</h2>
+<p><b>With T test cases, the total work is T × (work per test).</b></p>
+<p>Problems often add a line like “the sum of n over all test cases is at most 2 × 10<sup>5</sup>”. Then an O(n) solution per test is fine, because the total is still 2 × 10<sup>5</sup>. Just don't clear a huge array of size 10<sup>6</sup> in every test.</p>
+
+<h2 id="memory" data-key="5 · Memory">5. Memory</h2>
+<p><b>A usual limit is 256 MB. One <code>int</code> takes 4 bytes, one <code>long long</code> takes 8.</b></p>
+<ul>
+  <li>An <code>int</code> array of 10<sup>7</sup>: 40 MB. Fine.</li>
+  <li>A 10<sup>4</sup> × 10<sup>4</sup> grid of <code>int</code>: 10<sup>8</sup> values, 400 MB. Too much.</li>
+</ul>
+
+<h2 id="example" data-key="Example">Worked example</h2>
+<p><b>Problem:</b> Given n numbers and a value x, is there a pair that adds up to x? <b>Limits:</b> n ≤ 10<sup>5</sup>, a[i] ≤ 10<sup>9</sup>.</p>
+<div class="nt-steps">
+  <p><b>Speed:</b> Checking every pair is O(n²) = 10<sup>10</sup>. Too slow. The table says O(n log n) or O(n).</p>
+  <p><b>Method:</b> Sort and use two pointers (O(n log n)), or keep the values you've seen in a set (O(n)).</p>
+  <p><b>Type:</b> A pair sum can reach 2 × 10<sup>9</sup>, very close to the <code>int</code> limit (about 2.1 × 10<sup>9</sup>). Use <code>long long</code> to be safe.</p>
+</div>
+<p>The limits chose both the method and the type before any code was written.</p>

@@ -1,0 +1,104 @@
+<!-- Article: Thinking Framework, part 1 (Computational Thinking). Fragment: loaded into the notes reader.
+     Examples stay at Level 0 / Level 1: loops, digits, primes, simple maths. -->
+<aside class="nt-call"><b>The idea:</b> Write your solution as clear steps that a computer, or a person following orders, could carry out. Made popular by computer scientist <b>Jeannette Wing</b> (2006), who argued it is a basic skill for everyone, like reading and arithmetic.</aside>
+
+<h2 id="decompose" data-key="1 · Break it up">1. Decomposition: Break it up</h2>
+<p><b>Split a big problem into small pieces, then solve one piece at a time.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>What are the separate jobs hiding inside this problem?</li>
+  <li>Can I solve each job on its own?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Read the marks of n students and print the average of those who passed (mark 40 or more).</p>
+<div class="nt-steps">
+  <p><b>Piece 1:</b> Read the n marks.</p>
+  <p><b>Piece 2:</b> Pick the passing marks (<code>mark &gt;= 40</code>).</p>
+  <p><b>Piece 3:</b> Add them up and count them.</p>
+  <p><b>Piece 4:</b> Divide sum by count, and handle “no one passed” (count is 0).</p>
+</div>
+<p>Each piece is one or two lines. The full solution is just the pieces joined together:</p>
+<pre><code class="cpp">int n; cin &gt;&gt; n;
+int sum = 0, count = 0;
+for (int i = 0; i &lt; n; i++) {
+    int mark; cin &gt;&gt; mark;              // piece 1: read
+    if (mark &gt;= 40) {                   // piece 2: pick
+        sum += mark; count++;           // piece 3: add and count
+    }
+}
+if (count == 0) cout &lt;&lt; "No one passed";
+else cout &lt;&lt; (double)sum / count;       // piece 4: divide</code></pre>
+
+<h2 id="pattern" data-key="2 · Spot the pattern">2. Pattern recognition: Spot the pattern</h2>
+<p><b>Look for what this problem has in common with problems you have already solved, and reuse that solution.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>Have I seen something like this before?</li>
+  <li>If I write out small cases, does a pattern show up?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p>Three questions: <b>sum of digits</b>, <b>count the digits</b>, <b>reverse a number</b>. Put them side by side and they all do the same thing: take the last digit off, one at a time. Only one line in the middle changes.</p>
+<pre><code class="cpp">while (n &gt; 0) {
+    int d = n % 10;   // take the last digit
+    // sum of digits:  sum += d;
+    // count digits:   count++;
+    // reverse:        rev = rev * 10 + d;
+    n /= 10;          // drop the last digit
+}</code></pre>
+<p>Once you see this, a new digit question (product of digits, largest digit) is just a new middle line.</p>
+
+<h2 id="abstract" data-key="3 · Drop the story">3. Abstraction: Drop the story</h2>
+<p><b>Remove the details that don't matter and keep only what does. The story often hides a simple, known problem.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>If I remove the names and the story, what is left?</li>
+  <li>Is it a standard problem I already know (max, sum, count, divide)?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> A teacher has n chocolates and puts 6 in each box. How many boxes does she need?</p>
+<p>The teacher, the chocolates and the boxes don't matter. What's left: <b>Some items, put in groups of 6, and a half-filled group still counts.</b> That's just “divide and round up”:</p>
+<pre><code class="cpp">int boxes = (n + 5) / 6;   // n = 12 → 2,  n = 13 → 3,  n = 0 → 0</code></pre>
+<p>Same idea: “Find the tallest student in the line” is just <b>the largest value in an array</b>.</p>
+
+<h2 id="algorithm" data-key="4 · Write the steps">4. Algorithm design: Write the steps</h2>
+<p><b>Write a clear, step-by-step method that gives the right answer for every valid input. Write the steps first, then the code.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>Could someone follow my steps without asking me anything?</li>
+  <li>Do they work for every input, including the smallest ones?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Is n a prime number?</p>
+<div class="nt-steps">
+  <p><b>Step 1:</b> If n is less than 2, it is not prime.</p>
+  <p><b>Step 2:</b> Try every i from 2 while <code>i * i &lt;= n</code>.</p>
+  <p><b>Step 3:</b> If i divides n, it is not prime. Stop.</p>
+  <p><b>Step 4:</b> If no i divided n, it is prime.</p>
+</div>
+<pre><code class="cpp">bool isPrime(int n) {
+    if (n &lt; 2) return false;            // step 1
+    for (int i = 2; i * i &lt;= n; i++)    // step 2
+        if (n % i == 0) return false;   // step 3
+    return true;                        // step 4
+}</code></pre>
+<p class="nt-aside">Why only up to √n? See <a href="#/articles/thinking-framework/first-principles">First Principles Thinking</a>, step 3.</p>
+
+<h2 id="evaluate" data-key="5 · Check it">5. Evaluation: Check it (bonus)</h2>
+<p><b>Is it correct? Is it fast enough? Compare ways of solving it, and test the tricky inputs.</b></p>
+<p class="nt-k">Ask yourself</p>
+<ul>
+  <li>Is there a faster or simpler way?</li>
+  <li>What are the edge cases: 0, 1, negative, the largest value?</li>
+</ul>
+<p class="nt-k">Example</p>
+<p><b>Problem:</b> Print the sum 1 + 2 + … + n.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Approach</th><th>Time</th><th>Note</th></tr></thead>
+  <tbody>
+    <tr><td>Loop from 1 to n and add</td><td>O(n)</td><td>Simple, but slow when n = 10<sup>9</sup></td></tr>
+    <tr><td>Formula <code>n * (n + 1) / 2</code></td><td>O(1)</td><td>Instant for any n</td></tr>
+  </tbody>
+</table></div>
+<p>Now test it: n = 1 → 1, n = 5 → 15, n = 0 → 0, n = 100000 → 5000050000. That last one doesn't fit in an <code>int</code>, so use <code>long long</code>:</p>
+<pre><code class="cpp">long long n; cin &gt;&gt; n;
+cout &lt;&lt; n * (n + 1) / 2;</code></pre>
