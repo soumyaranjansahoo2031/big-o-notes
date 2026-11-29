@@ -10,7 +10,7 @@ const KEY = 'dq-admin';
 let session = store.get(KEY);
 const V = {
   page: '', loading: false, err: '', data: null, loader: null, skew: 0,
-  form: { email: '', password: '' }, formErr: '', busy: false,
+  busy: false,
   draft: null, dirty: false, msg: '', confirm: '',
   q: '', setFilter: 'all', rowFilter: 'all', testFilter: 'all', testsTab: 'up',
   sel: new Set(), renaming: null,
@@ -39,9 +39,12 @@ async function api(url, method = 'GET', body) {
   return data;
 }
 
+/** Everyone signs in on the student site's page (app.js viewLogin): an admin email lands back here. */
+const toSignIn = () => location.replace('/#/login');
+
 function logout() {
   session = null; store.del(KEY); V.dirty = false;
-  if (location.hash !== '#/login') location.hash = '#/login'; else route();
+  toSignIn();
 }
 
 /* ---------- Routing ---------- */
@@ -54,10 +57,7 @@ function route() {
   lastHash = location.hash;
   const h = location.hash.slice(1) || '/';
   V.confirm = ''; V.msg = ''; V.menu = false; document.body.style.overflow = '';
-  if (!session) {
-    if (h !== '/login') { location.replace('#/login'); return; }
-    navSeq++; Object.assign(V, { page: 'login', loading: false, err: '', data: null }); render(); return;
-  }
+  if (!session) return toSignIn();
   let m;
   if (h === '/login') return location.replace('#/');
   if (h === '/') return load('overview', () => api('/api/admin/overview'));
@@ -221,23 +221,6 @@ function viewPreview() {
     ${x.q.e ? `<div class="pv-why"><span class="panel-label">Explanation</span><p>${esc(x.q.e)}</p></div>` : ''}
   </article>`).join('')}</div>`;
   return shell(head(esc(t.title || 'Test'), sub + ` · ${Q.length} questions`, actions, crumb), body);
-}
-
-/* ---------- Login ---------- */
-function viewLogin() {
-  return `${UI.modeBtn('corner')}<div class="center"><form class="card pad slide-in" id="lf" novalidate style="width:min(100%,420px);padding:32px">
-    <a class="brand" href="#/login" style="margin-bottom:22px;padding:0"><span class="logo">bo</span>BigONotebook</a>
-    <div class="eyebrow">Admin</div>
-    <h2 style="font-size:26px;font-weight:800;margin:4px 0 6px">Sign in</h2>
-    <p class="muted" style="margin-bottom:22px">Schedule timed tests, decide which question set each student gets, and see the results.</p>
-    <div class="stack" style="gap:14px">
-      <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="username" value="${esc(V.form.email)}"></div>
-      <div class="field"><label for="pw">Password</label><input class="input" id="pw" type="password" autocomplete="current-password" value="${esc(V.form.password)}"></div>
-    </div>
-    ${V.formErr ? `<p class="err" role="alert" style="margin-top:12px">${esc(V.formErr)}</p>` : ''}
-    <button class="btn btn-primary btn-lg btn-block" style="margin-top:22px"${V.busy ? ' disabled' : ''}>${V.busy ? 'Signing in…' : 'Sign in'}</button>
-    <p class="muted" style="text-align:center;margin-top:18px;font-size:14px"><a href="/">Back to the student site</a></p>
-  </form></div>`;
 }
 
 /* ---------- Overview ---------- */
@@ -1204,7 +1187,7 @@ function gridCsv() {
 
 /* ---------- Render ---------- */
 function render() {
-  if (!session || V.page === 'login') { $app.innerHTML = viewLogin(); return; }
+  if (!session) return;
   let html;
   if (V.loading) html = shell('<div class="skel" style="height:56px;width:40%;margin-bottom:24px"></div>', '<div class="kpis"><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div><div class="skel" style="height:110px"></div></div><div class="skel" style="height:320px;margin-top:18px"></div>');
   else if (V.page === 'notes' && V.data) html = shell(V.data.level ? `<div class="crumb nt-crumb">${Notes.crumb(V.data)}</div>` : '', Notes.view(V.data, { sub: 'The class notes exactly as students see them. Open a level, then a topic.' }));
@@ -1238,9 +1221,7 @@ async function assign(rolls, set) {
 
 $app.addEventListener('input', e => {
   const el = e.target;
-  if (el.id === 'em') V.form.email = el.value;
-  else if (el.id === 'pw') V.form.password = el.value;
-  else if (el.id === 'sq') { V.q = el.value; renderKeepFocus('sq'); }
+  if (el.id === 'sq') { V.q = el.value; renderKeepFocus('sq'); }
   else if (el.id === 'actq') { V.actQ = el.value; renderKeepFocus('actq'); }
   else if (el.id === 'pickq') { V.pickQ = el.value; renderKeepFocus('pickq'); }
   else if (el.id === 'imp') V.importText = el.value;
@@ -1288,18 +1269,6 @@ $app.addEventListener('submit', async e => {
   const f = e.target.id;
   if (f === 'ef') return saveDraft();
   if (f === 'tf') return saveTest();
-  if (f === 'lf') {
-    if (V.busy) return;
-    if (!V.form.email.trim() || !V.form.password) { V.formErr = 'Enter your email and password.'; render(); return; }
-    V.busy = true; V.formErr = ''; render();
-    try {
-      const r = await api('/api/admin/login', 'POST', { email: V.form.email, password: V.form.password });
-      session = { token: r.token, email: r.email }; store.set(KEY, session);
-      V.form = { email: '', password: '' }; V.busy = false;
-      location.hash = '#/';
-    } catch (err) { V.busy = false; V.formErr = err.message; render(); }
-    return;
-  }
   if (f === 'nf') {
     const s = V.data.student;
     V.busy = true; render();

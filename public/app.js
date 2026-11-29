@@ -4,6 +4,7 @@ const { esc, fmtClock, fmtDay, short, fmtWhen, addDays, store, avatar, icon, min
 const $app = document.getElementById('app');
 const L = 'ABCDEF';
 const ME_KEY = 'dq-me';
+const ADMIN_KEY = 'dq-admin'; // the admin site's saved sign-in (admin.js KEY): one sign-in page serves both
 
 /* ---------- Admin preview ("view as student") ----------
    Opened from the admin pages as #/preview/<roll>/<admin token>. Lives in this tab only (sessionStorage), never
@@ -110,6 +111,7 @@ const countdown = (target, cls = '') => `<div class="cd ${cls}" data-cd="${targe
 function route() {
   const h = location.hash.slice(1);
   if (!me) {
+    if (store.get(ADMIN_KEY)) { location.replace('/admin'); return; }
     if (h !== '/login') { location.replace('#/login'); return; }
     navSeq++; V.page = 'login'; render(); return;
   }
@@ -260,18 +262,16 @@ function shell(content) {
 
 /* ---------- Sign in ---------- */
 function viewLogin() {
-  // Same card as the admin sign-in (admin.js viewLogin), so the two pages match.
+  // The one sign-in page for everyone: a roll number signs in a student, an admin email opens the admin site.
   const S = V.login, roll = S.step === 'roll';
   return `${UI.modeBtn('corner')}<div class="auth-page">
   <main class="auth-main">
     <form class="card pad slide-in" id="lf" novalidate style="width:min(100%,420px);padding:32px">
       <a class="brand" href="#/login" style="margin-bottom:22px;padding:0"><span class="logo">bo</span>BigONotebook</a>
       ${roll ? `
-      <div class="eyebrow">Student</div>
-      <h2 style="font-size:26px;font-weight:800;margin:4px 0 6px">Sign in</h2>
-      <p class="muted" style="margin-bottom:22px">Take your scheduled tests, see your scores and read the class notes.</p>
+      <h2 style="font-size:26px;font-weight:800;margin:4px 0 22px">Sign in</h2>
       <div class="stack" style="gap:14px">
-        <div class="field"><label for="rl">Roll number</label><input class="input mono" id="rl" value="${esc(S.roll)}" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="30" inputmode="text"></div>
+        <div class="field"><label for="rl">Username</label><input class="input mono" id="rl" value="${esc(S.roll)}" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="100" inputmode="text"></div>
         <div class="field"><label for="pw">Password</label>
           <div class="pw-wrap"><input class="input" id="pw" type="${V.showPw ? 'text' : 'password'}" value="${esc(S.password)}" autocomplete="current-password" maxlength="100" autocapitalize="off" spellcheck="false">
             <button type="button" class="pw-eye" data-act="togglePw" aria-label="${V.showPw ? 'Hide password' : 'Show password'}" aria-pressed="${!!V.showPw}" title="${V.showPw ? 'Hide password' : 'Show password'}">${icon(V.showPw ? 'eyeOff' : 'eye')}</button></div></div>
@@ -283,8 +283,7 @@ function viewLogin() {
       <div class="field"><label for="nm">Full name</label><input class="input" id="nm" value="${esc(S.name)}" autocomplete="name" maxlength="60"></div>`}
       ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
       <button class="btn btn-primary btn-lg btn-block" style="margin-top:22px"${S.busy ? ' disabled' : ''}>${S.busy ? 'Signing in…' : roll ? 'Sign in' : 'Create my account'}</button>
-      ${roll ? '<p class="muted" style="text-align:center;margin-top:18px;font-size:14px"><a href="/admin">Admin sign-in</a></p>'
-        : '<p style="text-align:center;margin-top:14px"><button type="button" class="back-link" data-act="changeRoll">← Wrong roll number?</button></p>'}
+      ${roll ? '' : '<p style="text-align:center;margin-top:14px"><button type="button" class="back-link" data-act="changeRoll">← Wrong roll number?</button></p>'}
     </form>
   </main>
   <footer class="auth-foot"><span>Tests run in full screen. Use a laptop or an Android phone.</span><span class="mono">Times in IST</span></footer>
@@ -898,10 +897,21 @@ async function startQuiz() {
 async function signIn() {
   const S = V.login;
   if (S.busy) return;
-  const roll = S.roll.replace(/\s+/g, '').toUpperCase();
   const fail = (msg, id) => { S.err = msg; S.busy = false; render(); const el = document.getElementById(id); if (el) el.focus(); };
-  if (!roll) return fail('Enter your roll number.', 'rl');
+  const id = S.roll.replace(/\s+/g, '');
+  if (!id) return fail('Enter your username.', 'rl');
   if (!S.password) return fail('Enter the password.', 'pw');
+  // An email is an admin: sign in with the admin credentials and open the admin site.
+  if (id.includes('@')) {
+    S.busy = true; S.err = ''; S.roll = id; render();
+    try {
+      const r = await api('/api/admin/login', { email: id, password: S.password });
+      store.set(ADMIN_KEY, { token: r.token, email: r.email });
+      location.href = '/admin#/';
+    } catch (e) { S.password = ''; fail(e.message, 'pw'); }
+    return;
+  }
+  const roll = id.toUpperCase();
   if (S.step === 'name' && S.name.trim().length < 2) return fail('Please enter your full name.', 'nm');
   S.busy = true; S.err = ''; S.roll = roll; render();
   try {
@@ -922,7 +932,7 @@ async function signIn() {
 
 $app.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'rl') { const pos = t.selectionStart; t.value = t.value.toUpperCase(); t.setSelectionRange(pos, pos); V.login.roll = t.value; }
+  if (t.id === 'rl') { if (!t.value.includes('@')) { const pos = t.selectionStart; t.value = t.value.toUpperCase(); t.setSelectionRange(pos, pos); } V.login.roll = t.value; }
   else if (t.id === 'nm') V.login.name = t.value;
   else if (t.id === 'pw') V.login.password = t.value;
 });
