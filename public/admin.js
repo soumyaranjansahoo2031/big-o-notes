@@ -101,6 +101,9 @@ function route() {
     const parts = m;
     return load('articles', async () => { const st = await Notes.loadArticles(...parts); if (st.redirect) { location.replace(st.redirect); return null; } return st; });
   }
+  if (h === '/sheet') return location.replace('#/sheets/sde');
+  if (h === '/sheets') return load('sheets', () => Sheet.list());
+  if ((m = h.match(/^\/sheets\/([\w-]+)$/))) { const id = m[1]; return load('sheet', () => Sheet.load(id)); }
   if (h === '/groups') return load('sets', () => api('/api/admin/sets'));
   if (h === '/students') return load('students', () => api('/api/admin/students'));
   if (h === '/activity' || (m = h.match(/^\/activity\/(\d{4}-\d{2}-\d{2})$/))) { const d = m ? m[1] : ''; return load('activity', () => api('/api/admin/activity' + (d ? '?date=' + d : ''))); }
@@ -178,11 +181,11 @@ const testDraftOf = t => JSON.parse(JSON.stringify({ version: t.updatedAt || nul
 // The left panel: everyday pages first, then the management pages under an "Admin panel" label (ADMIN_NAV, kept last).
 const ADMIN_NAV = ['quizzes', 'sets', 'students', 'activity'];
 const NAV = [['overview', '#/', 'grid', 'Overview'], ['tests', '#/tests', 'calendar', 'Tests'], ['day', '#/day', 'list', 'Daily results'], ['board', '#/leaderboard', 'trophy', 'Leaderboard'],
-  ['notes', '#/notes', 'file', 'Notes'], ['stests', '#/practice', 'target', 'Practice'], ['articles', '#/articles', 'bulb', 'Articles'],
+  ['notes', '#/notes', 'file', 'Notes'], ['stests', '#/practice', 'target', 'Practice'], ['articles', '#/articles', 'bulb', 'Articles'], ['sheets', '#/sheets', 'checklist', 'Sheets'],
   ['quizzes', '#/quizzes', 'book', 'Question bank'], ['sets', '#/groups', 'layers', 'Groups'], ['students', '#/students', 'users', 'Students'], ['activity', '#/activity', 'pulse', 'Activity']];
 
 function shell(head, body) {
-  const active = { quiz: 'quizzes', edit: 'quizzes', student: 'students', test: 'tests', analysis: 'tests' }[V.page] || V.page;
+  const active = { quiz: 'quizzes', edit: 'quizzes', student: 'students', test: 'tests', analysis: 'tests', sheet: 'sheets' }[V.page] || V.page;
   const label = (NAV.find(n => n[0] === active) || [0, 0, 0, 'Admin'])[3];
   return `<div class="admin${V.menu ? ' menu-open' : ''}${UI.sideMini() ? ' mini' : ''}">${UI.sideEdge()}
   <header class="amtop">
@@ -1007,10 +1010,10 @@ function analysisCsv() {
 /* ---------- Leaderboard (hall by hall, only students who took it) ---------- */
 function viewBoard() {
   const D = V.data;
-  const modes = `<div class="seg" role="tablist" aria-label="Board">${[['tests', 'Tests', 'Students ranked by test points: one point for every right answer across all tests. Pick a single test to see its own board.'], ['practice', 'Practice', 'Students ranked by how many practice problems they have marked as solved. The same board students see.'], ['quizzes', 'Quizzes', 'Students ranked by the “Test yourself” quizzes at the end of each notes topic: the best score on each quiz, added up. The same board students see.']].map(([k, x, tip]) =>
+  const modes = `<div class="seg" role="tablist" aria-label="Board">${[['tests', 'Tests', 'Students ranked by test points: one point for every right answer across all tests. Pick a single test to see its own board.'], ['practice', 'Practice', 'Students ranked by how many practice problems they have marked as solved. The same board students see.'], ['quizzes', 'Quizzes', 'Students ranked by the “Test yourself” quizzes at the end of each notes topic: the best score on each quiz, added up. The same board students see.'], ['sheets', 'Sheets', 'Every student from every hall on one board, ranked by the sheet problems they have ticked (a problem in two sheets counts once). The same board students see.'], ['overall', 'Overall', 'Every student from every hall on one score: right answers in tests, practice questions done, quiz points and sheet problems ticked, one point each. The same board students see.']].map(([k, x, tip]) =>
     `<button class="${(D.board || 'tests') === k ? 'on' : ''}" role="tab" aria-selected="${(D.board || 'tests') === k}" data-act="lbMode" data-m="${k}" data-tip="${tip}">${x}</button>`).join('')}</div>`;
   const halls = `<div class="seg" role="tablist" aria-label="Hall">${D.halls.map(h => `<button class="${(h.id ?? null) === (D.hall ?? null) ? 'on' : ''}" role="tab" aria-selected="${(h.id ?? null) === (D.hall ?? null)}" data-act="lbHall" data-h="${esc(h.id ?? '')}" data-tip='Students are ranked only against others in the same hall, as on their own leaderboard. The number is how many students are in it.'>${esc(hallName(h.id))} <span class="n">${h.students}</span></button>`).join('')}</div>`;
-  return D.board === 'practice' ? viewBoardPractice(modes, halls) : D.board === 'quizzes' ? viewBoardQuizzes(modes, halls) : viewBoardTests(modes, halls);
+  return D.board === 'overall' ? viewBoardOverall(modes) : D.board === 'sheets' ? viewBoardSheets(modes) : D.board === 'practice' ? viewBoardPractice(modes, halls) : D.board === 'quizzes' ? viewBoardQuizzes(modes, halls) : viewBoardTests(modes, halls);
 }
 /** Notes quizzes board: students ranked by their best score on each "Test yourself" quiz, added up (as students see it). */
 function viewBoardQuizzes(modes, halls) {
@@ -1026,6 +1029,36 @@ function viewBoardQuizzes(modes, halls) {
     : empty('book', 'Nobody on this board yet', `No one in ${esc(hallName(D.hall))} has taken a notes quiz yet.`);
   return shell(head('Leaderboard', `${esc(hallName(D.hall))} · notes quizzes. Best score on each “Test yourself” quiz, added up${total ? ` (${total} quizzes)` : ''}; the same board students see, with roll numbers.`),
     `<div class="toolbar">${modes}${halls}<span class="muted" style="font-size:13px">${rows.length} ranked</span></div><div class="lb-body">${table}</div>`);
+}
+/** Overall board: every student from every hall, tests + practice + quizzes + sheets (one point each). */
+function viewBoardOverall(modes) {
+  const rows = V.data.rows, top = Math.max(1, ...rows.map(r => r.total));
+  const num = (r, k) => `<td data-l="${k[0].toUpperCase() + k.slice(1)}" class="r" style="font-family:var(--mono)">${r[k]}</td>`;
+  const table = rows.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th data-tip="Position among all students. The same score shares the same position.">#</th><th>Student</th><th data-tip="Tests + practice + quizzes + sheets, one point each.">Score</th><th class="r" data-tip="Right answers across every test taken.">Tests</th><th class="r" data-tip="Practice questions marked as done.">Practice</th><th class="r" data-tip="Best score on each notes quiz, added up.">Quizzes</th><th class="r" data-tip="Different sheet problems ticked.">Sheets</th><th class="r">Hall</th></tr></thead><tbody>${rows.map(r => `<tr class="click" data-href="#/student/${encodeURIComponent(r.roll)}">
+      <td data-l="Rank" class="num" style="font-family:var(--mono)">${r.rank}</td>
+      <td data-l="Student"><div class="who-cell">${avatar(r.name, 'sm')}<div><b>${esc(r.name)}</b><small class="mono">${esc(r.roll)}</small></div></div></td>
+      <td data-l="Score"><div class="row" style="gap:10px;flex-wrap:nowrap"><span style="font-family:var(--mono);min-width:40px">${r.total}</span><span class="progress" style="flex:1;min-width:60px"><i style="width:${r.total / top * 100}%"></i></span></div></td>
+      ${num(r, 'tests')}${num(r, 'practice')}${num(r, 'quizzes')}${num(r, 'sheets')}
+      <td data-l="Hall" class="r">${esc(hallName(r.hall))}</td>
+    </tr>`).join('')}</tbody></table></div>`
+    : empty('trophy', 'Nobody on this board yet', 'No student has scored anything yet.');
+  return shell(head('Leaderboard', 'Overall · every hall together. One point for each right answer in a test, practice question done, quiz point and sheet problem ticked; the same board students see, with roll numbers.'),
+    `<div class="toolbar">${modes}<span class="muted" style="font-size:13px">${rows.length} ranked</span></div><div class="lb-body">${table}</div>`);
+}
+/** Sheets board: every student from every hall, ranked by distinct sheet problems ticked (same order students see). */
+function viewBoardSheets(modes) {
+  const D = V.data, rows = D.rows, total = D.total || 0;
+  const top = Math.max(1, ...rows.map(r => r.solved));
+  const table = rows.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th data-tip="Position among all students. The same count shares the same position.">#</th><th>Student</th><th data-tip="Different sheet problems ticked as solved. A problem in two sheets counts once.">Solved</th><th class="r" data-tip="Of those: Easy, Medium and Hard."><span class="lb-lv"><span class="sh-lv ok">E</span><span class="sh-lv warn">M</span><span class="sh-lv bad">H</span></span></th><th class="r">Hall</th></tr></thead><tbody>${rows.map(r => `<tr class="click" data-href="#/student/${encodeURIComponent(r.roll)}">
+      <td data-l="Rank" class="num" style="font-family:var(--mono)">${r.rank}</td>
+      <td data-l="Student"><div class="who-cell">${avatar(r.name, 'sm')}<div><b>${esc(r.name)}</b><small class="mono">${esc(r.roll)}</small></div></div></td>
+      <td data-l="Solved"><div class="row" style="gap:10px;flex-wrap:nowrap"><span style="font-family:var(--mono);min-width:48px">${r.solved}<span class="muted">/${total}</span></span><span class="progress" style="flex:1;min-width:60px"><i style="width:${r.solved / top * 100}%"></i></span></div></td>
+      <td data-l="E · M · H" class="r"><span class="lb-lv" style="font-family:var(--mono)"><span class="sh-lv ok">${r.E}</span><span class="sh-lv warn">${r.M}</span><span class="sh-lv bad">${r.H}</span></span></td>
+      <td data-l="Hall" class="r">${esc(hallName(r.hall))}</td>
+    </tr>`).join('')}</tbody></table></div>`
+    : empty('checklist', 'Nobody on this board yet', 'No student has ticked a sheet problem yet.');
+  return shell(head('Leaderboard', `Sheets · every hall together. Ranked by the sheet problems ticked; the same board students see, with roll numbers.`),
+    `<div class="toolbar">${modes}<span class="muted" style="font-size:13px">${rows.length} ranked</span></div><div class="lb-body">${table}</div>`);
 }
 /** Practice board: students ranked by practice problems solved (same order students see; ties go to whoever got there first). */
 function viewBoardPractice(modes, halls) {
@@ -1046,7 +1079,7 @@ function viewBoardTests(modes, halls) {
   const D = V.data, rows = D.rows, qm = !!D.test;
   const t = qm ? D.tests.find(x => x.id === D.test) : null;
   const maxPts = Math.max(1, ...rows.map(r => r.points || 0));
-  const pick = `<select class="input" id="lbT" style="width:auto;min-height:38px" aria-label="Test" data-tip="Overall adds up every test. Pick one test to see the board for just that test."><option value="">Overall (all tests)</option>${D.tests.map(x => `<option value="${esc(x.id)}"${x.id === D.test ? ' selected' : ''}>${esc(short(x.date))} ${esc(hm(x.start))} · ${esc(x.title)}</option>`).join('')}</select>`;
+  const pick = `<select class="input" id="lbT" style="width:auto;min-height:38px" aria-label="Test" data-tip="All tests adds up every test. Pick one test to see the board for just that test."><option value="">All tests</option>${D.tests.map(x => `<option value="${esc(x.id)}"${x.id === D.test ? ' selected' : ''}>${esc(short(x.date))} ${esc(hm(x.start))} · ${esc(x.title)}</option>`).join('')}</select>`;
   const table = rows.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th data-tip="Position in the hall. The same score and time share the same position.">#</th><th>Student</th><th data-tip="${qm ? 'Right answers out of the questions in this test.' : 'One point for every right answer, across every test taken.'}">${qm ? 'Score' : 'Points'}</th><th class="r" data-tip="${qm ? 'How long they took. On the same score, the faster time ranks higher.' : 'How many tests they have submitted.'}">${qm ? 'Time' : 'Tests'}</th><th class="r" data-tip="${qm ? 'Score as a percentage.' : 'Share of answers right, across all the tests they took.'}">${qm ? '%' : 'Average'}</th></tr></thead><tbody>${rows.map(r => {
     const f = qm ? (r.total ? r.score / r.total : 0) : (r.points || 0) / maxPts;
     return `<tr class="click" data-href="#/student/${encodeURIComponent(r.roll)}">
@@ -1063,7 +1096,7 @@ function viewBoardTests(modes, halls) {
 /* Switching hall, test or board stays on the page: the pressed tab lights up at once, the table fades while the
    new one loads, and a board already seen shows straight away (then quietly refreshes). */
 const boardCache = new Map();
-function boardMode() { return V.lbMode === 'practice' || V.lbMode === 'quizzes' ? V.lbMode : 'tests'; }
+function boardMode() { return ['practice', 'quizzes', 'sheets', 'overall'].includes(V.lbMode) ? V.lbMode : 'tests'; }
 const boardKey = d => `${d.board || 'tests'}|${d.hall ?? ''}|${d.test || ''}`;
 async function switchBoard(btn) {
   const seq = ++navSeq, mode = boardMode();
@@ -1461,7 +1494,7 @@ function render() {
   else if (V.page === 'stests' && V.data) html = shell(V.data.level ? `<div class="crumb nt-crumb">${Notes.crumbTests(V.data)}</div>` : '', Notes.viewTests(V.data));
   else if (V.page === 'articles' && V.data) html = shell(V.data.article ? `<div class="crumb nt-crumb">${Notes.crumbArticles(V.data)}</div>` : '', Notes.viewArticles(V.data));
   else if (!V.data) html = shell('', empty('', "Couldn't load this page", esc(V.err), '<button class="btn btn-primary" data-act="retry">Try again</button>'));
-  else html = ({ overview: viewOverview, tests: viewTests, test: viewTest, day: viewDay, quizzes: viewQuizzes, quiz: viewQuiz, sets: viewSets, board: viewBoard, analysis: viewAnalysis, preview: viewPreview, students: viewStudents, student: viewStudent, activity: viewActivity, edit: viewEdit })[V.page]();
+  else html = ({ overview: viewOverview, tests: viewTests, test: viewTest, day: viewDay, quizzes: viewQuizzes, quiz: viewQuiz, sets: viewSets, board: viewBoard, analysis: viewAnalysis, preview: viewPreview, students: viewStudents, student: viewStudent, activity: viewActivity, edit: viewEdit, sheets: () => shell('', Sheet.listView(V.data, { admin: true })), sheet: () => shell('', Sheet.view(V.data, { crumb: true, platforms: true })) })[V.page]();
   $app.innerHTML = html;
   const t = document.querySelector('.ahead h1');
   document.title = `${V.page === 'notes' ? Notes.title(V.data) : V.page === 'stests' ? Notes.titleTests(V.data) : V.page === 'articles' ? Notes.titleArticles(V.data) : t ? t.textContent : 'Admin'} · BigONotebook Admin`;
@@ -1489,6 +1522,7 @@ async function assign(rolls, set) {
 
 $app.addEventListener('input', e => {
   const el = e.target;
+  if (Sheet.onInput(el)) return;
   if (el.id === 'sq') { V.q = el.value; renderKeepFocus('sq'); }
   else if (el.id === 'actq') { V.actQ = el.value; renderKeepFocus('actq'); }
   else if (el.id === 'pickq') { V.pickQ = el.value; renderKeepFocus('pickq'); }
@@ -1509,6 +1543,7 @@ $app.addEventListener('change', async e => {
   if (el.id === 'tpw') { V.tempPw = el.value; return; }
   if (el.id === 'lbT') { V.lbTest = el.value; V.lbHall = V.data.hall; switchBoard(); return; }
   if (el.id === 'hallF') { V.hallFilter = el.value; render(); return; }
+  if (Sheet.onChange(el)) return;
   if (V.page === 'test' && el.dataset.tf) { V.draft[el.dataset.tf] = el.value; markDirty(); return; } // no redraw: typing and tabbing keep their place
   if (V.page === 'test' && el.dataset.pf === 'quizId') {
     const p = V.draft.papers[+el.dataset.pi];
@@ -1558,6 +1593,7 @@ $app.addEventListener('keydown', e => {
     setGroupOrder(ids, '', id);
     return;
   }
+  if (Sheet.onKey(e)) return;
   if (e.key === 'Escape' && V.menu) { V.menu = false; document.body.style.overflow = ''; render(); const b = document.querySelector('.amenu'); if (b) b.focus(); return; }
   if (e.target.id === 'rename') {
     if (e.key === 'Escape') { V.renaming = null; render(); }
@@ -1655,6 +1691,7 @@ $app.addEventListener('click', async e => {
   if (a === 'actF') { V.actF = b.dataset.v; render(); return; }
   if (a === 'actMore') { V.actMore = !V.actMore; render(); return; }
   if (a === 'useR') { V.useR = b.dataset.v; render(); return; }
+  if (Sheet.onClick(b, a)) return;
   if (a === 'delAct' || a === 'delActDay') {
     const sure = await askConfirm(a === 'delAct'
       ? { title: 'Delete this activity entry?', text: 'It will be removed from the activity log. This can\'t be undone.' }
@@ -1872,6 +1909,7 @@ $app.addEventListener('click', async e => {
 });
 
 window.addEventListener('beforeunload', e => { if (V.dirty) { e.preventDefault(); e.returnValue = ''; } });
+Sheet.init({ base: '/api/admin/sheets', get: url => api(url), post: (url, body) => api(url, 'POST', body), render });
 window.addEventListener('hashchange', route);
 route();
 })();

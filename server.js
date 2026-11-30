@@ -58,6 +58,8 @@ const activity = db.collection('activity');  // sign-ins and site opens, kept 90
 const usage = db.collection('usage');         // time on the site per student per day (QUIZ_TZ): { _id: "ROLL:YYYY-MM-DD", roll, day, secs, by: { notes: secs, practice, test, ... }, at }
 const aiUsage = db.collection('ai_usage');
 const aiChats = db.collection('ai_chats');     // saved BigO Assistant chats: { _id (24 hex), owner: "s:ROLL" | "a:email", title, msgs: [{ role, text }], n (questions), createdAt, updatedAt }   // BigO Assistant questions per student: { _id: roll, day, dayN, month, monthN, at } (days and months in QUIZ_TZ)
+const sheetMarks = db.collection('sheet_marks'); // own progress on sheet problems, shared by every sheet: { _id: "s:ROLL" | "a:email", owner, m: { "<problem key, e.g. lc:two-sum>": { d: solved at, s: true (starred), t: note } }, at }
+const days = db.collection('days');         // what a student did each day (QUIZ_TZ), for the streak calendar: { _id: "ROLL:YYYY-MM-DD", roll, day, sh: [sheet problem keys ticked], pr: ["<topic>-test:<i>" practice marked], qz: [notes quiz keys taken], at }
 const presence = db.collection('presence');  // last seen per person: { _id: "student:ROLL" | "admin:email", who, id, name, seenAt, openedAt, device, page }  // notes "Test yourself": { roll, key, score, total, at, best: { score, total, at } }
 await Promise.all([
   students.createIndex({ roll: 1 }, { unique: true }),
@@ -73,6 +75,7 @@ await Promise.all([
   aiChats.createIndex({ owner: 1, updatedAt: -1 }),
   aiChats.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 90 * 86400 }),   // chats untouched for 90 days go
   usage.createIndex({ roll: 1, day: 1 }),
+  days.createIndex({ roll: 1, day: 1 }),
 ]);
 
 /* ---------- In-memory cache ----------
@@ -507,10 +510,10 @@ function logActivity(req, who, id, name, kind) {
   activity.insertOne({ who, id: String(id).slice(0, 80), name: String(name || id).slice(0, 80), kind, at: new Date(), device: deviceOf(req) })
     .catch(e => console.error('activity log failed:', e.message));
 }
-const PAGES = { home: 'Home', profile: 'Profile', past: 'Past tests', leaderboard: 'Leaderboard', test: 'A test', quiz: 'A test', notes: 'Notes', practice: 'Practice', revisit: 'Revisit',
+const PAGES = { sheets: 'Sheets', home: 'Home', profile: 'Profile', past: 'Past tests', leaderboard: 'Leaderboard', test: 'A test', quiz: 'A test', notes: 'Notes', practice: 'Practice', revisit: 'Revisit',
   tests: 'Tests', day: 'Daily results', quizzes: 'Question bank', edit: 'Question bank', groups: 'Groups', students: 'Students', student: 'Students', analysis: 'Test analysis', preview: 'Test preview', activity: 'Activity', new: 'Question bank' };
 /** Heartbeat from an open page. The first beat after a gap counts as opening the site. */
-const ADMIN_PAGES = { test: 'Tests', quiz: 'Question bank', leaderboard: 'Leaderboard', notes: 'Notes', practice: 'Practice' };
+const ADMIN_PAGES = { sheets: 'Sheets', test: 'Tests', quiz: 'Question bank', leaderboard: 'Leaderboard', notes: 'Notes', practice: 'Practice' };
 async function seen(req, who, id, name) {   // returns when this person last checked in before now (or null)
   const key = String(req.body?.page || '').toLowerCase();
   const now = new Date(), page = (who === 'admin' && ADMIN_PAGES[key]) || PAGES[key] || (who === 'admin' ? 'Overview' : 'Home');
@@ -592,11 +595,11 @@ if (FRONTEND) {
 const PUB = path.join(ROOT, 'public');
 // Browsers ask for /favicon.ico on their own; the icon is a PNG.
 app.get('/favicon.ico', (req, res) => res.redirect(301, '/favicon.png'));
-const ASSETS = ['styles.css', 'common.js', 'notes.js', 'chat.js', 'app.js', 'admin.js'];
+const ASSETS = ['styles.css', 'common.js', 'notes.js', 'sheet.js', 'chat.js', 'app.js', 'admin.js'];
 const ASSET_V = createHash('sha1').update((await Promise.all(ASSETS.map(f => readFile(path.join(PUB, f))))).join('\n')).digest('hex').slice(0, 10);
 const HTML = {};
 for (const f of ['index.html', 'admin.html']) {
-  HTML[f] = (await readFile(path.join(PUB, f), 'utf8')).replace(/(href|src)="\/(styles\.css|common\.js|notes\.js|chat\.js|app\.js|admin\.js)"/g, `$1="/$2?v=${ASSET_V}"`);
+  HTML[f] = (await readFile(path.join(PUB, f), 'utf8')).replace(/(href|src)="\/(styles\.css|common\.js|notes\.js|sheet\.js|chat\.js|app\.js|admin\.js)"/g, `$1="/$2?v=${ASSET_V}"`);
 }
 const sendHtml = f => (req, res) => { res.set('Cache-Control', 'no-cache'); res.type('html').send(HTML[f]); };
 app.get(['/', '/index.html'], sendHtml('index.html'));
@@ -822,6 +825,7 @@ app.post('/api/practice/:key', auth, readOnly, async (req, res) => {
   const old = prev && (prev.best || { score: prev.score, total: prev.total, at: prev.at });
   const best = !old || score / total >= old.score / old.total ? { score, total, at } : old;
   await practice.updateOne({ roll: req.student.roll, key }, { $set: { score, total, at, best } }, { upsert: true });
+  await logDay(req.student.roll, 'qz', key);
   memo.delete(`qzb:${req.student.hall || '-'}`);
   res.json({ score, total, at, best });
 });
@@ -930,6 +934,7 @@ app.post('/api/solved/:key', auth, readOnly, async (req, res) => {
   if (!Number.isInteger(i) || i < 0 || i >= n) return res.status(400).json({ error: 'That question was not found.' });
   const roll = req.student.roll;
   await solved.updateOne({ roll, key }, { ...(req.body.done === false ? { $pull: { done: i } } : { $addToSet: { done: i } }), $set: { at: Date.now() } }, { upsert: true });
+  await logDay(roll, 'pr', `${key}:${i}`, req.body.done !== false);
   memo.delete(`plb:${req.student.hall || '-'}`);
   const r = await solved.findOne({ roll, key }, { projection: { done: 1 } });
   res.json({ done: (r && r.done || []).sort((a, b) => a - b) });
@@ -1512,6 +1517,13 @@ app.get('/api/admin/leaderboard', async (req, res) => {
     const [total, rows] = await Promise.all([quizTotal(), quizRows(hall)]);
     return res.json({ now, halls, hall, tests: testList, test: null, board: 'quizzes', total, rows });
   }
+  // board=overall: every hall together, tests + practice + quizzes + sheets.
+  if (req.query.board === 'overall') return res.json({ now, halls, hall, tests: testList, test: null, board: 'overall', rows: await overallRows() });
+  // board=sheets: one board for every hall, by distinct sheet problems ticked.
+  if (req.query.board === 'sheets') {
+    const [ev, rows] = await Promise.all([everyoneSheets(), sheetRows()]);
+    return res.json({ now, halls, hall, tests: testList, test: null, board: 'sheets', total: ev.keys.size, rows });
+  }
   // board=practice: the practice board students see (problems solved), with roll numbers for the admin.
   if (req.query.board === 'practice') {
     const [totals, rows] = await Promise.all([practiceTotals(), practiceRows(hall)]);
@@ -1801,6 +1813,174 @@ app.post('/api/admin/split', async (req, res) => {
   res.json({ students: S.length, sets: all.length, hall });
 });
 
+/* ----- Streaks: what a student did each day -----
+   Ticking a sheet problem, marking a practice question and taking a notes quiz are logged on the day (QUIZ_TZ);
+   undoing on the same day takes it back off. Tests come straight from their submissions. */
+function logDay(roll, field, val, on = true) {
+  const day = today(), _id = `${roll}:${day}`;
+  return (on ? days.updateOne({ _id }, { $addToSet: { [field]: val }, $set: { roll, day, at: new Date() } }, { upsert: true })
+    : days.updateOne({ _id }, { $pull: { [field]: val } })).catch(e => console.error('day log failed:', e.message));
+}
+
+/* ----- Problem sheets (pattern-wise lists like the SDE Sheet) -----
+   Each list is a JSON file in sheet/, outside public/, so it is only sent by these endpoints: "everyone" sheets to
+   signed-in students and admins, the others to admins only. Everyone keeps their own ticks, stars and notes, stored per
+   problem (its key, like "lc:two-sum"), so a problem ticked in one sheet is ticked in every sheet that has it. */
+const SHEETS = [
+  { id: 'interview-250', file: 'interview-250.json', everyone: true },
+  { id: 'interview-300', file: 'interview-300.json', everyone: true },
+  { id: 'sde', file: 'sde.json', everyone: false },
+];
+const sheetCache = new Map();
+async function getSheet(id) {
+  const def = SHEETS.find(x => x.id === id);
+  if (!def) return null;
+  if (!sheetCache.has(id)) {
+    const sheet = JSON.parse(await readFile(path.join(ROOT, 'sheet', def.file), 'utf8'));
+    const all = sheet.topics.flatMap(t => t.subs.flatMap(s => s.pats.flatMap(p => p.p)));
+    sheetCache.set(id, { ...def, sheet, key: new Map(all.map(q => [q.n, q.k])), count: all.length });
+  }
+  return sheetCache.get(id);
+}
+const ownerMarks = owner => sheetMarks.findOne({ _id: owner });   // one record per person: { _id: owner, m: { "<problem key>": { d, s, t } }, at }
+/** This person's marks for one sheet, by the sheet's problem numbers. */
+function marksFor(x, doc) {
+  const marks = {}, m = doc?.m || {};
+  for (const [n, k] of x.key) { const v = m[k]; if (v && (v.d || v.s || v.t)) marks[n] = { d: v.d ? +v.d : 0, s: !!v.s, t: v.t || '' }; }
+  return marks;
+}
+async function sheetList(owner, admin) {
+  const [list, doc] = await Promise.all([Promise.all(SHEETS.filter(x => admin || x.everyone).map(x => getSheet(x.id))), ownerMarks(owner)]);
+  return list.map(x => ({ id: x.id, title: x.sheet.title, about: x.sheet.about || '', everyone: x.everyone, count: x.count, topics: x.sheet.topics.length,
+    done: Object.values(marksFor(x, doc)).filter(v => v.d).length }));
+}
+async function sheetGet(req, res, owner, admin) {
+  const x = await getSheet(String(req.params.id));
+  if (!x || (!admin && !x.everyone)) return res.status(404).json({ error: 'No such sheet.' });
+  res.json({ id: x.id, everyone: x.everyone, sheet: x.sheet, marks: marksFor(x, await ownerMarks(owner)), readOnly: !!req.preview });
+}
+/** { n, done?, star?, note? }: only the fields sent change. */
+async function sheetMark(req, res, owner, admin) {
+  const x = await getSheet(String(req.params.id));
+  if (!x || (!admin && !x.everyone)) return res.status(404).json({ error: 'No such sheet.' });
+  const b = req.body || {}, k = x.key.get(Number(b.n));
+  if (!k) return res.status(400).json({ error: 'That problem is not on the sheet.' });
+  const set = { owner, at: new Date() }, unset = {}, f = `m.${k}.`;
+  if ('done' in b) { if (b.done) set[f + 'd'] = new Date(); else unset[f + 'd'] = ''; }
+  if ('star' in b) { if (b.star) set[f + 's'] = true; else unset[f + 's'] = ''; }
+  if ('note' in b) { const t = String(b.note ?? '').trim().slice(0, 2000); if (t) set[f + 't'] = t; else unset[f + 't'] = ''; }
+  await sheetMarks.updateOne({ _id: owner }, Object.keys(unset).length ? { $set: set, $unset: unset } : { $set: set }, { upsert: true });
+  if (owner.startsWith('s:') && 'done' in b) { await logDay(owner.slice(2), 'sh', k, !!b.done); memo.delete('shb'); }
+  res.json({ ok: true });
+}
+app.get('/api/admin/sheets', async (req, res) => res.json({ sheets: await sheetList('a:' + req.admin, true) }));
+app.get('/api/admin/sheets/:id', (req, res) => sheetGet(req, res, 'a:' + req.admin, true));
+app.post('/api/admin/sheets/:id/mark', (req, res) => sheetMark(req, res, 'a:' + req.admin, true));
+app.get('/api/sheets', auth, async (req, res) => res.json({ sheets: await sheetList('s:' + req.student.roll, false) }));
+app.get('/api/sheets/:id', auth, (req, res) => sheetGet(req, res, 's:' + req.student.roll, false));
+app.post('/api/sheets/:id/mark', auth, readOnly, (req, res) => sheetMark(req, res, 's:' + req.student.roll, false));
+
+/** Every problem on the sheets students can see, once each (a problem in two sheets is one problem): key -> { t, l, u }. */
+let everyoneCache = null;
+async function everyoneSheets() {
+  if (everyoneCache) return everyoneCache;
+  const list = await Promise.all(SHEETS.filter(x => x.everyone).map(x => getSheet(x.id)));
+  const keys = new Map();
+  for (const x of list) for (const t of x.sheet.topics) for (const s of t.subs) for (const p of s.pats) for (const q of p.p) if (!keys.has(q.k)) keys.set(q.k, { t: q.t, l: q.l, u: q.u });
+  return (everyoneCache = { list, keys });
+}
+/** The sheets board: every student (all halls together), ranked by distinct sheet problems ticked. Ties: whoever got there first. */
+function sheetRows() {
+  return cachedGet('shb', 5_000, async () => {
+    const [ev, docs, S] = await Promise.all([everyoneSheets(), sheetMarks.find({ owner: /^s:/ }).toArray(), students.find({}, { projection: { roll: 1, name: 1, hall: 1 } }).toArray()]);
+    const stu = new Map(S.map(x => [x.roll, x])), rows = [];
+    for (const doc of docs) {
+      const roll = String(doc._id).slice(2), st = stu.get(roll);
+      if (!st) continue;
+      const r = { roll, name: st.name, hall: st.hall || null, solved: 0, E: 0, M: 0, H: 0, at: 0 };
+      for (const [k, v] of Object.entries(doc.m || {})) { const info = ev.keys.get(k); if (!v || !v.d || !info) continue; r.solved++; r[info.l]++; r.at = Math.max(r.at, +v.d); }
+      if (r.solved) rows.push(r);
+    }
+    return rankRows(rows.sort((a, b) => b.solved - a.solved || a.at - b.at), (a, b) => a.solved === b.solved).map(({ at, ...r }) => r);
+  });
+}
+/** The overall board: every student, all halls together. One point for each right answer in a test, each practice
+    question marked done, each quiz point (best score on each quiz) and each sheet problem ticked. */
+function overallRows() {
+  return cachedGet('ovb', 10_000, async () => {
+    const [A, totals, SV, P, SH, S] = await Promise.all([
+      attempts.find({ status: 'submitted' }, { projection: { roll: 1, score: 1 } }).toArray(),
+      practiceTotals(),
+      solved.find({}, { projection: { roll: 1, key: 1, done: 1 } }).toArray(),
+      practice.find({}, { projection: { roll: 1, score: 1, total: 1, best: 1 } }).toArray(),
+      sheetRows(),
+      students.find({}, { projection: { roll: 1, name: 1, hall: 1 } }).toArray(),
+    ]);
+    const by = new Map(S.map(s => [s.roll, { roll: s.roll, name: s.name, hall: s.hall || null, tests: 0, practice: 0, quizzes: 0, sheets: 0 }]));
+    for (const a of A) { const r = by.get(a.roll); if (r) r.tests += a.score || 0; }
+    for (const x of SV) { const r = by.get(x.roll), n = totals[x.key]; if (r && n) r.practice += (x.done || []).filter(i => i < n).length; }
+    for (const q of P) { const r = by.get(q.roll), b = q.best || q; if (r && b.total) r.quizzes += b.score || 0; }
+    for (const x of SH) { const r = by.get(x.roll); if (r) r.sheets = x.solved; }
+    const rows = [...by.values()].map(r => ({ ...r, total: r.tests + r.practice + r.quizzes + r.sheets })).filter(r => r.total > 0);
+    return rankRows(rows.sort((a, b) => b.total - a.total || b.tests - a.tests || String(a.name).localeCompare(String(b.name))), (a, b) => a.total === b.total);
+  });
+}
+app.get('/api/overall-board', auth, async (req, res) => res.json({ rows: forViewer(await overallRows(), req.student.roll) }));
+app.get('/api/sheet-board', auth, async (req, res) => {
+  const [ev, rows] = await Promise.all([everyoneSheets(), sheetRows()]);
+  res.json({ total: ev.keys.size, rows: forViewer(rows, req.student.roll) });
+});
+
+/* ----- Profile: streak calendar, sheets progress and recent activity ----- */
+app.get('/api/profile', auth, async (req, res) => {
+  const roll = req.student.roll, t = today();
+  const [D, A, P, SV, mk, ev, board] = await Promise.all([
+    days.find({ roll }).toArray(),
+    attempts.find({ roll, status: 'submitted' }, { projection: { testId: 1, testTitle: 1, score: 1, total: 1, at: 1 } }).toArray(),
+    practice.find({ roll }, { projection: { key: 1, score: 1, total: 1, at: 1, best: 1 } }).toArray(),
+    solved.find({ roll }, { projection: { key: 1, done: 1, at: 1 } }).toArray(),
+    ownerMarks('s:' + roll), everyoneSheets(), sheetRows(),
+  ]);
+  // Each day's activity: sheet problems, practice questions, quizzes and tests (each counted once a day).
+  const by = new Map();
+  const at = day => { let x = by.get(day); if (!x) by.set(day, x = { sh: new Set(), pr: new Set(), qz: new Set(), ts: new Set() }); return x; };
+  for (const d of D) for (const f of ['sh', 'pr', 'qz']) for (const v of d[f] || []) at(d.day)[f].add(v);
+  const marks = mk?.m || {};
+  for (const [k, v] of Object.entries(marks)) if (v && v.d && ev.keys.has(k)) at(dayOf(v.d)).sh.add(k);
+  for (const a of A) if (a.at) at(dayOf(a.at)).ts.add(a.testId);
+  for (const q of P) { if (q.at) at(dayOf(q.at)).qz.add(q.key); if (q.best && q.best.at) at(dayOf(q.best.at)).qz.add(q.key); }
+  // Practice from before the daily log: the day of the last mark counts once, unless that day already has marks for the topic.
+  for (const x of SV) if (x.at && (x.done || []).length) { const d = at(dayOf(x.at)); if (![...d.pr].some(v => v.startsWith(x.key + ':'))) d.pr.add(x.key + ':*'); }
+  const counts = {};
+  for (const [day, x] of by) { const n = [x.sh.size, x.pr.size, x.qz.size, x.ts.size]; if (n.some(Boolean)) counts[day] = n; }
+  // Streak: days in a row with something done, up to today (or yesterday, while today is still open).
+  const act = new Set(Object.keys(counts));
+  let cur = 0, d = act.has(t) ? t : addDays(t, -1);
+  while (act.has(d)) { cur++; d = addDays(d, -1); }
+  let best = 0, run = 0, prev = null;
+  for (const day of [...act].sort()) { run = prev && addDays(prev, 1) === day ? run + 1 : 1; best = Math.max(best, run); prev = day; }
+  // Sheets: distinct problems ticked, by level and by sheet.
+  const mine = new Set(Object.entries(marks).filter(([k, v]) => v && v.d && ev.keys.has(k)).map(([k]) => k));
+  const lv = { E: [0, 0], M: [0, 0], H: [0, 0] };
+  for (const [k, info] of ev.keys) { lv[info.l][1]++; if (mine.has(k)) lv[info.l][0]++; }
+  const row = board.find(r => r.roll === roll);
+  // Recent activity, newest first.
+  const recent = [
+    ...[...mine].map(k => ({ type: 'sheet', at: +marks[k].d, t: ev.keys.get(k).t, l: ev.keys.get(k).l, u: ev.keys.get(k).u })),
+    ...A.filter(a => a.at).map(a => ({ type: 'test', at: +new Date(a.at), t: a.testTitle || 'Test', id: a.testId, s: a.score, n: a.total })),
+    ...P.filter(q => q.at).map(q => ({ type: 'quiz', at: +q.at, key: q.key, s: q.score, n: q.total })),
+    ...SV.filter(x => x.at && (x.done || []).length).map(x => ({ type: 'practice', at: +x.at, key: x.key, n: x.done.length })),
+  ].sort((a, b) => b.at - a.at).slice(0, 30);
+  res.json({
+    today: t, hall: req.student.hall || null, from: addDays(t, -400),
+    days: Object.fromEntries(Object.entries(counts).filter(([day]) => day >= addDays(t, -400))),
+    streak: { cur, best, active: act.size, today: act.has(t) },
+    sheets: { solved: mine.size, total: ev.keys.size, levels: lv, rank: row ? { rank: row.rank, of: board.length } : null,
+      list: ev.list.map(x => ({ id: x.id, title: x.sheet.title, count: x.count, done: [...x.key.values()].filter(k => mine.has(k)).length })) },
+    recent,
+  });
+});
+
 /* ----- Students ----- */
 /** When a student last used the site: the latest of being seen on an open page, finishing a test and signing in. */
 const lastActive = (...t) => Math.max(0, ...t.map(x => x ? +new Date(x) : 0)) || null;
@@ -1929,7 +2109,9 @@ app.delete('/api/admin/students/:roll', async (req, res) => {
   await solved.deleteMany({ roll });
   await aiUsage.deleteOne({ _id: roll });
   await aiChats.deleteMany({ owner: 's:' + roll });
+  await sheetMarks.deleteMany({ owner: 's:' + roll });
   await usage.deleteMany({ roll });
+  await days.deleteMany({ roll });
   await tests.updateMany({}, { $pull: { 'papers.$[].rolls': roll } });
   invalidate('stu', 'tests', 'lb');
   res.json({ deleted: true, attemptsDeleted: a.deletedCount });

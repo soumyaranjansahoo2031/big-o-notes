@@ -18,9 +18,10 @@ Timed class quizzes with a student site and an admin dashboard. Built with Node.
   - A test can require full screen. Leaving full screen submits it.
 - The score and leaderboard update in real time. The answers and explanations unlock when the test window closes, so nobody can share them while others are still writing.
 - Missed tests can still be taken later. These attempts are marked late.
-- Leaderboards are separate for each hall: overall and for each test. They show names only, never roll numbers.
+- Leaderboards are separate for each hall: overall and for each test. They show names only, never roll numbers. The **Sheets** board is one board for all halls together: distinct sheet problems ticked (a problem in two sheets counts once). The **Overall** board is also all halls together: one point for each right answer in a test, practice question done, quiz point and sheet problem ticked.
+- **Sheets:** the Interview 250 and Interview 300 problem lists by pattern, with the student's own ticks, stars and notes (shared between the two).
 - **Notes:** class notes by level and topic, with highlighted code, copy buttons, a section list and a full-screen reading mode.
-- Profile page with progress, hall rank and stats.
+- **Profile:** a streak (days in a row with something done) and a year calendar like GitHub's, one square a day, darker for more done (sheet problems and practice questions ticked, quizzes and tests taken). Also test scores, numbers at a glance with ranks, then sheets, practice and quizzes, each as a summary beside a list you page through (‹ ›), with recent activity next to the sheets.
 
 **Admin**
 - **Tests:**
@@ -34,6 +35,7 @@ Timed class quizzes with a student site and an admin dashboard. Built with Node.
 - **Students:** grouped by hall. Import a roster, change a student's group or hall, and **view the site as any student** (read-only).
 - **Groups:** hall by hall: each hall has its own Group A, B, C…; drag students between them, add a group, or split a hall evenly. Students can only be in a group of their own hall.
 - **Notes:** the same notes students see.
+- **Sheets:** pattern-wise problem lists: **Interview 250** and **Interview 300** (everyone; 300 = the 250 plus 50 extended problems) and the **SDE Sheet** (904 problems, admins only). Progress is per problem, so ticking it in one sheet ticks it in all. Topics, subtopics and patterns open and close; each problem links straight to LeetCode, CSES or GFG. Tick problems solved, star them, add notes (your own, saved to your account); search, filter by level, platform and status; export to CSV.
 
 **Design:** a clean, flat look with light and dark modes (it follows the device setting until changed). Works on desktop and phone, and the left menu can be collapsed.
 
@@ -89,6 +91,7 @@ assistant.js     BigO Assistant: Gemini key rotation and streaming (the chat pan
 ai-index.js      BigO Assistant: section index of public/notes, so each question sends only the matching parts of a page
 public/          Front end: index.html (students), admin.html, styles.css, common.js, app.js, admin.js
 quizzes/         Starter quizzes, added to the database once on first run
+sheet/           Problem sheets (interview-250.json and interview-300.json for everyone, sde.json for admins). Not public files: only the sheets API sends them. Add a sheet: put its JSON here and list it in SHEETS in server.js
 ```
 
 ## Data model (MongoDB)
@@ -102,4 +105,6 @@ quizzes/         Starter quizzes, added to the database once on first run
 | `attempts` | `roll`, `quizId`, `status`, `startedAt`, `deadline`, `order`, `byQ`, `score`, `total`, `secs`, `auto` |
 | `ai_usage` | BigO Assistant questions per student: `_id` (roll), `day`, `dayN`, `month`, `monthN` (only counts, never the questions) |
 | `ai_chats` | Saved BigO Assistant chats (History in the chat box): `_id`, `owner` (`s:ROLL` or `a:email`), `title`, `msgs` (questions and answers), `n`, `createdAt`, `updatedAt`. Each person sees only their own; up to 50 per person; removed after 90 days untouched, and when the student is deleted. A chat holds at most 15 questions |
+| `sheet_marks` | Own progress on sheet problems: `_id` (`s:ROLL` or `a:email`), `owner`, `m` (`{ "<problem key, e.g. lc:two-sum>": { d: solved at, s: starred, t: note } }`), `at`. Keyed by problem, so a tick in one sheet shows in every sheet with that problem. Removed with the student |
+| `days` | What a student did each day (QUIZ_TZ), for the streak and the calendar: `_id` (`ROLL:YYYY-MM-DD`), `roll`, `day`, `sh` (sheet problem keys ticked), `pr` (practice questions marked), `qz` (notes quizzes taken), `at`. Unticking the same day takes it off. Tests come from `attempts`; days from before this log are filled in from dated ticks, quizzes and the last practice mark |
 | `usage` | Time on the site per student per day: `_id` (`ROLL:YYYY-MM-DD`), `roll`, `day`, `secs`, `by` (seconds per section: notes, practice, articles, test, …). Counted by the student's page only while the tab is visible, in front and in use (2 minutes with no input stops it); the server never adds more than the real time since the student's last check-in |

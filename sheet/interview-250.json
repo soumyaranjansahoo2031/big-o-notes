@@ -1,0 +1,510 @@
+{"title":"Interview 250","about":"The 250 must-do interview problems, pattern by pattern","topics":[
+{"n":"01","t":"Basic Maths","subs":[
+{"n":"1.1","t":"Digit Manipulation","pats":[
+{"n":"1.1.1","t":"Extract & Rebuild Digits (n % 10, n / 10)","p":[
+ {"n":1,"t":"Palindrome Number","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/palindrome-number/","q":9,"k":"lc:palindrome-number"},
+ {"n":2,"t":"Reverse Integer","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/reverse-integer/","q":7,"k":"lc:reverse-integer"}]},
+{"n":"1.1.4","t":"Big-Number Arithmetic (digit arrays / strings)","p":[
+ {"n":3,"t":"Multiply Strings","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/multiply-strings/","q":43,"k":"lc:multiply-strings"}]}]},
+{"n":"1.2","t":"Divisors & Primes","pats":[
+{"n":"1.2.3","t":"Sieve of Eratosthenes","p":[
+ {"n":4,"t":"Count Primes","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/count-primes/","q":204,"k":"lc:count-primes"}]}]},
+{"n":"1.4","t":"Modular Arithmetic & Fast Exponentiation","pats":[
+{"n":"1.4.1","t":"Binary Exponentiation","p":[
+ {"n":5,"t":"Pow(x, n)","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/powx-n/","q":50,"k":"lc:powx-n"}]}]},
+{"n":"1.5","t":"Combinatorics","pats":[
+{"n":"1.5.1","t":"Pascal's Triangle / nCr","p":[
+ {"n":6,"t":"Pascal's Triangle","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/pascals-triangle/","q":118,"k":"lc:pascals-triangle"}]}]}]},
+{"n":"02","t":"Arrays","subs":[
+{"n":"2.1","t":"Traversal Fundamentals","pats":[
+{"n":"2.1.1","t":"Running Max / Min (single pass)","p":[
+ {"n":7,"t":"Best Time to Buy and Sell Stock","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/best-time-to-buy-and-sell-stock/","q":121,"k":"lc:best-time-to-buy-and-sell-stock"}]}]},
+{"n":"2.2","t":"In-place Manipulation","pats":[
+{"n":"2.2.1","t":"Rotation by Reversal","p":[
+ {"n":8,"t":"Rotate Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/rotate-array/","q":189,"k":"lc:rotate-array"}]},
+{"n":"2.2.2","t":"Cyclic Sort / Index Marking","p":[
+ {"n":9,"t":"Missing Number","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/missing-number/","q":268,"k":"lc:missing-number"},
+ {"n":10,"t":"Find All Duplicates in an Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-all-duplicates-in-an-array/","q":442,"k":"lc:find-all-duplicates-in-an-array"},
+ {"n":11,"t":"First Missing Positive","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/first-missing-positive/","q":41,"k":"lc:first-missing-positive"}]},
+{"n":"2.2.3","t":"Next Permutation","p":[
+ {"n":12,"t":"Next Permutation","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/next-permutation/","q":31,"k":"lc:next-permutation"}]}]},
+{"n":"2.3","t":"Subarray Sums","pats":[
+{"n":"2.3.1","t":"Kadane's Algorithm","p":[
+ {"n":13,"t":"Maximum Subarray","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/maximum-subarray/","q":53,"k":"lc:maximum-subarray"}]},
+{"n":"2.3.2","t":"Kadane Variants (circular, product, one deletion)","p":[
+ {"n":14,"t":"Maximum Product Subarray","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/maximum-product-subarray/","q":152,"k":"lc:maximum-product-subarray"}]}]},
+{"n":"2.4","t":"Majority Element","pats":[
+{"n":"2.4.1","t":"Boyer–Moore Voting","p":[
+ {"n":15,"t":"Majority Element","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/majority-element/","q":169,"k":"lc:majority-element"},
+ {"n":16,"t":"Majority Element II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/majority-element-ii/","q":229,"k":"lc:majority-element-ii"}]}]},
+{"n":"2.5","t":"Matrix (2D Arrays)","pats":[
+{"n":"2.5.1","t":"Transpose & Rotate","p":[
+ {"n":17,"t":"Rotate Image","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/rotate-image/","q":48,"k":"lc:rotate-image"}]},
+{"n":"2.5.2","t":"Spiral Traversal","p":[
+ {"n":18,"t":"Spiral Matrix","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/spiral-matrix/","q":54,"k":"lc:spiral-matrix"}]},
+{"n":"2.5.4","t":"Row / Column Markers","p":[
+ {"n":19,"t":"Set Matrix Zeroes","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/set-matrix-zeroes/","q":73,"k":"lc:set-matrix-zeroes"}]}]}]},
+{"n":"03","t":"Sorting","subs":[
+{"n":"3.2","t":"Divide & Conquer Sorts","pats":[
+{"n":"3.2.1","t":"Merge Sort","p":[
+ {"n":20,"t":"Merge Sort","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/merge-sort/1","k":"gfg:merge-sort"}]},
+{"n":"3.2.2","t":"Count While Merging (inversions)","p":[
+ {"n":21,"t":"Reverse Pairs","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/reverse-pairs/","q":493,"k":"lc:reverse-pairs"}]},
+{"n":"3.2.3","t":"Quickselect (Lomuto / Hoare partition)","p":[
+ {"n":22,"t":"Kth Largest Element in an Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/kth-largest-element-in-an-array/","q":215,"k":"lc:kth-largest-element-in-an-array"},
+ {"n":23,"t":"K Closest Points to Origin","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/k-closest-points-to-origin/","q":973,"k":"lc:k-closest-points-to-origin"}]}]},
+{"n":"3.3","t":"Non-Comparison Sorts","pats":[
+{"n":"3.3.2","t":"Bucket Sort","p":[
+ {"n":24,"t":"Top K Frequent Elements","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/top-k-frequent-elements/","q":347,"k":"lc:top-k-frequent-elements"}]}]},
+{"n":"3.4","t":"Custom Ordering","pats":[
+{"n":"3.4.1","t":"Custom Comparator","p":[
+ {"n":25,"t":"Largest Number","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/largest-number/","q":179,"k":"lc:largest-number"}]}]}]},
+{"n":"04","t":"Hashing","subs":[
+{"n":"4.1","t":"Counting","pats":[
+{"n":"4.1.1","t":"Frequency Map","p":[
+ {"n":26,"t":"Valid Anagram","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/valid-anagram/","q":242,"k":"lc:valid-anagram"},
+ {"n":27,"t":"First Unique Character in a String","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/first-unique-character-in-a-string/","q":387,"k":"lc:first-unique-character-in-a-string"}]}]},
+{"n":"4.2","t":"Lookup","pats":[
+{"n":"4.2.1","t":"Complement Lookup (Two Sum family)","p":[
+ {"n":28,"t":"Two Sum","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/two-sum/","q":1,"k":"lc:two-sum"}]},
+{"n":"4.2.2","t":"Seen-Set (existence & dedup)","p":[
+ {"n":29,"t":"Contains Duplicate","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/contains-duplicate/","q":217,"k":"lc:contains-duplicate"},
+ {"n":30,"t":"Longest Consecutive Sequence","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-consecutive-sequence/","q":128,"k":"lc:longest-consecutive-sequence"}]}]},
+{"n":"4.3","t":"Keys & Mappings","pats":[
+{"n":"4.3.1","t":"Canonical Key Grouping","p":[
+ {"n":31,"t":"Group Anagrams","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/group-anagrams/","q":49,"k":"lc:group-anagrams"},
+ {"n":32,"t":"Valid Sudoku","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/valid-sudoku/","q":36,"k":"lc:valid-sudoku"}]},
+{"n":"4.3.2","t":"Bijection Mapping","p":[
+ {"n":33,"t":"Isomorphic Strings","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/isomorphic-strings/","q":205,"k":"lc:isomorphic-strings"}]}]},
+{"n":"4.4","t":"Design","pats":[
+{"n":"4.4.1","t":"Hash Table Design","p":[
+ {"n":34,"t":"Insert Delete GetRandom O(1)","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/insert-delete-getrandom-o1/","q":380,"k":"lc:insert-delete-getrandom-o1"}]}]}]},
+{"n":"05","t":"Two Pointers","subs":[
+{"n":"5.1","t":"Converging Pointers (opposite ends)","pats":[
+{"n":"5.1.1","t":"Pair Sum on Sorted Input","p":[
+ {"n":35,"t":"Two Sum II - Input Array Is Sorted","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/","q":167,"k":"lc:two-sum-ii-input-array-is-sorted"}]},
+{"n":"5.1.2","t":"Palindrome Check & In-place Reverse","p":[
+ {"n":36,"t":"Valid Palindrome","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/valid-palindrome/","q":125,"k":"lc:valid-palindrome"}]},
+{"n":"5.1.3","t":"Greedy Shrink (move the weaker side)","p":[
+ {"n":37,"t":"Container With Most Water","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/container-with-most-water/","q":11,"k":"lc:container-with-most-water"},
+ {"n":38,"t":"Trapping Rain Water","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/trapping-rain-water/","q":42,"k":"lc:trapping-rain-water"}]},
+{"n":"5.1.4","t":"k-Sum (fix one, converge the rest)","p":[
+ {"n":39,"t":"3Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/3sum/","q":15,"k":"lc:3sum"},
+ {"n":40,"t":"4Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/4sum/","q":18,"k":"lc:4sum"}]}]},
+{"n":"5.2","t":"Same-Direction Pointers","pats":[
+{"n":"5.2.1","t":"Read–Write Pointers (in-place compaction)","p":[
+ {"n":41,"t":"Remove Duplicates from Sorted Array","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/remove-duplicates-from-sorted-array/","q":26,"k":"lc:remove-duplicates-from-sorted-array"},
+ {"n":42,"t":"Move Zeroes","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/move-zeroes/","q":283,"k":"lc:move-zeroes"}]},
+{"n":"5.2.2","t":"Parallel Pointers on Two Sequences","p":[
+ {"n":43,"t":"Merge Sorted Array","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/merge-sorted-array/","q":88,"k":"lc:merge-sorted-array"}]},
+{"n":"5.2.3","t":"Subsequence Matching","p":[
+ {"n":44,"t":"Is Subsequence","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/is-subsequence/","q":392,"k":"lc:is-subsequence"}]},
+{"n":"5.2.4","t":"Fast & Slow Pointers (Floyd's cycle on arrays)","p":[
+ {"n":45,"t":"Find the Duplicate Number","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-the-duplicate-number/","q":287,"k":"lc:find-the-duplicate-number"}]}]},
+{"n":"5.3","t":"In-place Partitioning","pats":[
+{"n":"5.3.2","t":"Three-way Partition (Dutch National Flag)","p":[
+ {"n":46,"t":"Sort Colors","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/sort-colors/","q":75,"k":"lc:sort-colors"}]}]}]},
+{"n":"06","t":"Sliding Window","subs":[
+{"n":"6.1","t":"Fixed-Size Window","pats":[
+{"n":"6.1.2","t":"Fixed Window + Frequency Map","p":[
+ {"n":47,"t":"Permutation in String","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/permutation-in-string/","q":567,"k":"lc:permutation-in-string"},
+ {"n":48,"t":"Find All Anagrams in a String","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-all-anagrams-in-a-string/","q":438,"k":"lc:find-all-anagrams-in-a-string"}]}]},
+{"n":"6.2","t":"Variable-Size Window","pats":[
+{"n":"6.2.1","t":"Longest Valid Window (shrink on violation)","p":[
+ {"n":49,"t":"Longest Substring Without Repeating Characters","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-substring-without-repeating-characters/","q":3,"k":"lc:longest-substring-without-repeating-characters"},
+ {"n":50,"t":"Max Consecutive Ones III","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/max-consecutive-ones-iii/","q":1004,"k":"lc:max-consecutive-ones-iii"},
+ {"n":51,"t":"Longest Repeating Character Replacement","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-repeating-character-replacement/","q":424,"k":"lc:longest-repeating-character-replacement"}]},
+{"n":"6.2.2","t":"Shortest Valid Window (shrink while valid)","p":[
+ {"n":52,"t":"Minimum Size Subarray Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/minimum-size-subarray-sum/","q":209,"k":"lc:minimum-size-subarray-sum"},
+ {"n":53,"t":"Minimum Window Substring","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/minimum-window-substring/","q":76,"k":"lc:minimum-window-substring"}]},
+{"n":"6.2.3","t":"Count Subarrays (add window length)","p":[
+ {"n":54,"t":"Subarray Product Less Than K","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/subarray-product-less-than-k/","q":713,"k":"lc:subarray-product-less-than-k"}]},
+{"n":"6.2.4","t":"Exactly K = AtMost(K) − AtMost(K − 1)","p":[
+ {"n":55,"t":"Count Number of Nice Subarrays","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/count-number-of-nice-subarrays/","q":1248,"k":"lc:count-number-of-nice-subarrays"},
+ {"n":56,"t":"Subarrays with K Different Integers","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/subarrays-with-k-different-integers/","q":992,"k":"lc:subarrays-with-k-different-integers"}]}]}]},
+{"n":"07","t":"Prefix Sum & Difference Array","subs":[
+{"n":"7.1","t":"1D Prefix Sums","pats":[
+{"n":"7.1.1","t":"Range Sum Queries","p":[
+ {"n":57,"t":"Range Sum Query - Immutable","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/range-sum-query-immutable/","q":303,"k":"lc:range-sum-query-immutable"},
+ {"n":58,"t":"Find Pivot Index","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/find-pivot-index/","q":724,"k":"lc:find-pivot-index"}]},
+{"n":"7.1.2","t":"Prefix Sum + HashMap (count subarrays)","p":[
+ {"n":59,"t":"Subarray Sum Equals K","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/subarray-sum-equals-k/","q":560,"k":"lc:subarray-sum-equals-k"},
+ {"n":60,"t":"Subarray Sums Divisible by K","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/subarray-sums-divisible-by-k/","q":974,"k":"lc:subarray-sums-divisible-by-k"}]},
+{"n":"7.1.3","t":"Prefix Sum + First-Occurrence Map (longest)","p":[
+ {"n":61,"t":"Contiguous Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/contiguous-array/","q":525,"k":"lc:contiguous-array"},
+ {"n":62,"t":"Continuous Subarray Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/continuous-subarray-sum/","q":523,"k":"lc:continuous-subarray-sum"}]},
+{"n":"7.1.5","t":"Prefix & Suffix Arrays (product / max)","p":[
+ {"n":63,"t":"Product of Array Except Self","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/product-of-array-except-self/","q":238,"k":"lc:product-of-array-except-self"}]}]},
+{"n":"7.2","t":"2D Prefix Sums","pats":[
+{"n":"7.2.1","t":"Submatrix Sum Queries","p":[
+ {"n":64,"t":"Range Sum Query 2D - Immutable","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/range-sum-query-2d-immutable/","q":304,"k":"lc:range-sum-query-2d-immutable"}]}]},
+{"n":"7.3","t":"Difference Arrays","pats":[
+{"n":"7.3.1","t":"1D Difference Array (range updates)","p":[
+ {"n":65,"t":"Corporate Flight Bookings","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/corporate-flight-bookings/","q":1109,"k":"lc:corporate-flight-bookings"}]}]}]},
+{"n":"08","t":"Binary Search","subs":[
+{"n":"8.1","t":"Search in Sorted Space","pats":[
+{"n":"8.1.1","t":"Classic Binary Search","p":[
+ {"n":66,"t":"Binary Search","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/binary-search/","q":704,"k":"lc:binary-search"}]},
+{"n":"8.1.2","t":"Lower & Upper Bound (first true)","p":[
+ {"n":67,"t":"First Bad Version","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/first-bad-version/","q":278,"k":"lc:first-bad-version"},
+ {"n":68,"t":"Find First and Last Position of Element in Sorted Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/","q":34,"k":"lc:find-first-and-last-position-of-element-in-sorted-array"}]},
+{"n":"8.1.3","t":"Rotated Sorted Array","p":[
+ {"n":69,"t":"Find Minimum in Rotated Sorted Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/","q":153,"k":"lc:find-minimum-in-rotated-sorted-array"},
+ {"n":70,"t":"Search in Rotated Sorted Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/search-in-rotated-sorted-array/","q":33,"k":"lc:search-in-rotated-sorted-array"}]},
+{"n":"8.1.4","t":"Peak Finding (search on slope)","p":[
+ {"n":71,"t":"Find Peak Element","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-peak-element/","q":162,"k":"lc:find-peak-element"}]},
+{"n":"8.1.5","t":"Search on Index Property","p":[
+ {"n":72,"t":"Single Element in a Sorted Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/single-element-in-a-sorted-array/","q":540,"k":"lc:single-element-in-a-sorted-array"},
+ {"n":73,"t":"Median of Two Sorted Arrays","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/median-of-two-sorted-arrays/","q":4,"k":"lc:median-of-two-sorted-arrays"}]},
+{"n":"8.1.6","t":"Sorted Matrix Search","p":[
+ {"n":74,"t":"Search a 2D Matrix","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/search-a-2d-matrix/","q":74,"k":"lc:search-a-2d-matrix"},
+ {"n":75,"t":"Search a 2D Matrix II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/search-a-2d-matrix-ii/","q":240,"k":"lc:search-a-2d-matrix-ii"}]}]},
+{"n":"8.2","t":"Binary Search on Answer","pats":[
+{"n":"8.2.1","t":"Monotonic Feasibility (min time / speed / divisor)","p":[
+ {"n":76,"t":"Sqrt(x)","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/sqrtx/","q":69,"k":"lc:sqrtx"}]},
+{"n":"8.2.2","t":"Minimize the Maximum","p":[
+ {"n":77,"t":"Koko Eating Bananas","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/koko-eating-bananas/","q":875,"k":"lc:koko-eating-bananas"},
+ {"n":78,"t":"Capacity To Ship Packages Within D Days","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/","q":1011,"k":"lc:capacity-to-ship-packages-within-d-days"},
+ {"n":79,"t":"Split Array Largest Sum","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/split-array-largest-sum/","q":410,"k":"lc:split-array-largest-sum"}]},
+{"n":"8.2.3","t":"Maximize the Minimum","p":[
+ {"n":80,"t":"Magnetic Force Between Two Balls","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/magnetic-force-between-two-balls/","q":1552,"k":"lc:magnetic-force-between-two-balls"}]},
+{"n":"8.2.4","t":"K-th Smallest by Counting","p":[
+ {"n":81,"t":"Kth Smallest Element in a Sorted Matrix","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/","q":378,"k":"lc:kth-smallest-element-in-a-sorted-matrix"}]}]}]},
+{"n":"09","t":"Strings","subs":[
+{"n":"9.1","t":"String Fundamentals","pats":[
+{"n":"9.1.1","t":"Word Parsing & Reversal","p":[
+ {"n":82,"t":"Reverse Words in a String","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/reverse-words-in-a-string/","q":151,"k":"lc:reverse-words-in-a-string"}]},
+{"n":"9.1.2","t":"Parsing & Conversion (state machines)","p":[
+ {"n":83,"t":"Roman to Integer","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/roman-to-integer/","q":13,"k":"lc:roman-to-integer"},
+ {"n":84,"t":"String to Integer (atoi)","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/string-to-integer-atoi/","q":8,"k":"lc:string-to-integer-atoi"}]},
+{"n":"9.1.3","t":"Prefix Comparison","p":[
+ {"n":85,"t":"Longest Common Prefix","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/longest-common-prefix/","q":14,"k":"lc:longest-common-prefix"}]}]},
+{"n":"9.2","t":"Palindromes","pats":[
+{"n":"9.2.1","t":"Expand Around Center / Manacher","p":[
+ {"n":86,"t":"Longest Palindromic Substring","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-palindromic-substring/","q":5,"k":"lc:longest-palindromic-substring"},
+ {"n":87,"t":"Palindromic Substrings","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/palindromic-substrings/","q":647,"k":"lc:palindromic-substrings"}]}]},
+{"n":"9.3","t":"Pattern Matching","pats":[
+{"n":"9.3.2","t":"KMP (prefix function / LPS)","p":[
+ {"n":88,"t":"Find the Index of the First Occurrence in a String","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/","q":28,"k":"lc:find-the-index-of-the-first-occurrence-in-a-string"}]}]}]},
+{"n":"10","t":"Recursion & Backtracking","subs":[
+{"n":"10.2","t":"Generate & Enumerate","pats":[
+{"n":"10.2.1","t":"Subsets (pick / skip)","p":[
+ {"n":89,"t":"Subsets","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/subsets/","q":78,"k":"lc:subsets"},
+ {"n":90,"t":"Subsets II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/subsets-ii/","q":90,"k":"lc:subsets-ii"}]},
+{"n":"10.2.2","t":"Combinations & Combination Sum","p":[
+ {"n":91,"t":"Combination Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/combination-sum/","q":39,"k":"lc:combination-sum"},
+ {"n":92,"t":"Combination Sum II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/combination-sum-ii/","q":40,"k":"lc:combination-sum-ii"}]},
+{"n":"10.2.3","t":"Permutations (swap / used[])","p":[
+ {"n":93,"t":"Permutations","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/permutations/","q":46,"k":"lc:permutations"},
+ {"n":94,"t":"Permutations II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/permutations-ii/","q":47,"k":"lc:permutations-ii"}]},
+{"n":"10.2.4","t":"Constrained Generation","p":[
+ {"n":95,"t":"Letter Combinations of a Phone Number","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/letter-combinations-of-a-phone-number/","q":17,"k":"lc:letter-combinations-of-a-phone-number"},
+ {"n":96,"t":"Generate Parentheses","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/generate-parentheses/","q":22,"k":"lc:generate-parentheses"}]},
+{"n":"10.2.5","t":"String Partitioning","p":[
+ {"n":97,"t":"Palindrome Partitioning","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/palindrome-partitioning/","q":131,"k":"lc:palindrome-partitioning"}]}]},
+{"n":"10.3","t":"Search with Pruning","pats":[
+{"n":"10.3.1","t":"Grid Path Backtracking (mark / unmark)","p":[
+ {"n":98,"t":"Word Search","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/word-search/","q":79,"k":"lc:word-search"}]},
+{"n":"10.3.2","t":"Constraint Placement (N-Queens, Sudoku)","p":[
+ {"n":99,"t":"N-Queens","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/n-queens/","q":51,"k":"lc:n-queens"},
+ {"n":100,"t":"Sudoku Solver","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/sudoku-solver/","q":37,"k":"lc:sudoku-solver"}]}]}]},
+{"n":"11","t":"Bit Manipulation","subs":[
+{"n":"11.1","t":"Bit Basics","pats":[
+{"n":"11.1.1","t":"Check / Set / Clear / Count Bits","p":[
+ {"n":101,"t":"Number of 1 Bits","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/number-of-1-bits/","q":191,"k":"lc:number-of-1-bits"},
+ {"n":102,"t":"Power of Two","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/power-of-two/","q":231,"k":"lc:power-of-two"}]},
+{"n":"11.1.2","t":"Lowest Set Bit & n & (n − 1)","p":[
+ {"n":103,"t":"Counting Bits","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/counting-bits/","q":338,"k":"lc:counting-bits"}]},
+{"n":"11.1.3","t":"Bit Reversal & Complement","p":[
+ {"n":104,"t":"Reverse Bits","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/reverse-bits/","q":190,"k":"lc:reverse-bits"}]}]},
+{"n":"11.2","t":"XOR Techniques","pats":[
+{"n":"11.2.1","t":"XOR Cancellation (pairs vanish)","p":[
+ {"n":105,"t":"Single Number","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/single-number/","q":136,"k":"lc:single-number"}]},
+{"n":"11.2.3","t":"Per-bit Counting & Group Split","p":[
+ {"n":106,"t":"Single Number III","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/single-number-iii/","q":260,"k":"lc:single-number-iii"}]}]}]},
+{"n":"12","t":"Linked List","subs":[
+{"n":"12.1","t":"Fundamentals","pats":[
+{"n":"12.1.2","t":"Dummy (Sentinel) Node","p":[
+ {"n":107,"t":"Add Two Numbers","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/add-two-numbers/","q":2,"k":"lc:add-two-numbers"}]}]},
+{"n":"12.2","t":"Reversal","pats":[
+{"n":"12.2.1","t":"Full Reversal","p":[
+ {"n":108,"t":"Reverse Linked List","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/reverse-linked-list/","q":206,"k":"lc:reverse-linked-list"},
+ {"n":109,"t":"Palindrome Linked List","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/palindrome-linked-list/","q":234,"k":"lc:palindrome-linked-list"}]},
+{"n":"12.2.2","t":"Partial / k-Group Reversal","p":[
+ {"n":110,"t":"Reverse Linked List II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/reverse-linked-list-ii/","q":92,"k":"lc:reverse-linked-list-ii"},
+ {"n":111,"t":"Reverse Nodes in k-Group","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/reverse-nodes-in-k-group/","q":25,"k":"lc:reverse-nodes-in-k-group"}]}]},
+{"n":"12.3","t":"Fast & Slow Pointers","pats":[
+{"n":"12.3.1","t":"Find the Middle","p":[
+ {"n":112,"t":"Middle of the Linked List","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/middle-of-the-linked-list/","q":876,"k":"lc:middle-of-the-linked-list"}]},
+{"n":"12.3.2","t":"Cycle & Intersection (Floyd)","p":[
+ {"n":113,"t":"Linked List Cycle","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/linked-list-cycle/","q":141,"k":"lc:linked-list-cycle"},
+ {"n":114,"t":"Intersection of Two Linked Lists","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/intersection-of-two-linked-lists/","q":160,"k":"lc:intersection-of-two-linked-lists"},
+ {"n":115,"t":"Linked List Cycle II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/linked-list-cycle-ii/","q":142,"k":"lc:linked-list-cycle-ii"}]},
+{"n":"12.3.3","t":"Gap Pointers (k-th from end)","p":[
+ {"n":116,"t":"Remove Nth Node From End of List","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/remove-nth-node-from-end-of-list/","q":19,"k":"lc:remove-nth-node-from-end-of-list"}]}]},
+{"n":"12.4","t":"Restructuring","pats":[
+{"n":"12.4.2","t":"Merge & Splice","p":[
+ {"n":117,"t":"Merge Two Sorted Lists","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/merge-two-sorted-lists/","q":21,"k":"lc:merge-two-sorted-lists"}]},
+{"n":"12.4.3","t":"Deep Copy & Flatten","p":[
+ {"n":118,"t":"Copy List with Random Pointer","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/copy-list-with-random-pointer/","q":138,"k":"lc:copy-list-with-random-pointer"},
+ {"n":119,"t":"Flatten Linked List","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/flattening-a-linked-list/1","k":"gfg:flattening-a-linked-list"}]}]},
+{"n":"12.5","t":"Design","pats":[
+{"n":"12.5.1","t":"HashMap + Doubly Linked List","p":[
+ {"n":120,"t":"LRU Cache","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/lru-cache/","q":146,"k":"lc:lru-cache"}]}]}]},
+{"n":"13","t":"Stack & Queue","subs":[
+{"n":"13.1","t":"Stack Patterns","pats":[
+{"n":"13.1.1","t":"Balanced Parentheses","p":[
+ {"n":121,"t":"Valid Parentheses","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/valid-parentheses/","q":20,"k":"lc:valid-parentheses"},
+ {"n":122,"t":"Minimum Remove to Make Valid Parentheses","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/minimum-remove-to-make-valid-parentheses/","q":1249,"k":"lc:minimum-remove-to-make-valid-parentheses"},
+ {"n":123,"t":"Longest Valid Parentheses","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/longest-valid-parentheses/","q":32,"k":"lc:longest-valid-parentheses"}]},
+{"n":"13.1.2","t":"Adjacent Cancellation (stack as undo)","p":[
+ {"n":124,"t":"Asteroid Collision","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/asteroid-collision/","q":735,"k":"lc:asteroid-collision"}]},
+{"n":"13.1.3","t":"Expression Evaluation","p":[
+ {"n":125,"t":"Evaluate Reverse Polish Notation","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/evaluate-reverse-polish-notation/","q":150,"k":"lc:evaluate-reverse-polish-notation"},
+ {"n":126,"t":"Basic Calculator II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/basic-calculator-ii/","q":227,"k":"lc:basic-calculator-ii"},
+ {"n":127,"t":"Decode String","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/decode-string/","q":394,"k":"lc:decode-string"}]},
+{"n":"13.1.4","t":"Stack & Queue Design","p":[
+ {"n":128,"t":"Implement Queue using Stacks","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/implement-queue-using-stacks/","q":232,"k":"lc:implement-queue-using-stacks"},
+ {"n":129,"t":"Min Stack","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/min-stack/","q":155,"k":"lc:min-stack"}]}]}]},
+{"n":"14","t":"Monotonic Stack & Deque","subs":[
+{"n":"14.1","t":"Monotonic Stack","pats":[
+{"n":"14.1.1","t":"Next Greater / Smaller Element","p":[
+ {"n":130,"t":"Next Greater Element I","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/next-greater-element-i/","q":496,"k":"lc:next-greater-element-i"},
+ {"n":131,"t":"Daily Temperatures","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/daily-temperatures/","q":739,"k":"lc:daily-temperatures"},
+ {"n":132,"t":"Next Greater Element II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/next-greater-element-ii/","q":503,"k":"lc:next-greater-element-ii"}]},
+{"n":"14.1.2","t":"Previous Greater / Span","p":[
+ {"n":133,"t":"Online Stock Span","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/online-stock-span/","q":901,"k":"lc:online-stock-span"}]},
+{"n":"14.1.3","t":"Largest Rectangle (nearest smaller boundaries)","p":[
+ {"n":134,"t":"Largest Rectangle in Histogram","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/largest-rectangle-in-histogram/","q":84,"k":"lc:largest-rectangle-in-histogram"},
+ {"n":135,"t":"Maximal Rectangle","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/maximal-rectangle/","q":85,"k":"lc:maximal-rectangle"}]},
+{"n":"14.1.4","t":"Contribution via Previous / Next Smaller","p":[
+ {"n":136,"t":"Sum of Subarray Minimums","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/sum-of-subarray-minimums/","q":907,"k":"lc:sum-of-subarray-minimums"}]},
+{"n":"14.1.5","t":"Lexicographic Greedy (remove to minimize)","p":[
+ {"n":137,"t":"Remove K Digits","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/remove-k-digits/","q":402,"k":"lc:remove-k-digits"}]}]},
+{"n":"14.2","t":"Monotonic Deque","pats":[
+{"n":"14.2.1","t":"Sliding Window Max / Min","p":[
+ {"n":138,"t":"Sliding Window Maximum","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/sliding-window-maximum/","q":239,"k":"lc:sliding-window-maximum"}]}]}]},
+{"n":"15","t":"Heap / Priority Queue","subs":[
+{"n":"15.1","t":"Selection","pats":[
+{"n":"15.1.1","t":"Top-K with a Size-K Heap","p":[
+ {"n":139,"t":"Kth Largest Element in a Stream","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/kth-largest-element-in-a-stream/","q":703,"k":"lc:kth-largest-element-in-a-stream"},
+ {"n":140,"t":"Top K Frequent Words","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/top-k-frequent-words/","q":692,"k":"lc:top-k-frequent-words"}]},
+{"n":"15.1.2","t":"Repeated Extract-Max Simulation","p":[
+ {"n":141,"t":"Last Stone Weight","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/last-stone-weight/","q":1046,"k":"lc:last-stone-weight"}]}]},
+{"n":"15.2","t":"Merging & Streaming","pats":[
+{"n":"15.2.1","t":"K-way Merge","p":[
+ {"n":142,"t":"Merge k Sorted Lists","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/merge-k-sorted-lists/","q":23,"k":"lc:merge-k-sorted-lists"}]},
+{"n":"15.2.2","t":"Two Heaps (running median)","p":[
+ {"n":143,"t":"Find Median from Data Stream","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/find-median-from-data-stream/","q":295,"k":"lc:find-median-from-data-stream"}]}]},
+{"n":"15.3","t":"Scheduling","pats":[
+{"n":"15.3.1","t":"Frequency-based Arrangement","p":[
+ {"n":144,"t":"Reorganize String","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/reorganize-string/","q":767,"k":"lc:reorganize-string"},
+ {"n":145,"t":"Task Scheduler","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/task-scheduler/","q":621,"k":"lc:task-scheduler"}]},
+{"n":"15.3.3","t":"Greedy with Regret (swap out the worst)","p":[
+ {"n":146,"t":"Furthest Building You Can Reach","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/furthest-building-you-can-reach/","q":1642,"k":"lc:furthest-building-you-can-reach"}]}]}]},
+{"n":"16","t":"Greedy","subs":[
+{"n":"16.1","t":"Sort-then-Greedy","pats":[
+{"n":"16.1.1","t":"Matching Two Sorted Lists","p":[
+ {"n":147,"t":"Assign Cookies","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/assign-cookies/","q":455,"k":"lc:assign-cookies"}]},
+{"n":"16.1.2","t":"Best Value First (ratio / unit value)","p":[
+ {"n":148,"t":"Fractional Knapsack","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/fractional-knapsack-1587115620/1","k":"gfg:fractional-knapsack-1587115620"}]},
+{"n":"16.1.3","t":"Exchange Argument Ordering","p":[
+ {"n":149,"t":"Job Sequencing Problem","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/job-sequencing-problem-1587115620/1","k":"gfg:job-sequencing-problem-1587115620"}]}]},
+{"n":"16.2","t":"Scan Greedy","pats":[
+{"n":"16.2.1","t":"Farthest Reach (Jump Game)","p":[
+ {"n":150,"t":"Jump Game","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/jump-game/","q":55,"k":"lc:jump-game"},
+ {"n":151,"t":"Jump Game II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/jump-game-ii/","q":45,"k":"lc:jump-game-ii"}]},
+{"n":"16.2.2","t":"Running Balance & Reset","p":[
+ {"n":152,"t":"Gas Station","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/gas-station/","q":134,"k":"lc:gas-station"}]},
+{"n":"16.2.4","t":"Two-Pass Sweep (left & right constraints)","p":[
+ {"n":153,"t":"Candy","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/candy/","q":135,"k":"lc:candy"}]},
+{"n":"16.2.5","t":"Balance Counter for Parentheses","p":[
+ {"n":154,"t":"Valid Parenthesis String","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/valid-parenthesis-string/","q":678,"k":"lc:valid-parenthesis-string"}]}]}]},
+{"n":"17","t":"Intervals","subs":[
+{"n":"17.1","t":"Interval Fundamentals","pats":[
+{"n":"17.1.1","t":"Merge Overlapping Intervals","p":[
+ {"n":155,"t":"Merge Intervals","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/merge-intervals/","q":56,"k":"lc:merge-intervals"},
+ {"n":156,"t":"Insert Interval","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/insert-interval/","q":57,"k":"lc:insert-interval"}]},
+{"n":"17.1.2","t":"Overlap Check & Intersection","p":[
+ {"n":157,"t":"Interval List Intersections","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/interval-list-intersections/","q":986,"k":"lc:interval-list-intersections"}]}]},
+{"n":"17.2","t":"Interval Scheduling","pats":[
+{"n":"17.2.1","t":"Activity Selection (max non-overlapping)","p":[
+ {"n":158,"t":"Non-overlapping Intervals","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/non-overlapping-intervals/","q":435,"k":"lc:non-overlapping-intervals"},
+ {"n":159,"t":"Minimum Number of Arrows to Burst Balloons","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/","q":452,"k":"lc:minimum-number-of-arrows-to-burst-balloons"}]},
+{"n":"17.2.2","t":"Minimum Resources (meeting rooms / platforms)","p":[
+ {"n":160,"t":"Minimum Platforms","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/minimum-platforms-1587115620/1","k":"gfg:minimum-platforms-1587115620"},
+ {"n":161,"t":"Divide Intervals Into Minimum Number of Groups","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/divide-intervals-into-minimum-number-of-groups/","q":2406,"k":"lc:divide-intervals-into-minimum-number-of-groups"}]}]}]},
+{"n":"18","t":"Binary Trees","subs":[
+{"n":"18.1","t":"Traversals","pats":[
+{"n":"18.1.1","t":"DFS Orders (pre / in / post)","p":[
+ {"n":162,"t":"Binary Tree Preorder Traversal","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/binary-tree-preorder-traversal/","q":144,"k":"lc:binary-tree-preorder-traversal"},
+ {"n":163,"t":"Binary Tree Inorder Traversal","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/binary-tree-inorder-traversal/","q":94,"k":"lc:binary-tree-inorder-traversal"}]},
+{"n":"18.1.2","t":"Level Order (BFS)","p":[
+ {"n":164,"t":"Binary Tree Level Order Traversal","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/binary-tree-level-order-traversal/","q":102,"k":"lc:binary-tree-level-order-traversal"},
+ {"n":165,"t":"Binary Tree Zigzag Level Order Traversal","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/","q":103,"k":"lc:binary-tree-zigzag-level-order-traversal"}]},
+{"n":"18.1.3","t":"Tree Views (left / right / top / bottom / vertical)","p":[
+ {"n":166,"t":"Binary Tree Right Side View","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/binary-tree-right-side-view/","q":199,"k":"lc:binary-tree-right-side-view"},
+ {"n":167,"t":"Top View of Binary Tree","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/top-view-of-binary-tree/1","k":"gfg:top-view-of-binary-tree"},
+ {"n":168,"t":"Vertical Order Traversal of a Binary Tree","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/","q":987,"k":"lc:vertical-order-traversal-of-a-binary-tree"}]},
+{"n":"18.1.4","t":"Level Indexing & Width","p":[
+ {"n":169,"t":"Maximum Width of Binary Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/maximum-width-of-binary-tree/","q":662,"k":"lc:maximum-width-of-binary-tree"}]}]},
+{"n":"18.2","t":"Bottom-up DFS (return values)","pats":[
+{"n":"18.2.1","t":"Height & Balance","p":[
+ {"n":170,"t":"Maximum Depth of Binary Tree","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/maximum-depth-of-binary-tree/","q":104,"k":"lc:maximum-depth-of-binary-tree"},
+ {"n":171,"t":"Balanced Binary Tree","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/balanced-binary-tree/","q":110,"k":"lc:balanced-binary-tree"}]},
+{"n":"18.2.2","t":"Diameter-style (combine two children)","p":[
+ {"n":172,"t":"Diameter of Binary Tree","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/diameter-of-binary-tree/","q":543,"k":"lc:diameter-of-binary-tree"},
+ {"n":173,"t":"Binary Tree Maximum Path Sum","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/binary-tree-maximum-path-sum/","q":124,"k":"lc:binary-tree-maximum-path-sum"}]},
+{"n":"18.2.3","t":"Structural Comparison","p":[
+ {"n":174,"t":"Same Tree","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/same-tree/","q":100,"k":"lc:same-tree"},
+ {"n":175,"t":"Invert Binary Tree","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/invert-binary-tree/","q":226,"k":"lc:invert-binary-tree"}]}]},
+{"n":"18.3","t":"Top-down DFS (pass state down)","pats":[
+{"n":"18.3.1","t":"Root-to-Leaf Paths","p":[
+ {"n":176,"t":"Path Sum II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/path-sum-ii/","q":113,"k":"lc:path-sum-ii"}]}]},
+{"n":"18.4","t":"Ancestors","pats":[
+{"n":"18.4.1","t":"Lowest Common Ancestor","p":[
+ {"n":177,"t":"Lowest Common Ancestor of a Binary Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/","q":236,"k":"lc:lowest-common-ancestor-of-a-binary-tree"}]}]},
+{"n":"18.5","t":"Construction & Serialization","pats":[
+{"n":"18.5.1","t":"Build from Traversals","p":[
+ {"n":178,"t":"Construct Binary Tree from Preorder and Inorder Traversal","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/","q":105,"k":"lc:construct-binary-tree-from-preorder-and-inorder-traversal"}]},
+{"n":"18.5.2","t":"Serialize & Encode Subtrees","p":[
+ {"n":179,"t":"Serialize and Deserialize Binary Tree","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/serialize-and-deserialize-binary-tree/","q":297,"k":"lc:serialize-and-deserialize-binary-tree"}]},
+{"n":"18.5.3","t":"In-place Transformation","p":[
+ {"n":180,"t":"Flatten Binary Tree to Linked List","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/flatten-binary-tree-to-linked-list/","q":114,"k":"lc:flatten-binary-tree-to-linked-list"}]}]},
+{"n":"18.6","t":"Trees as Graphs","pats":[
+{"n":"18.6.1","t":"Parent Map + BFS (distance K)","p":[
+ {"n":181,"t":"All Nodes Distance K in Binary Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/","q":863,"k":"lc:all-nodes-distance-k-in-binary-tree"},
+ {"n":182,"t":"Burning Tree","l":"H","s":"GFG","u":"https://www.geeksforgeeks.org/problems/burning-tree/1","k":"gfg:burning-tree"}]}]}]},
+{"n":"19","t":"Binary Search Trees","subs":[
+{"n":"19.1","t":"BST Operations","pats":[
+{"n":"19.1.1","t":"Search / Insert / Delete","p":[
+ {"n":183,"t":"Insert into a Binary Search Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/insert-into-a-binary-search-tree/","q":701,"k":"lc:insert-into-a-binary-search-tree"},
+ {"n":184,"t":"Delete Node in a BST","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/delete-node-in-a-bst/","q":450,"k":"lc:delete-node-in-a-bst"}]},
+{"n":"19.1.2","t":"Range Pruning with Bounds","p":[
+ {"n":185,"t":"Lowest Common Ancestor of a Binary Search Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/","q":235,"k":"lc:lowest-common-ancestor-of-a-binary-search-tree"},
+ {"n":186,"t":"Construct Binary Search Tree from Preorder Traversal","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/construct-binary-search-tree-from-preorder-traversal/","q":1008,"k":"lc:construct-binary-search-tree-from-preorder-traversal"}]}]},
+{"n":"19.2","t":"Inorder Is Sorted","pats":[
+{"n":"19.2.1","t":"Inorder Traversal Tricks","p":[
+ {"n":187,"t":"Kth Smallest Element in a BST","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/kth-smallest-element-in-a-bst/","q":230,"k":"lc:kth-smallest-element-in-a-bst"},
+ {"n":188,"t":"Validate Binary Search Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/validate-binary-search-tree/","q":98,"k":"lc:validate-binary-search-tree"},
+ {"n":189,"t":"Recover Binary Search Tree","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/recover-binary-search-tree/","q":99,"k":"lc:recover-binary-search-tree"}]},
+{"n":"19.2.2","t":"BST Iterator & Two Pointers on a BST","p":[
+ {"n":190,"t":"Two Sum IV - Input is a BST","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/two-sum-iv-input-is-a-bst/","q":653,"k":"lc:two-sum-iv-input-is-a-bst"},
+ {"n":191,"t":"Binary Search Tree Iterator","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/binary-search-tree-iterator/","q":173,"k":"lc:binary-search-tree-iterator"}]}]}]},
+{"n":"20","t":"Graphs","subs":[
+{"n":"20.1","t":"Traversal","pats":[
+{"n":"20.1.1","t":"BFS / DFS & Connected Components","p":[
+ {"n":192,"t":"Number of Provinces","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/number-of-provinces/","q":547,"k":"lc:number-of-provinces"},
+ {"n":193,"t":"Clone Graph","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/clone-graph/","q":133,"k":"lc:clone-graph"}]},
+{"n":"20.1.2","t":"Grid Flood Fill (islands)","p":[
+ {"n":194,"t":"Flood Fill","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/flood-fill/","q":733,"k":"lc:flood-fill"},
+ {"n":195,"t":"Number of Islands","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/number-of-islands/","q":200,"k":"lc:number-of-islands"}]},
+{"n":"20.1.3","t":"Boundary DFS","p":[
+ {"n":196,"t":"Surrounded Regions","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/surrounded-regions/","q":130,"k":"lc:surrounded-regions"}]},
+{"n":"20.1.4","t":"Multi-source BFS","p":[
+ {"n":197,"t":"Rotting Oranges","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/rotting-oranges/","q":994,"k":"lc:rotting-oranges"},
+ {"n":198,"t":"01 Matrix","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/01-matrix/","q":542,"k":"lc:01-matrix"}]},
+{"n":"20.1.5","t":"Shortest Path in Unweighted Graphs","p":[
+ {"n":199,"t":"Shortest Path in Binary Matrix","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/shortest-path-in-binary-matrix/","q":1091,"k":"lc:shortest-path-in-binary-matrix"},
+ {"n":200,"t":"Word Ladder","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/word-ladder/","q":127,"k":"lc:word-ladder"}]}]},
+{"n":"20.2","t":"Cycles & Bipartite","pats":[
+{"n":"20.2.1","t":"Cycle in an Undirected Graph","p":[
+ {"n":201,"t":"Undirected Graph Cycle","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/detect-cycle-in-an-undirected-graph/1","k":"gfg:detect-cycle-in-an-undirected-graph"}]},
+{"n":"20.2.2","t":"Cycle in a Directed Graph (3-color DFS)","p":[
+ {"n":202,"t":"Course Schedule","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/course-schedule/","q":207,"k":"lc:course-schedule"},
+ {"n":203,"t":"Find Eventual Safe States","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-eventual-safe-states/","q":802,"k":"lc:find-eventual-safe-states"}]},
+{"n":"20.2.3","t":"Bipartite Check (2-coloring)","p":[
+ {"n":204,"t":"Is Graph Bipartite?","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/is-graph-bipartite/","q":785,"k":"lc:is-graph-bipartite"}]}]},
+{"n":"20.3","t":"Topological Sort","pats":[
+{"n":"20.3.1","t":"Kahn's Algorithm (BFS on in-degrees)","p":[
+ {"n":205,"t":"Course Schedule II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/course-schedule-ii/","q":210,"k":"lc:course-schedule-ii"}]},
+{"n":"20.3.3","t":"Ordering from Constraints","p":[
+ {"n":206,"t":"Alien Dictionary","l":"H","s":"GFG","u":"https://www.geeksforgeeks.org/problems/alien-dictionary/1","k":"gfg:alien-dictionary"}]}]},
+{"n":"20.4","t":"Shortest Paths (weighted)","pats":[
+{"n":"20.4.1","t":"Dijkstra","p":[
+ {"n":207,"t":"Network Delay Time","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/network-delay-time/","q":743,"k":"lc:network-delay-time"},
+ {"n":208,"t":"Path With Minimum Effort","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/path-with-minimum-effort/","q":1631,"k":"lc:path-with-minimum-effort"}]},
+{"n":"20.4.3","t":"Dijkstra with Extra State / Path Counting","p":[
+ {"n":209,"t":"Cheapest Flights Within K Stops","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/cheapest-flights-within-k-stops/","q":787,"k":"lc:cheapest-flights-within-k-stops"}]},
+{"n":"20.4.4","t":"Bellman–Ford & Negative Cycles","p":[
+ {"n":210,"t":"Bellman Ford","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/distance-from-the-source-bellman-ford-algorithm/1","k":"gfg:distance-from-the-source-bellman-ford-algorithm"}]},
+{"n":"20.4.5","t":"Floyd–Warshall (all pairs)","p":[
+ {"n":211,"t":"Find the City With the Smallest Number of Neighbors at a Threshold Distance","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance/","q":1334,"k":"lc:find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance"}]}]},
+{"n":"20.5","t":"Minimum Spanning Tree","pats":[
+{"n":"20.5.1","t":"Kruskal / Prim","p":[
+ {"n":212,"t":"Min Cost to Connect All Points","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/min-cost-to-connect-all-points/","q":1584,"k":"lc:min-cost-to-connect-all-points"}]}]},
+{"n":"20.6","t":"Disjoint Set Union","pats":[
+{"n":"20.6.1","t":"Union-Find Components","p":[
+ {"n":213,"t":"Number of Operations to Make Network Connected","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/number-of-operations-to-make-network-connected/","q":1319,"k":"lc:number-of-operations-to-make-network-connected"},
+ {"n":214,"t":"Accounts Merge","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/accounts-merge/","q":721,"k":"lc:accounts-merge"}]}]},
+{"n":"20.7","t":"Advanced Graph Algorithms","pats":[
+{"n":"20.7.1","t":"Bridges & Articulation Points (Tarjan)","p":[
+ {"n":215,"t":"Critical Connections in a Network","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/critical-connections-in-a-network/","q":1192,"k":"lc:critical-connections-in-a-network"}]},
+{"n":"20.7.2","t":"Strongly Connected Components","p":[
+ {"n":216,"t":"Count Strongly Connected Components","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/strongly-connected-components-kosarajus-algo/1","k":"gfg:strongly-connected-components-kosarajus-algo"}]}]}]},
+{"n":"21","t":"Dynamic Programming","subs":[
+{"n":"21.1","t":"1D DP","pats":[
+{"n":"21.1.1","t":"Linear Recurrence (climbing stairs)","p":[
+ {"n":217,"t":"Climbing Stairs","l":"E","s":"LeetCode","u":"https://leetcode.com/problems/climbing-stairs/","q":70,"k":"lc:climbing-stairs"},
+ {"n":218,"t":"Decode Ways","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/decode-ways/","q":91,"k":"lc:decode-ways"}]},
+{"n":"21.1.2","t":"Take / Skip Adjacent (House Robber)","p":[
+ {"n":219,"t":"House Robber","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/house-robber/","q":198,"k":"lc:house-robber"},
+ {"n":220,"t":"House Robber II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/house-robber-ii/","q":213,"k":"lc:house-robber-ii"}]},
+{"n":"21.1.3","t":"Word Break / Segmentation","p":[
+ {"n":221,"t":"Word Break","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/word-break/","q":139,"k":"lc:word-break"}]}]},
+{"n":"21.2","t":"Grid DP","pats":[
+{"n":"21.2.1","t":"Grid Paths (count / min cost)","p":[
+ {"n":222,"t":"Unique Paths","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/unique-paths/","q":62,"k":"lc:unique-paths"},
+ {"n":223,"t":"Minimum Path Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/minimum-path-sum/","q":64,"k":"lc:minimum-path-sum"}]},
+{"n":"21.2.2","t":"Triangle & Falling Paths","p":[
+ {"n":224,"t":"Triangle","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/triangle/","q":120,"k":"lc:triangle"}]},
+{"n":"21.2.3","t":"Square Submatrices","p":[
+ {"n":225,"t":"Maximal Square","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/maximal-square/","q":221,"k":"lc:maximal-square"}]},
+{"n":"21.2.4","t":"Grid DP with an Extra Dimension","p":[
+ {"n":226,"t":"Cherry Pickup II","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/cherry-pickup-ii/","q":1463,"k":"lc:cherry-pickup-ii"}]}]},
+{"n":"21.3","t":"Knapsack","pats":[
+{"n":"21.3.1","t":"0/1 Knapsack & Subset Sum","p":[
+ {"n":227,"t":"0 - 1 Knapsack Problem","l":"M","s":"GFG","u":"https://www.geeksforgeeks.org/problems/0-1-knapsack-problem0945/1","k":"gfg:0-1-knapsack-problem0945"},
+ {"n":228,"t":"Partition Equal Subset Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/partition-equal-subset-sum/","q":416,"k":"lc:partition-equal-subset-sum"},
+ {"n":229,"t":"Target Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/target-sum/","q":494,"k":"lc:target-sum"}]},
+{"n":"21.3.2","t":"Unbounded Knapsack (Coin Change)","p":[
+ {"n":230,"t":"Coin Change","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/coin-change/","q":322,"k":"lc:coin-change"},
+ {"n":231,"t":"Coin Change II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/coin-change-ii/","q":518,"k":"lc:coin-change-ii"}]}]},
+{"n":"21.4","t":"String DP","pats":[
+{"n":"21.4.1","t":"Longest Common Subsequence Family","p":[
+ {"n":232,"t":"Longest Common Subsequence","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-common-subsequence/","q":1143,"k":"lc:longest-common-subsequence"},
+ {"n":233,"t":"Shortest Common Supersequence","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/shortest-common-supersequence/","q":1092,"k":"lc:shortest-common-supersequence"}]},
+{"n":"21.4.2","t":"Edit Distance & Matching","p":[
+ {"n":234,"t":"Edit Distance","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/edit-distance/","q":72,"k":"lc:edit-distance"},
+ {"n":235,"t":"Wildcard Matching","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/wildcard-matching/","q":44,"k":"lc:wildcard-matching"}]},
+{"n":"21.4.3","t":"Palindromic DP","p":[
+ {"n":236,"t":"Longest Palindromic Subsequence","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-palindromic-subsequence/","q":516,"k":"lc:longest-palindromic-subsequence"},
+ {"n":237,"t":"Palindrome Partitioning II","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/palindrome-partitioning-ii/","q":132,"k":"lc:palindrome-partitioning-ii"}]},
+{"n":"21.4.4","t":"Counting Distinct Subsequences","p":[
+ {"n":238,"t":"Distinct Subsequences","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/distinct-subsequences/","q":115,"k":"lc:distinct-subsequences"}]}]},
+{"n":"21.5","t":"Longest Increasing Subsequence","pats":[
+{"n":"21.5.1","t":"LIS (O(n²) and patience sorting)","p":[
+ {"n":239,"t":"Longest Increasing Subsequence","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-increasing-subsequence/","q":300,"k":"lc:longest-increasing-subsequence"}]},
+{"n":"21.5.2","t":"Chain Variants (sort + LIS)","p":[
+ {"n":240,"t":"Longest String Chain","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/longest-string-chain/","q":1048,"k":"lc:longest-string-chain"}]}]},
+{"n":"21.6","t":"State Machine DP","pats":[
+{"n":"21.6.1","t":"Buy & Sell Stock","p":[
+ {"n":241,"t":"Best Time to Buy and Sell Stock II","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/","q":122,"k":"lc:best-time-to-buy-and-sell-stock-ii"},
+ {"n":242,"t":"Best Time to Buy and Sell Stock with Cooldown","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/","q":309,"k":"lc:best-time-to-buy-and-sell-stock-with-cooldown"},
+ {"n":243,"t":"Best Time to Buy and Sell Stock III","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/","q":123,"k":"lc:best-time-to-buy-and-sell-stock-iii"}]}]},
+{"n":"21.7","t":"Interval & Partition DP","pats":[
+{"n":"21.7.1","t":"Interval DP (try every split point)","p":[
+ {"n":244,"t":"Matrix Chain Multiplication","l":"H","s":"GFG","u":"https://www.geeksforgeeks.org/problems/matrix-chain-multiplication0303/1","k":"gfg:matrix-chain-multiplication0303"},
+ {"n":245,"t":"Burst Balloons","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/burst-balloons/","q":312,"k":"lc:burst-balloons"}]},
+{"n":"21.7.2","t":"Partition DP (cut an array into parts)","p":[
+ {"n":246,"t":"Partition Array for Maximum Sum","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/partition-array-for-maximum-sum/","q":1043,"k":"lc:partition-array-for-maximum-sum"}]}]}]},
+{"n":"22","t":"Tries","subs":[
+{"n":"22.1","t":"Prefix Trees","pats":[
+{"n":"22.1.1","t":"Trie Basics (insert / search / startsWith)","p":[
+ {"n":247,"t":"Implement Trie (Prefix Tree)","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/implement-trie-prefix-tree/","q":208,"k":"lc:implement-trie-prefix-tree"}]},
+{"n":"22.1.3","t":"Trie + DFS (wildcards, boards, streams)","p":[
+ {"n":248,"t":"Design Add and Search Words Data Structure","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/design-add-and-search-words-data-structure/","q":211,"k":"lc:design-add-and-search-words-data-structure"},
+ {"n":249,"t":"Word Search II","l":"H","s":"LeetCode","u":"https://leetcode.com/problems/word-search-ii/","q":212,"k":"lc:word-search-ii"}]}]},
+{"n":"22.2","t":"Binary Tries","pats":[
+{"n":"22.2.1","t":"Max-XOR Bitwise Trie","p":[
+ {"n":250,"t":"Maximum XOR of Two Numbers in an Array","l":"M","s":"LeetCode","u":"https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/","q":421,"k":"lc:maximum-xor-of-two-numbers-in-an-array"}]}]}]}]}
