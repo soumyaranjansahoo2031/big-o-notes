@@ -626,11 +626,17 @@ function viewActivity() {
   const uMax = Math.max(1, ...uList.map(s => studyOf(s[UR])));
   const uAvg = uList.length ? Math.round(uList.reduce((n, s) => n + studyOf(s[UR]), 0) / uList.length) : 0;
   const uOn = uList.filter(s => studyOf(s[UR]) > 0).length;
+  // Seven at a time, most study time first; ‹ › page through the rest.
+  const USE_PER = 7, uPages = Math.max(1, Math.ceil(uList.length / USE_PER));
+  const uPg = V.usePage = Math.min(Math.max(0, V.usePage || 0), uPages - 1), uFrom = uPg * USE_PER, uShown = uList.slice(uFrom, uFrom + USE_PER);
+  const uPager = uPages > 1 ? `<div class="pf-pg"><span class="mono">${uShown.length > 1 ? `${uFrom + 1}–${uFrom + uShown.length}` : uFrom + 1} of ${uList.length}</span>
+    <button type="button" class="pf-pgb" data-act="usePg" data-d="-1" aria-label="Previous page"${uPg === 0 ? ' disabled' : ''}>${icon('chevl')}</button>
+    <button type="button" class="pf-pgb" data-act="usePg" data-d="1" aria-label="Next page"${uPg === uPages - 1 ? ' disabled' : ''}>${icon('chev')}</button></div>` : '';
   const uSeg = `<div class="seg" role="tablist" aria-label="Period">${[['d1', 'Today'], ['d7', '7 days'], ['d30', '30 days']].map(([k, l]) => `<button class="${UR === k ? 'on' : ''}" role="tab" aria-selected="${UR === k}" data-act="useR" data-v="${k}">${l}</button>`).join('')}</div>`;
   const mostly = by => Object.entries(by).filter(([k, v]) => k !== 'test' && v >= 60).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${esc(SEC[k] || k)} <span class="muted">${durShort(v)}</span>`).join(' · ') || '<span class="muted">–</span>';
-  const timeSec = `<section class="act-sec"><div class="section-head"><h2>Time on the site</h2>${uSeg}</div>
+  const timeSec = `<section class="act-sec"><div class="section-head"><h2>Time on the site</h2><div class="row" style="gap:12px">${uPager}${uSeg}</div></div>
     <p class="muted use-note">Average study time <b>${fmtDur(uAvg)}</b> per student · ${uOn} of ${uList.length} studied. Counted only while the site's tab is open, in front and in use: 2 minutes with no scroll, key or tap stops the count. Study time leaves out time in tests.${D.usage && D.usage.since ? ` Tracking since ${esc(fmtDay(D.usage.since, { day: 'numeric', month: 'short' }))}.` : ' Tracking has just started.'}</p>
-    ${uList.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th>Student</th><th data-tip="Time on the site outside tests, counted only while the tab is open, in front and in use.">Study time</th><th class="r" data-tip="Time on the site while taking a test.">In tests</th><th class="r" data-tip="Days with any study time, out of the days in this period.">Days active</th><th data-tip="The sections where they spent the most study time.">Mostly on</th></tr></thead><tbody>${uList.map(s => { const x = s[UR], st = studyOf(x); return `<tr class="click${st ? '' : ' use-zero'}" data-href="#/student/${encodeURIComponent(s.roll)}">
+    ${uList.length ? `<div class="card table-wrap"><table class="table stackable"><thead><tr><th>Student</th><th data-tip="Time on the site outside tests, counted only while the tab is open, in front and in use.">Study time</th><th class="r" data-tip="Time on the site while taking a test.">In tests</th><th class="r" data-tip="Days with any study time, out of the days in this period.">Days active</th><th data-tip="The sections where they spent the most study time.">Mostly on</th></tr></thead><tbody>${uShown.map(s => { const x = s[UR], st = studyOf(x); return `<tr class="click${st ? '' : ' use-zero'}" data-href="#/student/${encodeURIComponent(s.roll)}">
       <td data-l="Student"><div class="who-cell">${avatar(s.name, 'sm')}<div><b>${esc(s.name)}</b><small class="mono">${esc(s.roll)}${s.hall ? ` · ${esc(hallName(s.hall))}` : ''}</small></div></div></td>
       <td data-l="Study time"><div class="row" style="gap:10px;flex-wrap:nowrap"><span style="font-family:var(--mono);min-width:86px;font-size:13px">${fmtDur(st)}</span><span class="progress" style="flex:1;min-width:60px"><i style="width:${st / uMax * 100}%"></i></span></div></td>
       <td data-l="In tests" class="r">${fmtDur(x.test)}</td>
@@ -1690,7 +1696,13 @@ $app.addEventListener('click', async e => {
   if (a === 'setfilter') { V.setFilter = b.dataset.f; render(); return; }
   if (a === 'actF') { V.actF = b.dataset.v; render(); return; }
   if (a === 'actMore') { V.actMore = !V.actMore; render(); return; }
-  if (a === 'useR') { V.useR = b.dataset.v; render(); return; }
+  if (a === 'useR') { V.useR = b.dataset.v; V.usePage = 0; render(); return; }
+  if (a === 'usePg') {
+    V.usePage = (V.usePage || 0) + Number(b.dataset.d); render();
+    const n = document.querySelector(`[data-act="usePg"][data-d="${b.dataset.d}"]:not([disabled])`) || document.querySelector('[data-act="usePg"]:not([disabled])');
+    if (n) n.focus({ preventScroll: true });
+    return;
+  }
   if (Sheet.onClick(b, a)) return;
   if (a === 'delAct' || a === 'delActDay') {
     const sure = await askConfirm(a === 'delAct'
