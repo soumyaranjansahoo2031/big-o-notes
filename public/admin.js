@@ -960,16 +960,18 @@ function viewAnalysis() {
   // Answer keys still hidden from students: open them now if you want (asks twice).
   const unlockBar = T.lockedN ? `<section class="card pad unlock-ctl">
       <span class="unlock-ico">${icon('lock')}</span>
-      <div class="unlock-t"><b>Answer keys are hidden from ${T.lockedN} student${T.lockedN === 1 ? '' : 's'} until ${esc(clock(T.lockedUntil))}</b>
+      <div class="unlock-t"><b>Answer keys are hidden from ${T.lockedN} student${T.lockedN === 1 ? '' : 's'} until ${esc(dayClock(T.lockedUntil))}</b>
         <small>They open by themselves when the test closes. Unlock now to show answer keys and analysis to everyone who has submitted${liveN ? `. <span style="color:var(--warn)">${liveN} ${liveN === 1 ? 'is' : 'are'} still taking it and will see theirs as soon as they submit.</span>` : '.'}</small></div>
       ${armed('unlockKeys', `${icon('lock')}Unlock answer keys now`, 'Click again to unlock', 'btn-primary btn-sm')}
     </section>`
-    : T.unlockedAt ? `<p class="note ok">Answer keys unlocked at ${esc(clock(T.unlockedAt))}. Students see their answers and explanations.</p>` : '';
+    : T.unlockedAt ? `<p class="note ok">Answer keys unlocked on ${esc(dayClock(T.unlockedAt))}. Students see their answers and explanations.</p>` : '';
   return shell(head1, `${paperTabs}${liveP}${kpis}${unlockBar}${where}${qTable}${studentsT}${missedBlock}`);
 }
 
 /* Live control on a test's analysis page: add time to students taking it, reopen a finished attempt. */
 const clock = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+/** "Sat, 29 Nov at 7:58:40 PM" */
+const dayClock = t => `${new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} at ${clock(t)}`;
 const leftTxt = t => { const s = Math.max(0, Math.round((t - Date.now()) / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left`; };
 function livePanel(D, R) {
   const live = R.mine.filter(s => s.state === 'started' && s.deadline);
