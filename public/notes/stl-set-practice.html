@@ -1,0 +1,323 @@
+<!-- Practice questions: Set and Unordered Set (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Each problem: statement, samples (.nt-io), a hint and a solution. The samples are checked against the solution code. -->
+<p>The problems go from counting distinct values to nearest-value queries on a changing set, each adding one idea. Try each one first, and open the hint only when you are stuck.</p>
+
+<h2 id="p1">1. Distinct Numbers</h2>
+<p class="nt-lc"><a href="https://cses.fi/problemset/task/1621" target="_blank" rel="noopener">CSES 1621 · Distinct Numbers</a></p>
+<p>Read <code>n</code> numbers. Print how many different values there are.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 2 × 10^5, 1 ≤ each number ≤ 10^9 · <b>Idea:</b> distinct count</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+2 3 2 2 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+7 1000000000 7 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>A set ignores a value it already holds. What is its size after you insert everything?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Insert every number into a <code>set</code>; duplicates are dropped, so the answer is <code>s.size()</code>. O(n log n). An <code>unordered_set</code> looks faster, but CSES has tests built to make many values fall into the same bucket, and then it gets TLE. A <code>set</code> (or sorting and counting changes) is always safe.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    set&lt;int&gt; s;
+    for (int i = 0; i &lt; n; i++) {
+        int x;
+        cin &gt;&gt; x;
+        s.insert(x);                   // a repeat changes nothing
+    }
+    cout &lt;&lt; s.size() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p2">2. Contains Duplicate</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/contains-duplicate/" target="_blank" rel="noopener">LeetCode 217 · Contains Duplicate</a></p>
+<p>Read <code>n</code> numbers. Print <code>YES</code> if some value appears at least twice, otherwise <code>NO</code>.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^5, −10^9 ≤ each number ≤ 10^9 · <b>Idea:</b> seen before?</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 2 3 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>YES</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 2 3 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>NO</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Walk through the numbers once. Before you remember a number, ask whether you already remember it.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Keep an <code>unordered_set</code> of the numbers so far. If the current number is already in it, that is a duplicate. Otherwise insert it. O(n) on average, and it stops at the first repeat.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto &amp;x : a) cin &gt;&gt; x;
+    unordered_set&lt;int&gt; seen;
+    seen.reserve(n);
+    bool dup = false;
+    for (int x : a) {
+        if (seen.count(x)) { dup = true; break; }   // check first...
+        seen.insert(x);                             // ...then remember it
+    }
+    cout &lt;&lt; (dup ? "YES" : "NO") &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p3">3. Intersection of Two Arrays</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/intersection-of-two-arrays/" target="_blank" rel="noopener">LeetCode 349 · Intersection of Two Arrays</a></p>
+<p>Read <code>n</code> and n numbers, then <code>m</code> and m numbers. Print every value that appears in both arrays, once each, in increasing order, separated by spaces. Print <code>-1</code> if there is none.</p>
+<p><b>Limits:</b> 1 ≤ n, m ≤ 1000, 0 ≤ each number ≤ 1000 · <b>Idea:</b> one array in a set, scan the other</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 2 2 1
+2
+2 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+4 9 5
+5
+9 4 9 8 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>4 9</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Put the first array in a set. While scanning the second, where do you collect the common values so that each appears once and they come out sorted?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Build <code>set A</code> from the first array. For each value of the second array that is in A, insert it into a second set <code>common</code>; that set removes repeats and keeps the values sorted, so printing it is enough. O((n + m) log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, m;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto &amp;x : a) cin &gt;&gt; x;
+    cin &gt;&gt; m;
+    vector&lt;int&gt; b(m);
+    for (auto &amp;x : b) cin &gt;&gt; x;
+
+    set&lt;int&gt; A(a.begin(), a.end()), common;
+    for (int x : b)
+        if (A.count(x)) common.insert(x);   // a repeat in b is dropped here
+    if (common.empty()) { cout &lt;&lt; -1 &lt;&lt; "\n"; return 0; }
+    for (int x : common) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p4">4. Difference of Two Arrays</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/find-the-difference-of-two-arrays/" target="_blank" rel="noopener">LeetCode 2215 · Find the Difference of Two Arrays</a></p>
+<p>Read <code>n</code> and <code>m</code>, then <code>n</code> numbers of the first array and <code>m</code> numbers of the second. On the first line print, in increasing order and without repeats, the values that are in the first array but not in the second. On the second line print the values in the second but not in the first. Print <code>-</code> for an empty line.</p>
+<p><b>Limits:</b> 1 ≤ n, m ≤ 1000, −1000 ≤ each number ≤ 1000 · <b>Idea:</b> two sets, check membership both ways</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3 3
+1 2 3
+2 4 6</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 3
+4 6</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4 4
+1 2 3 3
+1 1 2 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3
+-</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Put each array into a set: the repeats disappear and the values come out sorted. Then walk one set and ask the other “do you have this?”.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>A <code>set</code> per array removes the repeats (3, 3 → 3) and keeps the values in order, so no extra sort is needed. Walk the first set and keep each value the second set does not <code>count</code>, then the same the other way. Each <code>count</code> is O(log n), so the whole thing is O((n + m) log(n + m)).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+void printOnly(const set&lt;int&gt;&amp; a, const set&lt;int&gt;&amp; b) {   // values of a that b does not have
+    vector&lt;int&gt; out;
+    for (int x : a)
+        if (!b.count(x)) out.push_back(x);
+    if (out.empty()) { cout &lt;&lt; "-\n"; return; }
+    for (int i = 0; i &lt; (int)out.size(); i++) cout &lt;&lt; out[i] &lt;&lt; (i + 1 &lt; (int)out.size() ? " " : "\n");
+}
+
+int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    set&lt;int&gt; a, b;
+    for (int i = 0; i &lt; n; i++) { int x; cin &gt;&gt; x; a.insert(x); }
+    for (int i = 0; i &lt; m; i++) { int x; cin &gt;&gt; x; b.insert(x); }
+    printOnly(a, b);
+    printOnly(b, a);
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p5">5. Longest Substring Without Repeating Characters</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/longest-substring-without-repeating-characters/" target="_blank" rel="noopener">LeetCode 3 · Longest Substring Without Repeating Characters</a></p>
+<p>Read a string <code>s</code> (no spaces). Print the length of the longest substring (contiguous part) in which no character appears twice.</p>
+<p><b>Limits:</b> 1 ≤ |s| ≤ 5 × 10^4 · <b>Idea:</b> sliding window + set</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>abcabcbb</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>pwwkew</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Keep a window [l, r] with all characters different, and a set of the characters inside it. When s[r] is already in the set, which end of the window must move?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Move r one step at a time. While s[r] is already in the window, remove s[l] and move l right. Then add s[r] and update the best length. Each character enters and leaves the set at most once, so it is O(n log 26) = O(n). For “pwwkew” the longest window is “wke”.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s;
+    cin &gt;&gt; s;
+    set&lt;char&gt; win;
+    int best = 0;
+    for (int l = 0, r = 0; r &lt; (int)s.size(); r++) {
+        while (win.count(s[r])) win.erase(s[l++]);   // shrink until s[r] is new
+        win.insert(s[r]);
+        best = max(best, r - l + 1);
+    }
+    cout &lt;&lt; best &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p6">6. Contains Duplicate II</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/contains-duplicate-ii/" target="_blank" rel="noopener">LeetCode 219 · Contains Duplicate II</a></p>
+<p>Read <code>n</code> and <code>k</code>, then <code>n</code> numbers. Print <code>YES</code> if there are two different indices i and j with a[i] = a[j] and |i − j| ≤ k, otherwise <code>NO</code>.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^5, 0 ≤ k ≤ 10^5, −10^9 ≤ each number ≤ 10^9 · <b>Idea:</b> a set of the last k values</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4 3
+1 2 3 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>YES</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6 2
+1 2 3 1 2 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>NO</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>When you stand at index i, only the k values just before it can pair with a[i]. Keep exactly those in a set.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>The set holds a[i − k] … a[i − 1]. At index i, if a[i] is in it, answer YES. Otherwise insert a[i] and, once the set has more than k values, erase a[i − k], which is now too far away. The set never holds a repeat (we would have stopped), so erasing by value removes exactly one element. O(n) on average.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;int&gt; a(n);
+    for (auto &amp;x : a) cin &gt;&gt; x;
+    unordered_set&lt;int&gt; win;
+    bool ok = false;
+    for (int i = 0; i &lt; n &amp;&amp; !ok; i++) {
+        if (win.count(a[i])) ok = true;
+        win.insert(a[i]);
+        if ((int)win.size() &gt; k) win.erase(a[i - k]);   // keep only the last k values
+    }
+    cout &lt;&lt; (ok ? "YES" : "NO") &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p7">7. Concert Tickets</h2>
+<p class="nt-lc"><a href="https://cses.fi/problemset/task/1091" target="_blank" rel="noopener">CSES 1091 · Concert Tickets</a></p>
+<p>Read <code>n</code> and <code>m</code>, then the prices of n tickets, then the maximum price each of m customers will pay. Customers come in order; each buys the most expensive ticket that costs at most their maximum, and that ticket is gone. For each customer print the price paid on its own line, or <code>-1</code> if no ticket fits.</p>
+<p><b>Limits:</b> 1 ≤ n, m ≤ 2 × 10^5, 1 ≤ prices ≤ 10^9 · <b>Idea:</b> multiset floor + erase one copy</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5 3
+5 3 7 8 5
+4 8 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3
+8
+-1</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3 4
+10 10 2
+10 10 10 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>10
+10
+2
+-1</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Prices can repeat, and each sale removes one ticket. “Most expensive ticket ≤ t” is the floor of t. Which container gives the floor and keeps copies?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Put the prices in a <code>multiset</code>. For a customer with budget t, <code>it = upper_bound(t)</code> is the first price &gt; t; if it is <code>begin()</code>, nothing fits. Otherwise the ticket is <code>prev(it)</code>: print it and erase <b>that iterator</b>, which removes one copy. Writing <code>erase(price)</code> would sell every ticket with that price at once, and <code>std::upper_bound</code> instead of the member would be O(n) per customer and TLE. O((n + m) log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, m;
+    cin &gt;&gt; n &gt;&gt; m;
+    multiset&lt;int&gt; tickets;
+    for (int i = 0; i &lt; n; i++) {
+        int h;
+        cin &gt;&gt; h;
+        tickets.insert(h);
+    }
+    for (int i = 0; i &lt; m; i++) {
+        int t;
+        cin &gt;&gt; t;
+        auto it = tickets.upper_bound(t);       // first price &gt; t
+        if (it == tickets.begin()) {
+            cout &lt;&lt; -1 &lt;&lt; "\n";
+        } else {
+            --it;                               // largest price &lt;= t
+            cout &lt;&lt; *it &lt;&lt; "\n";
+            tickets.erase(it);                  // remove ONE ticket
+        }
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p8">8. Traffic Lights</h2>
+<p class="nt-lc"><a href="https://cses.fi/problemset/task/1163" target="_blank" rel="noopener">CSES 1163 · Traffic Lights</a></p>
+<p>A street has positions 0 … x and no traffic lights. Read <code>x</code> and <code>n</code>, then n distinct positions where lights are added one by one. After each addition, print the length of the longest part of the street with no light inside it. Print the n answers on one line.</p>
+<p><b>Limits:</b> 1 ≤ x ≤ 10^9, 1 ≤ n ≤ 2 × 10^5, 0 &lt; each position &lt; x · <b>Idea:</b> set for neighbours + multiset of lengths</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>8 3
+3 6 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5 3 3</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>10 3
+5 7 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5 5 3</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>A new light at p splits exactly one gap, the one between its nearest lights on the left and right (floor and ceiling of p). Keep the light positions in a set and all the gap lengths in a multiset. Why must the lengths be a multiset?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Start with positions {0, x} and lengths {x}. For a new light p: <code>r = *pos.upper_bound(p)</code> is the next light, and <code>l</code> is the one before it. The gap r − l disappears and two gaps p − l and r − p appear. Different gaps can have the same length, so the lengths live in a <code>multiset</code>, and the old one is removed with <code>erase(find(r - l))</code>; plain <code>erase(r - l)</code> would delete other gaps of the same length too. The answer is the largest length, <code>*rbegin()</code>. For 8 and 3, 6, 2: gaps {3, 5} → 5, then {3, 3, 2} → 3, then {2, 1, 3, 2} → 3. O(n log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int x, n;
+    cin &gt;&gt; x &gt;&gt; n;
+    set&lt;int&gt; pos = {0, x};
+    multiset&lt;int&gt; len = {x};
+    for (int i = 0; i &lt; n; i++) {
+        int p;
+        cin &gt;&gt; p;
+        auto it = pos.upper_bound(p);           // next light to the right
+        int r = *it, l = *prev(it);             // and the one to the left
+        len.erase(len.find(r - l));             // that gap is split: remove ONE copy
+        len.insert(p - l);
+        len.insert(r - p);
+        pos.insert(p);
+        cout &lt;&lt; *len.rbegin() &lt;&lt; (i + 1 &lt; n ? " " : "\n");
+    }
+    return 0;
+}</code></pre>
+</details>

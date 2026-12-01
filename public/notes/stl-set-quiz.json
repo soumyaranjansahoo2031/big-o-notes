@@ -1,0 +1,12 @@
+{
+  "questions": [
+    { "q": "What does this print?", "code": "set<int> s = {3, 1, 3, 2, 1};\ncout << s.size();", "run": true, "o": ["5", "2", "3", "1"], "a": 2, "e": "A set keeps each value once, so it holds {1, 2, 3}: size 3." },
+    { "q": "What is std::set built on, and what does one insert cost?", "o": ["A hash table, O(1)", "A balanced binary search tree, O(log n)", "A sorted array, O(n)", "A linked list, O(1)"], "a": 1, "e": "std::set is a balanced tree (red-black). Its height stays near log₂ n, and insert walks one path from the root: O(log n)." },
+    { "q": "What does this print?", "code": "multiset<int> ms = {2, 2, 2, 5};\nms.erase(2);\ncout << ms.size();", "run": true, "o": ["1", "3", "4", "0"], "a": 0, "e": "erase by value removes ALL copies of 2, leaving only {5}. To remove one copy, write ms.erase(ms.find(2))." },
+    { "q": "Which container can find the smallest value ≥ x in O(log n), while values are still being added?", "o": ["unordered_set", "An unsorted vector", "stack", "set"], "a": 3, "e": "A set is sorted, and s.lower_bound(x) walks down the tree in O(log n). An unordered_set has no order and no lower_bound." },
+    { "q": "What does this print?", "code": "set<int> s = {10, 20, 30};\ncout << *s.lower_bound(15) << \" \" << *s.upper_bound(20);", "run": true, "o": ["10 20", "20 30", "20 20", "30 30"], "a": 1, "e": "lower_bound(15) is the first value ≥ 15, which is 20. upper_bound(20) is the first value > 20, which is 30." },
+    { "q": "Why is std::lower_bound(s.begin(), s.end(), x) slow on a set?", "o": ["It returns the wrong element", "A set is not sorted", "Set iterators move one step at a time, so each binary-search jump walks element by element: O(n)", "It copies the set first"], "a": 2, "e": "Binary search jumps to the middle, but a set iterator can only do ++ or --. The answer is right, but the walking costs O(n). The member s.lower_bound(x) is O(log n)." },
+    { "q": "What does this print?", "code": "set<int, greater<int>> s = {4, 9, 1, 9};\nfor (int x : s) cout << x << \" \";", "run": true, "o": ["9 4 1", "1 4 9", "9 9 4 1", "4 9 1"], "a": 0, "e": "greater<int> sorts from largest to smallest, and the second 9 is dropped because it is still a set." },
+    { "q": "A multiset ms holds {7, 7, 7}. Which line removes exactly one 7?", "o": ["ms.erase(7);", "ms.erase(ms.begin(), ms.end());", "ms.count(7)--;", "ms.erase(ms.find(7));"], "a": 3, "e": "find returns an iterator to one copy, and erase by iterator removes just that element. ms.erase(7) removes all three." }
+  ]
+}

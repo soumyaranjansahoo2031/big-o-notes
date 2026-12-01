@@ -1,0 +1,188 @@
+{
+  "questions": [
+    {
+      "k": "concept",
+      "q": "For a vector v, where does v.end() point?",
+      "o": [
+        "At the last element",
+        "One position past the last element",
+        "At the first element",
+        "At a null pointer"
+      ],
+      "a": 1,
+      "h": "A loop runs while it != v.end() and must still visit the last element.",
+      "e": "end() is a stop sign one past the last element, so [begin, end) covers every element. Reading *v.end() is undefined behaviour; the last element is v.back() or *prev(v.end())."
+    },
+    {
+      "k": "concept",
+      "q": "Why pass a big vector to a read-only function as const vector<int>& v instead of vector<int> v?",
+      "o": [
+        "const vectors are sorted automatically",
+        "A vector cannot be passed by value",
+        "A reference lets the function resize the caller's vector",
+        "By value copies all n elements on every call; a reference copies nothing"
+      ],
+      "a": 3,
+      "h": "What happens to the n elements when a function receives its own copy?",
+      "e": "Passing by value is O(n) per call, which adds up fast in a loop or recursion. const & is O(1) and the const stops the function from changing the caller's data by accident."
+    },
+    {
+      "k": "code",
+      "q": "v is already sorted. Which line goes in the blank to remove its duplicates?",
+      "code": "sort(v.begin(), v.end());\n____",
+      "o": [
+        "v.erase(unique(v.begin(), v.end()), v.end());",
+        "unique(v.begin(), v.end());",
+        "v.erase(unique(v.begin(), v.end()));",
+        "v.erase(v.begin(), unique(v.begin(), v.end()));"
+      ],
+      "a": 0,
+      "mono": true,
+      "h": "unique returns where the kept part ends. What should happen to everything after it?",
+      "e": "unique moves one copy of each value to the front and returns the end of that part; erase then cuts the tail from there to v.end(). unique alone leaves the size unchanged, erase(it) removes only one element, and the last option deletes the values you wanted to keep."
+    },
+    {
+      "k": "code",
+      "q": "Which arguments go in the blank to sort v in decreasing order?",
+      "code": "sort(____);",
+      "o": [
+        "v.end(), v.begin()",
+        "v.begin(), v.end(), less<int>()",
+        "v.rbegin(), v.end()",
+        "v.begin(), v.end(), greater<int>()"
+      ],
+      "a": 3,
+      "mono": true,
+      "h": "The third argument decides which of two elements comes first.",
+      "e": "greater<int>() says a comes before b when a > b, so the largest is first. less<int>() is the normal increasing order, a reversed range is not valid, and rbegin() cannot be paired with end()."
+    },
+    {
+      "k": "code",
+      "q": "Which arguments go in the blank to make a grid of n rows and m columns, every cell -1?",
+      "code": "vector<vector<int>> g(____);",
+      "o": [
+        "n, m, -1",
+        "n, vector<int>(m, -1)",
+        "n * m, -1",
+        "m, vector<int>(n, -1)"
+      ],
+      "a": 1,
+      "mono": true,
+      "h": "The outer vector holds n copies of one row.",
+      "e": "The outer vector has n elements, each a vector<int>(m, -1): a row of m cells. The last option swaps rows and columns, and n * m, -1 does not even give a vector of vectors."
+    },
+    {
+      "k": "debug",
+      "q": "This code should fill v with 0, 1, 4, 9, …, (n − 1)². It writes out of range and may crash. What is wrong?",
+      "code": "vector<int> v;\nv.reserve(n);\nfor (int i = 0; i < n; i++) v[i] = i * i;",
+      "o": [
+        "reserve only books memory; the size is still 0, so v[i] is out of range. Use resize(n), or push_back",
+        "i * i overflows",
+        "The loop should start at i = 1",
+        "It should be reserve(n + 1)"
+      ],
+      "a": 0,
+      "h": "What is v.size() right after reserve(n)?",
+      "e": "reserve changes the capacity, not the size, and [] never checks the index. resize(n) (or vector<int> v(n)) creates n real elements; with reserve, add them with push_back."
+    },
+    {
+      "k": "debug",
+      "q": "This function should double every element of the caller's vector, but the caller sees no change. What is the fix?",
+      "code": "void doubleAll(vector<int> v) {\n    for (auto x : v) x *= 2;\n}",
+      "drive": "vector<int> a = {1, 2, 3};\ndoubleAll(a);\ncout << a[0];",
+      "expect": "1",
+      "o": [
+        "Write x = x * 2 instead of x *= 2",
+        "Use int instead of auto in the loop",
+        "Both the parameter and the loop variable are copies: use vector<int>& v and auto& x",
+        "Add return v; at the end"
+      ],
+      "a": 2,
+      "h": "Count the copies: one when the function is called, one for each loop step.",
+      "e": "vector<int> v is a copy of the caller's vector, and auto x is a copy of each element. Both must be references for the change to reach the caller."
+    },
+    {
+      "k": "debug",
+      "q": "v holds 10^5 values, each up to 10^9. This function returns a wrong total, sometimes negative. What is the fix?",
+      "code": "long long total(const vector<int>& v) {\n    return accumulate(v.begin(), v.end(), 0);\n}",
+      "o": [
+        "Change the return type to unsigned int",
+        "Start at 0LL so the running sum is a long long",
+        "Pass v by value",
+        "Use count instead of accumulate"
+      ],
+      "a": 1,
+      "h": "Which type does accumulate use for the running sum?",
+      "e": "The running sum has the type of the start value. With 0 it is int and overflows long before 10^14; the long long return type only converts the already-wrong result."
+    },
+    {
+      "k": "edge",
+      "q": "v is empty. What happens when this loop runs?",
+      "code": "vector<int> v;\nfor (int i = 0; i < v.size() - 1; i++) cout << v[i];",
+      "o": [
+        "Nothing: the loop runs 0 times",
+        "It does not compile",
+        "v.size() is unsigned, so 0 − 1 wraps to a huge number and the loop reads far out of range",
+        "It prints -1"
+      ],
+      "a": 2,
+      "h": "What type does size() return, and what is 0 − 1 in that type?",
+      "e": "size() is an unsigned type, so v.size() - 1 is about 1.8 × 10^19 and i < that stays true. Write (int)v.size() - 1, or loop with i + 1 < v.size()."
+    },
+    {
+      "k": "edge",
+      "q": "v = {2, 4, 6}. What does lower_bound(v.begin(), v.end(), 7) return?",
+      "o": [
+        "An iterator to 6, the closest value",
+        "v.begin()",
+        "-1",
+        "v.end(), so check for it before reading *it"
+      ],
+      "a": 3,
+      "h": "lower_bound looks for the first element ≥ 7.",
+      "e": "No element is ≥ 7, so it returns v.end(). Reading *v.end() is undefined behaviour, so always compare with v.end() first."
+    },
+    {
+      "k": "edge",
+      "q": "What does this print?",
+      "code": "vector<int> v = {1, 2, 1, 2};\nv.erase(unique(v.begin(), v.end()), v.end());\ncout << v.size();",
+      "drive": "vector<int> v = {1, 2, 1, 2};\nv.erase(unique(v.begin(), v.end()), v.end());\ncout << v.size();",
+      "expect": "4",
+      "o": [
+        "4",
+        "2",
+        "1",
+        "0"
+      ],
+      "a": 0,
+      "h": "unique only looks at neighbours.",
+      "e": "No two equal values are next to each other, so unique removes nothing and the size stays 4. Sort first to get 1 1 2 2 → 1 2."
+    },
+    {
+      "k": "complexity",
+      "q": "v has n elements. What does v.insert(v.begin(), x) cost?",
+      "o": [
+        "O(1)",
+        "O(log n)",
+        "O(n)",
+        "O(n log n)"
+      ],
+      "a": 2,
+      "h": "The elements are stored side by side. What has to happen to make room at index 0?",
+      "e": "Every one of the n elements shifts one place right. Only the end of a vector is cheap; for many inserts at the front, use a deque."
+    },
+    {
+      "k": "complexity",
+      "q": "You sort n numbers once, then answer q queries “how many are ≤ x” with upper_bound. What is the total time?",
+      "o": [
+        "O(n · q)",
+        "O((n + q) log n)",
+        "O(q log q)",
+        "O(n + q)"
+      ],
+      "a": 1,
+      "h": "Add the cost of the sort to q binary searches.",
+      "e": "The sort is O(n log n) and each upper_bound is O(log n), so O(n log n + q log n). Counting with a loop per query would be O(n · q)."
+    }
+  ]
+}

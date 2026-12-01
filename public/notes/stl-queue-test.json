@@ -1,0 +1,191 @@
+{
+  "questions": [
+    {
+      "k": "concept",
+      "q": "You need to add and remove elements at both ends, and also read element i, all in O(1). Which container fits?",
+      "o": [
+        "queue",
+        "stack",
+        "deque",
+        "priority_queue"
+      ],
+      "a": 2,
+      "h": "Which one is open at both ends and still has []?",
+      "e": "A deque has push_front, push_back, pop_front and pop_back in O(1), plus d[i]. A queue only adds at the back and removes from the front, and has no []."
+    },
+    {
+      "k": "concept",
+      "q": "Why does the sliding-window-maximum deque store indices instead of values?",
+      "o": [
+        "To tell when the front has left the window (its index ≤ i − k)",
+        "Indices take less memory than values",
+        "A deque cannot hold negative numbers",
+        "To make pop_back() run in O(1)"
+      ],
+      "a": 0,
+      "h": "How would you know that the front value belongs to an element that is no longer in the window?",
+      "e": "A value alone doesn't say where the element was, so you can't tell whether it is still inside the window. An index does: dq.front() <= i - k means it has expired. The value is still easy to read as a[dq.front()]."
+    },
+    {
+      "k": "code",
+      "q": "This loop should print and remove every element of q, oldest first. Which line goes in the blank?",
+      "code": "while (!q.empty()) {\n    ____\n    q.pop();\n}",
+      "o": [
+        "cout << q.back() << \" \";",
+        "cout << q.front() << \" \";",
+        "cout << q.pop() << \" \";",
+        "cout << q[0] << \" \";"
+      ],
+      "a": 1,
+      "mono": true,
+      "h": "pop() removes the front, so read the front before it.",
+      "e": "front() is the oldest element, the one pop() is about to remove. pop() returns void, so it can't be printed, and a queue has no []."
+    },
+    {
+      "k": "code",
+      "q": "This should declare a priority queue with the smallest element on top. Which goes in the blank?",
+      "code": "priority_queue<int, ____> pq;",
+      "o": [
+        "greater<int>",
+        "vector<int>, less<int>",
+        "int, greater<int>",
+        "vector<int>, greater<int>"
+      ],
+      "a": 3,
+      "mono": true,
+      "h": "The second argument is the container that holds the elements.",
+      "e": "The three parts are the element type, the container (vector<int>) and the comparison (greater<int> for a min-heap). less<int> is the default and gives a max-heap."
+    },
+    {
+      "k": "code",
+      "q": "This loop finds the maximum of every window of size k. Which condition goes in the blank?",
+      "code": "for (int i = 0; i < n; i++) {\n    if (!dq.empty() && dq.front() <= i - k) dq.pop_front();\n    while (!dq.empty() && ____) dq.pop_back();\n    dq.push_back(i);\n    if (i >= k - 1) res.push_back(a[dq.front()]);\n}",
+      "o": [
+        "a[dq.back()] <= a[i]",
+        "a[dq.front()] <= a[i]",
+        "dq.back() <= i - k",
+        "a[dq.back()] >= a[i]"
+      ],
+      "a": 0,
+      "mono": true,
+      "h": "Which older elements can never be a maximum once a[i] has arrived?",
+      "e": "Older elements that are not bigger than a[i] are useless, so pop them from the back. That keeps the values decreasing, and the front is the maximum. With >= the deque would increase and the front would be the minimum."
+    },
+    {
+      "k": "debug",
+      "q": "This function should return the sum of all elements in q. For q = 1, 2, 3 (front first) it returns 9 instead of 6. What is wrong?",
+      "code": "int sumAll(queue<int> q) {\n    int sum = 0;\n    while (!q.empty()) {\n        sum += q.back();\n        q.pop();\n    }\n    return sum;\n}",
+      "drive": "queue<int> q;\nq.push(1); q.push(2); q.push(3);\ncout << sumAll(q);",
+      "expect": "9",
+      "o": [
+        "The loop should run while q.size() > 1",
+        "q.pop() should come before the sum line",
+        "It reads q.back() every time, but pop() removes the front; read q.front()",
+        "sum must be a long long"
+      ],
+      "a": 2,
+      "h": "Which element does pop() remove, and which one is being added?",
+      "e": "pop() removes 1, then 2, then 3, but back() is 3 every time, so the sum is 3 + 3 + 3 = 9. Add the element that is being removed: q.front()."
+    },
+    {
+      "k": "debug",
+      "q": "This function should return the k-th largest number. For {3, 2, 1, 5, 6, 4} and k = 2 it returns 2 instead of 5. What is the fix?",
+      "code": "int kthLargest(vector<int> a, int k) {\n    priority_queue<int> pq;\n    for (int x : a) {\n        pq.push(x);\n        if ((int)pq.size() > k) pq.pop();\n    }\n    return pq.top();\n}",
+      "drive": "cout << kthLargest({3, 2, 1, 5, 6, 4}, 2);",
+      "expect": "2",
+      "o": [
+        "Pop only when the size is less than k",
+        "Use a min-heap, priority_queue<int, vector<int>, greater<int>>, so pop() throws out the smallest",
+        "Return pq.size() instead of pq.top()",
+        "Push x only when it is larger than pq.top()"
+      ],
+      "a": 1,
+      "h": "In a max-heap, which element does pop() remove?",
+      "e": "A max-heap pops the largest, so the heap keeps the k smallest, {1, 2}, and returns the 2nd smallest. A min-heap pops the smallest and keeps the k largest, {5, 6}, whose top is 5."
+    },
+    {
+      "k": "debug",
+      "q": "This function should return the maximum of every window of size k. For {5, 1, 2, 3} and k = 2 it gives 5 5 5 instead of 5 2 3. What is the fix?",
+      "code": "vector<int> windowMax(vector<int> a, int k) {\n    deque<int> dq;\n    vector<int> res;\n    for (int i = 0; i < (int)a.size(); i++) {\n        while (!dq.empty() && a[dq.back()] <= a[i]) dq.pop_back();\n        dq.push_back(i);\n        if (i >= k - 1) res.push_back(a[dq.front()]);\n    }\n    return res;\n}",
+      "drive": "for (int x : windowMax({5, 1, 2, 3}, 2)) cout << x << \" \";",
+      "expect": "5 5 5",
+      "o": [
+        "Use < instead of <= in the while loop",
+        "Push i before the while loop",
+        "Start i at k − 1",
+        "Pop the front when dq.front() <= i - k; old indices never leave"
+      ],
+      "a": 3,
+      "h": "Index 0 holds 5. When should it stop counting?",
+      "e": "Nothing removes index 0, and nothing after it is bigger, so 5 stays at the front forever. Add if (!dq.empty() && dq.front() <= i - k) dq.pop_front(); at the start of each step."
+    },
+    {
+      "k": "edge",
+      "q": "q is an empty queue<int>, and the code calls q.front(). What happens?",
+      "o": [
+        "Undefined behaviour: it may crash or give garbage, so check q.empty() first",
+        "It returns 0",
+        "It throws an exception saying the queue is empty",
+        "It returns -1"
+      ],
+      "a": 0,
+      "h": "Does std::queue check for you?",
+      "e": "front(), back() and pop() do no checks. On an empty queue the result is undefined: sometimes a crash, sometimes a random value. Guard with while (!q.empty())."
+    },
+    {
+      "k": "edge",
+      "q": "What does this print?",
+      "code": "priority_queue<pair<int, string>> pq;\npq.push({2, \"email\"});\npq.push({2, \"lunch\"});\npq.push({1, \"zoo\"});\ncout << pq.top().second;",
+      "run": true,
+      "o": [
+        "email",
+        "zoo",
+        "lunch",
+        "It doesn't compile: pairs can't be compared"
+      ],
+      "a": 2,
+      "h": "Pairs compare by first; on a tie, by second.",
+      "e": "The two pairs with first = 2 tie, so second decides: \"lunch\" > \"email\". \"zoo\" is the largest string, but its first is only 1, and first is compared before second."
+    },
+    {
+      "k": "edge",
+      "q": "In the sliding window maximum, the pop condition is changed to a[dq.back()] < a[i] (strict). For a = {7, 7, 7} and k = 2, what is printed?",
+      "code": "for (int i = 0; i < n; i++) {\n    if (!dq.empty() && dq.front() <= i - k) dq.pop_front();\n    while (!dq.empty() && a[dq.back()] < a[i]) dq.pop_back();\n    dq.push_back(i);\n    if (i >= k - 1) cout << a[dq.front()] << \" \";\n}",
+      "o": [
+        "7",
+        "7 7",
+        "7 7 7",
+        "Nothing: it crashes on equal values"
+      ],
+      "a": 1,
+      "h": "There are n − k + 1 windows. Do equal values ever make the front wrong?",
+      "e": "With <, equal values stay in the deque, so it can hold 7, 7. The front still holds a 7, and an expired front is removed, so both windows print 7. It is still correct; <= just keeps the deque shorter."
+    },
+    {
+      "k": "complexity",
+      "q": "What is the time to find the k-th largest of n numbers with a min-heap that never holds more than k + 1 elements?",
+      "o": [
+        "O(n · k)",
+        "O(n²)",
+        "O(k log n)",
+        "O(n log k)"
+      ],
+      "a": 3,
+      "h": "How big is the heap, and how many pushes and pops are there?",
+      "e": "There are n pushes and at most n pops, each O(log k) because the heap stays small. That beats sorting, O(n log n), when k is much smaller than n."
+    },
+    {
+      "k": "complexity",
+      "q": "In the monotonic-deque sliding window maximum, one step's while loop can pop many elements. What is the total time for n elements?",
+      "o": [
+        "O(n): each index is pushed once and popped at most once",
+        "O(n · k)",
+        "O(n log n)",
+        "O(n²)"
+      ],
+      "a": 0,
+      "h": "Count the pops over the whole run, not per step.",
+      "e": "A single step may pop a lot, but every index can be popped only once in total, so all the pops together are at most n. With n pushes too, the whole run is O(n)."
+    }
+  ]
+}

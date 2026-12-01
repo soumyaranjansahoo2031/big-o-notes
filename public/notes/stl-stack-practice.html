@@ -1,0 +1,319 @@
+<!-- Practice questions: Stack (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Each problem: statement, samples (.nt-io), a hint and a solution. The samples are checked against the solution code. -->
+<p>The problems go from a plain push-and-pop to the monotonic stack, each adding one idea. Try each one first, and open the hint only when you are stuck.</p>
+
+<h2 id="p1">1. Reverse a String</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/reverse-string/" target="_blank" rel="noopener">LeetCode 344 · Reverse String</a></p>
+<p>Read a string <code>s</code> with no spaces. Print it reversed, using a stack.</p>
+<p><b>Limits:</b> 1 ≤ |s| ≤ 10^5 · <b>Idea:</b> LIFO reverses</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>hello</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>olleh</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>Stack</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>kcatS</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Push every character. Which one comes off first?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>The last character pushed is the first popped, so popping everything gives the string backwards. O(n) time and O(n) extra space. (<code>reverse(s.begin(), s.end())</code> does it in place with O(1) space; the stack version shows the LIFO idea.)</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s;
+    cin &gt;&gt; s;
+    stack&lt;char&gt; st;
+    for (char c : s) st.push(c);
+    string res;
+    while (!st.empty()) {
+        res += st.top();
+        st.pop();
+    }
+    cout &lt;&lt; res &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p2">2. Valid Parentheses</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/valid-parentheses/" target="_blank" rel="noopener">LeetCode 20 · Valid Parentheses</a></p>
+<p>Read a string <code>s</code> made only of <code>()[]{}</code>. Print <code>YES</code> if every bracket is closed by the same type, in the right order, otherwise <code>NO</code>.</p>
+<p><b>Limits:</b> 1 ≤ |s| ≤ 10^4 · <b>Idea:</b> match closers with the top</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>()[]{}</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>YES</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>([)]</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>NO</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Which opening bracket must a <code>)</code> close: the first one opened, or the most recent one still open? There are three ways to fail: a mismatch, a closer with nothing open, and openers left at the end.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Push every opener. For a closer, the stack must not be empty and its top must be the matching opener; pop it. At the end the stack must be empty. In <code>([)]</code>, <code>)</code> meets <code>[</code> on top, so it fails. O(n) time and space.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s;
+    cin &gt;&gt; s;
+    stack&lt;char&gt; st;
+    bool ok = true;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') { st.push(c); continue; }
+        char want = (c == ')') ? '(' : (c == ']') ? '[' : '{';
+        if (st.empty() || st.top() != want) { ok = false; break; }
+        st.pop();
+    }
+    if (!st.empty()) ok = false;                     // openers never closed
+    cout &lt;&lt; (ok ? "YES" : "NO") &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p3">3. Backspace String Compare</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/backspace-string-compare/" target="_blank" rel="noopener">LeetCode 844 · Backspace String Compare</a></p>
+<p>Read two strings <code>s</code> and <code>t</code>, one per line, made of lowercase letters and <code>#</code>. They are typed into two text editors, where <code>#</code> is a backspace (a backspace on empty text does nothing). Print <code>YES</code> if both editors end with the same text, otherwise <code>NO</code>.</p>
+<p><b>Limits:</b> 1 ≤ |s|, |t| ≤ 200 · <b>Idea:</b> backspace pops</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>ab#c
+ad#c</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>YES</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>a#c
+b</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>NO</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Build the final text of each string. A backspace removes the most recently typed character that is still there.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Use a <code>string</code> as the stack: a letter is pushed, <code>#</code> pops if the text is not empty. The string left over is the final text, already in the right order, so just compare the two. <code>ab#c</code> and <code>ad#c</code> both become <code>ac</code>. O(|s| + |t|).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+string build(const string &amp;s) {
+    string res;                                      // a string used as a stack
+    for (char c : s) {
+        if (c != '#') res.push_back(c);
+        else if (!res.empty()) res.pop_back();       // backspace on empty text: nothing
+    }
+    return res;
+}
+
+int main() {
+    string s, t;
+    cin &gt;&gt; s &gt;&gt; t;
+    cout &lt;&lt; (build(s) == build(t) ? "YES" : "NO") &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p4">4. Remove All Adjacent Duplicates</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/" target="_blank" rel="noopener">LeetCode 1047 · Remove All Adjacent Duplicates In String</a></p>
+<p>Read a string <code>s</code> of lowercase letters. While two equal letters stand next to each other, remove both. Print the final string (an empty line if nothing is left).</p>
+<p><b>Limits:</b> 1 ≤ |s| ≤ 10^5 · <b>Idea:</b> compare with the top</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>abbaca</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>ca</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>azxxzy</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>ay</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>After <code>bb</code> disappears from <code>abbaca</code>, the two <code>a</code>s become neighbours. Which letter does each new letter need to be compared with?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Keep the letters that survive so far in a string used as a stack. If the new letter equals the top, both vanish: pop. Otherwise push it. Popping exposes the letter before, which is exactly the new neighbour, so chain removals happen for free. O(n), instead of rescanning the string after every removal.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s;
+    cin &gt;&gt; s;
+    string res;
+    for (char c : s) {
+        if (!res.empty() &amp;&amp; res.back() == c) res.pop_back();   // the pair cancels
+        else res.push_back(c);
+    }
+    cout &lt;&lt; res &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p5">5. Min Stack</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/min-stack/" target="_blank" rel="noopener">LeetCode 155 · Min Stack</a></p>
+<p>Read <code>q</code>, then <code>q</code> operations, one per line: <code>push x</code>, <code>pop</code>, <code>top</code> or <code>getMin</code>. For each <code>top</code> print the top value, and for each <code>getMin</code> print the smallest value in the stack, each on its own line. <code>pop</code>, <code>top</code> and <code>getMin</code> are only given when the stack is not empty. Every operation must be O(1).</p>
+<p><b>Limits:</b> 1 ≤ q ≤ 3 × 10^4, −2^31 ≤ x ≤ 2^31 − 1 · <b>Idea:</b> stack of pairs</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+push -2
+push 0
+push -3
+getMin
+pop
+top
+getMin</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>-3
+0
+-2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+push 3
+push 5
+getMin
+push 2
+getMin
+pop
+getMin</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3
+2
+3</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>One variable for the minimum breaks when the minimum is popped: what was the minimum before it? Let every element remember the minimum at the moment it was pushed.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Store pairs (value, minimum of everything up to this element). A push stores <code>min(x, st.top().second)</code>, so the top pair always knows the current minimum. Popping also brings back the older minimum automatically: after popping 2, the top is (5, 3) and the minimum is 3 again. Every operation is O(1).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int q;
+    cin &gt;&gt; q;
+    stack&lt;pair&lt;long long, long long&gt;&gt; st;            // (value, min up to here)
+    while (q--) {
+        string op;
+        cin &gt;&gt; op;
+        if (op == "push") {
+            long long x;
+            cin &gt;&gt; x;
+            long long m = st.empty() ? x : min(x, st.top().second);
+            st.push({x, m});
+        } else if (op == "pop") {
+            st.pop();
+        } else if (op == "top") {
+            cout &lt;&lt; st.top().first &lt;&lt; "\n";
+        } else {
+            cout &lt;&lt; st.top().second &lt;&lt; "\n";         // getMin
+        }
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p6">6. Evaluate Reverse Polish Notation</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/evaluate-reverse-polish-notation/" target="_blank" rel="noopener">LeetCode 150 · Evaluate Reverse Polish Notation</a></p>
+<p>Read <code>n</code>, then <code>n</code> tokens of a valid postfix expression. Each token is an integer or one of <code>+ - * /</code>. Division cuts toward zero, as in C++. Print the value.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^4, every number and result fits in 32 bits · <b>Idea:</b> operand stack</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+2 1 + 3 *</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>9</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>13
+10 6 9 3 + -11 * / * 17 + 5 +</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>22</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Numbers wait on a stack until an operator needs them. The operator uses the two most recent numbers. Which of them is the left operand? And is <code>-11</code> an operator?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Push numbers. For an operator, pop b (the right operand) first, then a, and push a op b. At the end one number is left: the answer. In sample 2, 6 / −132 is 0 (cut toward zero), so the result is 10 × 0 + 17 + 5 = 22. Compare a token with <code>"-"</code> exactly, so that <code>-11</code> is read as a number. O(n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    stack&lt;long long&gt; st;
+    for (int i = 0; i &lt; n; i++) {
+        string t;
+        cin &gt;&gt; t;
+        if (t != "+" &amp;&amp; t != "-" &amp;&amp; t != "*" &amp;&amp; t != "/") { st.push(stoll(t)); continue; }
+        long long b = st.top(); st.pop();            // right operand first
+        long long a = st.top(); st.pop();
+        if (t == "+") st.push(a + b);
+        else if (t == "-") st.push(a - b);
+        else if (t == "*") st.push(a * b);
+        else st.push(a / b);
+    }
+    cout &lt;&lt; st.top() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p7">7. Daily Temperatures</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/daily-temperatures/" target="_blank" rel="noopener">LeetCode 739 · Daily Temperatures</a></p>
+<p>Read <code>n</code>, then the temperatures of <code>n</code> days. For each day, print how many days you have to wait for a strictly warmer day, or 0 if no warmer day comes.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^5, 30 ≤ each temperature ≤ 100 · <b>Idea:</b> next greater element, with distances</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>8
+73 74 75 71 69 72 76 73</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 1 4 2 1 1 0 0</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+30 60 90</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 1 0</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>This is “next greater element”, but the answer is a distance, not a value. So what must the stack hold?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Keep a stack of <b>indices</b> of days still waiting for a warmer day; their temperatures decrease from bottom to top. When day i is warmer than the day on top, that day's wait is i − top: pop it and repeat, then push i. Days never popped keep 0. Day 2 (75) waits while 71, 69 and 72 arrive, and is popped by 76 on day 6: 6 − 2 = 4. Each index is pushed and popped once: O(n), against O(n²) for checking every later day.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; t(n), ans(n, 0);
+    for (auto &amp;x : t) cin &gt;&gt; x;
+    stack&lt;int&gt; st;                                   // indices still waiting
+    for (int i = 0; i &lt; n; i++) {
+        while (!st.empty() &amp;&amp; t[st.top()] &lt; t[i]) {
+            ans[st.top()] = i - st.top();            // the wait, in days
+            st.pop();
+        }
+        st.push(i);
+    }
+    for (int i = 0; i &lt; n; i++) cout &lt;&lt; ans[i] &lt;&lt; (i + 1 &lt; n ? " " : "\n");
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p8">8. Largest Rectangle in a Histogram</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/largest-rectangle-in-histogram/" target="_blank" rel="noopener">LeetCode 84 · Largest Rectangle in Histogram</a></p>
+<p>Read <code>n</code>, then the heights of <code>n</code> bars of width 1, standing side by side. Print the area of the largest rectangle that fits inside the bars.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^5, 0 ≤ each height ≤ 10^4 · <b>Idea:</b> monotonic stack on both sides</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6
+2 1 5 6 2 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>10</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>2
+2 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>4</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>The best rectangle is as tall as some bar j. How wide can a rectangle of height h[j] be? It stops at the first shorter bar on each side: the previous smaller and the next smaller element.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Keep indices with increasing heights. When bar i is shorter than the top j, then i is the next smaller bar of j, and the bar below j on the stack is its previous smaller bar. So pop j and try height h[j] times width i − (new top) − 1, or width i if the stack is now empty. A height-0 bar at i = n pops everything that is left. For 2 1 5 6 2 3, the bar of height 2 at index 4 pops 6 (area 6) and then 5 (width 4 − 1 − 1 = 2, area 10). Each index is pushed and popped once: O(n). Use <code>long long</code> for the area.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;long long&gt; h(n);
+    for (auto &amp;x : h) cin &gt;&gt; x;
+    stack&lt;int&gt; st;                                   // indices, heights increasing
+    long long best = 0;
+    for (int i = 0; i &lt;= n; i++) {
+        long long cur = (i == n) ? 0 : h[i];         // a 0 at the end empties the stack
+        while (!st.empty() &amp;&amp; h[st.top()] &gt;= cur) {
+            long long height = h[st.top()];
+            st.pop();
+            long long width = st.empty() ? i : i - st.top() - 1;
+            best = max(best, height * width);
+        }
+        st.push(i);
+    }
+    cout &lt;&lt; best &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>

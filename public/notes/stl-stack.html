@@ -1,0 +1,248 @@
+<!-- Notes: Stack (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="idea" data-key="LIFO">1. The idea: last in, first out</h2>
+<p>A <b>stack</b> is a pile of plates. You can only put a plate on the <b>top</b>, look at the top plate, or take the top plate off. The plate you put on last is the first one to come off: <b>LIFO</b> (last in, first out).</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Operation</th><th>Stack (bottom → top)</th><th>top()</th></tr></thead>
+  <tbody>
+    <tr><td>push(5)</td><td>5</td><td>5</td></tr>
+    <tr><td>push(8)</td><td>5 8</td><td>8</td></tr>
+    <tr><td>push(2)</td><td>5 8 2</td><td>2</td></tr>
+    <tr class="hl"><td>pop()</td><td>5 8</td><td>8</td></tr>
+    <tr><td>push(9)</td><td>5 8 9</td><td>9</td></tr>
+    <tr><td>pop()</td><td>5 8</td><td>8</td></tr>
+    <tr><td>pop()</td><td>5</td><td>5</td></tr>
+  </tbody>
+</table></div>
+<p>The first <code>pop()</code> removed 2, the newest item, not 5. Use a stack whenever the problem says “the <b>most recent</b> one matters first”: the last opened bracket, the last typed character, the last action to undo.</p>
+
+<h2 id="ops" data-key="Operations">2. Operations of <code>std::stack</code></h2>
+<p><code>stack</code> lives in <code>&lt;stack&gt;</code> (already inside <code>bits/stdc++.h</code>). Declare it with the element type: <code>stack&lt;int&gt; st;</code>, <code>stack&lt;char&gt; st;</code>, <code>stack&lt;pair&lt;int, int&gt;&gt; st;</code>.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Operation</th><th>What it does</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><code>st.push(x)</code></td><td>Puts a copy of x on top</td><td>O(1)</td></tr>
+    <tr><td><code>st.emplace(args)</code></td><td>Builds the new top element from args, e.g. <code>emplace(1, "one")</code> for a pair</td><td>O(1)</td></tr>
+    <tr class="hl"><td><code>st.pop()</code></td><td>Removes the top element and <b>returns nothing</b> (<code>void</code>)</td><td>O(1)</td></tr>
+    <tr><td><code>st.top()</code></td><td>The top element, by reference: <code>st.top() += 5</code> changes it</td><td>O(1)</td></tr>
+    <tr><td><code>st.empty()</code></td><td>True if there are no elements</td><td>O(1)</td></tr>
+    <tr><td><code>st.size()</code></td><td>Number of elements</td><td>O(1)</td></tr>
+  </tbody>
+</table></div>
+<p>Every operation is <b>O(1)</b>. That is the whole point: the stack never searches, it only touches the top.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    stack&lt;int&gt; st;
+    st.push(10);
+    st.push(20);
+    st.push(30);                                     // bottom 10 20 30 top
+    cout &lt;&lt; st.top() &lt;&lt; " " &lt;&lt; st.size() &lt;&lt; "\n";
+
+    st.pop();                                        // removes 30, gives nothing back
+    cout &lt;&lt; st.top() &lt;&lt; " " &lt;&lt; st.size() &lt;&lt; "\n";
+
+    int x = st.top();                                // read FIRST...
+    st.pop();                                        // ...then remove
+    cout &lt;&lt; x &lt;&lt; " " &lt;&lt; st.top() &lt;&lt; "\n";
+
+    st.top() += 5;                                   // top() is a reference: 10 becomes 15
+    cout &lt;&lt; st.top() &lt;&lt; "\n";
+
+    stack&lt;pair&lt;int, string&gt;&gt; ps;
+    ps.emplace(1, "one");                            // builds the pair in place
+    ps.push({2, "two"});                             // same thing with push
+    cout &lt;&lt; ps.top().first &lt;&lt; " " &lt;&lt; ps.top().second &lt;&lt; "\n";
+
+    cout &lt;&lt; st.empty() &lt;&lt; " ";
+    st.pop();
+    cout &lt;&lt; st.empty() &lt;&lt; "\n";                      // 1 = true: now empty
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>30 3
+20 2
+20 10
+15
+2 two
+0 1</code></pre>
+
+<h2 id="limits" data-key="No iteration, no clear">3. What a stack can't do</h2>
+<p>A stack hides everything below the top. There is <b>no</b> <code>st[i]</code>, <b>no</b> <code>begin()</code>/<code>end()</code>, so no range-for loop, and <b>no</b> <code>clear()</code>. All of these are compile errors. To print it or to empty it, pop:</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    stack&lt;int&gt; st;
+    for (int x : {1, 2, 3, 4}) st.push(x);
+
+    stack&lt;int&gt; copy = st;                            // copying costs O(n)
+    while (!copy.empty()) {                          // prints top to bottom
+        cout &lt;&lt; copy.top() &lt;&lt; " ";
+        copy.pop();
+    }
+    cout &lt;&lt; "\n";
+    cout &lt;&lt; st.size() &lt;&lt; "\n";                       // the original is untouched
+
+    st = stack&lt;int&gt;();                               // clear: assign an empty stack
+    cout &lt;&lt; st.size() &lt;&lt; " " &lt;&lt; st.empty() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>4 3 2 1
+4
+0 1</code></pre>
+<p>The two ways to clear are <code>while (!st.empty()) st.pop();</code> and <code>st = stack&lt;int&gt;();</code>. Both are O(n), since every element is destroyed.</p>
+
+<h2 id="empty" data-key="Check empty first">4. The crash: top() or pop() on an empty stack</h2>
+<p><code>stack</code> does <b>not</b> check for you. <code>top()</code> or <code>pop()</code> on an empty stack is <b>undefined behaviour</b>: usually a crash (Runtime Error on a judge), sometimes a garbage value and a wrong answer, which is worse because nothing tells you. Always check first:</p>
+<pre><code class="cpp">stack&lt;char&gt; st;
+// st.top();                                         // undefined behaviour: crash or garbage
+if (!st.empty() &amp;&amp; st.top() == '(') st.pop();      // empty() FIRST: &amp;&amp; stops at false
+// if (st.top() == '(' &amp;&amp; !st.empty())              // wrong order: reads top() before checking</code></pre>
+<p><code>&amp;&amp;</code> evaluates left to right and stops at the first <code>false</code>, so <code>!st.empty()</code> must come first.</p>
+
+<h2 id="vs-vector" data-key="Stack vs vector">5. Stack vs a vector (or string) used as a stack</h2>
+<p>A <code>vector</code> or a <code>string</code> can do everything a stack does, at the back end:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Task</th><th><code>stack&lt;int&gt; st</code></th><th><code>vector&lt;int&gt; v</code> / <code>string s</code></th></tr></thead>
+  <tbody>
+    <tr><td>Push</td><td><code>st.push(x)</code></td><td><code>v.push_back(x)</code></td></tr>
+    <tr><td>Read the top</td><td><code>st.top()</code></td><td><code>v.back()</code></td></tr>
+    <tr><td>Pop</td><td><code>st.pop()</code></td><td><code>v.pop_back()</code></td></tr>
+    <tr><td>Empty? Size?</td><td><code>st.empty()</code>, <code>st.size()</code></td><td><code>v.empty()</code>, <code>v.size()</code></td></tr>
+    <tr><td>Look at any element</td><td>No</td><td><code>v[i]</code></td></tr>
+    <tr><td>Loop over / print in order</td><td>No (pop a copy)</td><td>Yes, bottom to top</td></tr>
+    <tr><td>Clear</td><td><code>st = stack&lt;int&gt;()</code></td><td><code>v.clear()</code></td></tr>
+  </tbody>
+</table></div>
+<p>All of these are O(1) (<code>push_back</code> is amortised O(1)). <code>stack</code> is only a thin <b>adapter</b>: by default it wraps a <code>deque</code>, and <code>stack&lt;int, vector&lt;int&gt;&gt;</code> wraps a vector. Use <code>stack</code> when only the top matters; it makes your intent clear and stops you from peeking. Use a <b>vector or string</b> when the final contents are the answer (a <code>string</code> used as a stack is already the result, in the right order) or when you need to look below the top.</p>
+
+<h2 id="uses" data-key="Classic uses">6. Classic uses</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Use</th><th>What goes on the stack</th><th>Rule</th></tr></thead>
+  <tbody>
+    <tr><td>Matching brackets</td><td>Opening brackets</td><td>a closer must match the top; the stack must end empty</td></tr>
+    <tr><td>Backspace / undo</td><td>Typed characters or actions</td><td><code>#</code> or undo pops the most recent one</td></tr>
+    <tr><td>Reversing</td><td>Every item</td><td>Pop everything: it comes out in reverse order</td></tr>
+    <tr><td>Evaluating postfix</td><td>Numbers</td><td>An operator pops two (right operand first) and pushes the result</td></tr>
+    <tr><td>Next greater element</td><td>Indices still waiting for an answer</td><td>Pop while the new value is bigger (section 7)</td></tr>
+  </tbody>
+</table></div>
+<p><b>Postfix</b> (also called Reverse Polish Notation, RPN) writes the operator after its two operands: <code>3 4 + 2 *</code> means (3 + 4) × 2, with no brackets needed.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Token</th><th>Action</th><th>Stack after</th></tr></thead>
+  <tbody>
+    <tr><td>3</td><td>Push</td><td>3</td></tr>
+    <tr><td>4</td><td>Push</td><td>3 4</td></tr>
+    <tr><td>+</td><td>Pop 4 (b), pop 3 (a), push a + b</td><td>7</td></tr>
+    <tr><td>2</td><td>Push</td><td>7 2</td></tr>
+    <tr class="hl"><td>*</td><td>Pop 2 (b), pop 7 (a), push a × b</td><td>14</td></tr>
+  </tbody>
+</table></div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+bool balanced(const string &amp;s) {
+    stack&lt;char&gt; st;
+    for (char c : s) {
+        if (c == '(' || c == '[' || c == '{') { st.push(c); continue; }
+        if (st.empty()) return false;                // a closer with nothing open
+        char o = st.top();
+        st.pop();
+        if ((c == ')' &amp;&amp; o != '(') || (c == ']' &amp;&amp; o != '[') || (c == '}' &amp;&amp; o != '{')) return false;
+    }
+    return st.empty();                               // leftovers were never closed
+}
+
+string typed(const string &amp;s) {                      // '#' deletes the previous character
+    string res;                                      // a string used as a stack
+    for (char c : s) {
+        if (c != '#') res.push_back(c);
+        else if (!res.empty()) res.pop_back();
+    }
+    return res;
+}
+
+long long postfix(const vector&lt;string&gt; &amp;tokens) {
+    stack&lt;long long&gt; st;
+    for (const string &amp;t : tokens) {
+        if (t != "+" &amp;&amp; t != "-" &amp;&amp; t != "*" &amp;&amp; t != "/") { st.push(stoll(t)); continue; }
+        long long b = st.top(); st.pop();            // the RIGHT operand comes off first
+        long long a = st.top(); st.pop();
+        if (t == "+") st.push(a + b);
+        else if (t == "-") st.push(a - b);
+        else if (t == "*") st.push(a * b);
+        else st.push(a / b);
+    }
+    return st.top();
+}
+
+int main() {
+    for (string s : {"([]{})", "([)]", "(("}) cout &lt;&lt; s &lt;&lt; " " &lt;&lt; (balanced(s) ? "yes" : "no") &lt;&lt; "\n";
+    cout &lt;&lt; typed("abc#d##e") &lt;&lt; "\n";
+
+    stack&lt;char&gt; st;                                  // reversing
+    for (char c : string("stack")) st.push(c);
+    while (!st.empty()) { cout &lt;&lt; st.top(); st.pop(); }
+    cout &lt;&lt; "\n";
+
+    cout &lt;&lt; postfix({"3", "4", "+", "2", "*"}) &lt;&lt; " " &lt;&lt; postfix({"8", "3", "-"}) &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>([]{}) yes
+([)] no
+(( no
+ae
+kcats
+14 5</code></pre>
+<p>Notice that <code>([)]</code> fails at <code>)</code>: the top is <code>[</code>, the bracket opened <b>most recently</b>, and it must close first. <code>((</code> never fails inside the loop; only the final <code>st.empty()</code> check catches it.</p>
+
+<h2 id="monotonic" data-key="Monotonic stack">7. The monotonic stack: next greater element</h2>
+<p><b>Problem:</b> for every element, find the first element to its <b>right</b> that is bigger, or −1 if there is none. Checking every pair is O(n²). A stack does it in <b>O(n)</b>.</p>
+<p><b>Idea:</b> walk left to right and keep a stack of indices that are still <b>waiting</b> for their answer. When a new value a[i] arrives, every waiting element smaller than a[i] has found its answer: pop it and record a[i]. Then push i, since it is waiting too. Whatever is left at the end gets −1.</p>
+<p>The values on the stack are always <b>decreasing</b> from bottom to top (a bigger new value would have popped the smaller ones). That is why it is called a <b>monotonic stack</b>. For a = {3, 1, 4, 1, 5, 2}:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>i</th><th>a[i]</th><th>Popped (their answer = a[i])</th><th>Stack after (values, bottom → top)</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>3</td><td>None</td><td>3</td></tr>
+    <tr><td>1</td><td>1</td><td>None (1 &lt; 3)</td><td>3 1</td></tr>
+    <tr class="hl"><td>2</td><td>4</td><td>1, then 3 → both get 4</td><td>4</td></tr>
+    <tr><td>3</td><td>1</td><td>None</td><td>4 1</td></tr>
+    <tr class="hl"><td>4</td><td>5</td><td>1, then 4 → both get 5</td><td>5</td></tr>
+    <tr><td>5</td><td>2</td><td>None</td><td>5 2</td></tr>
+    <tr><td>End</td><td></td><td>5 and 2 never popped → −1</td><td>5 2</td></tr>
+  </tbody>
+</table></div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    vector&lt;int&gt; a = {3, 1, 4, 1, 5, 2};
+    int n = a.size();
+    vector&lt;int&gt; ans(n, -1);                          // -1 unless something bigger shows up
+    stack&lt;int&gt; st;                                   // INDICES still waiting for an answer
+    for (int i = 0; i &lt; n; i++) {
+        while (!st.empty() &amp;&amp; a[st.top()] &lt; a[i]) {
+            ans[st.top()] = a[i];                    // a[i] is the first bigger value to its right
+            st.pop();
+        }
+        st.push(i);
+    }
+    for (int x : ans) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>4 4 5 5 -1 -1</code></pre>
+<aside class="nt-call tip"><b>Why O(n) with a loop inside a loop:</b> every index is pushed exactly once and popped at most once. So across the whole run the <code>while</code> loop pops at most n times in total, and the work is at most 2n steps. Store <b>indices</b>, not values: you can always read <code>a[st.top()]</code>, and you also get positions and distances.</aside>
+
+<h2 id="mistakes" data-key="Mistakes">8. Common mistakes</h2>
+<ol>
+  <li><b><code>top()</code> or <code>pop()</code> on an empty stack.</b> Undefined behaviour, usually a Runtime Error. Check <code>!st.empty()</code> first, and put it on the left of <code>&amp;&amp;</code>.</li>
+  <li><b>Expecting <code>pop()</code> to return the value.</b> <code>int x = st.pop();</code> does not compile, because <code>pop()</code> returns <code>void</code>. Write <code>int x = st.top(); st.pop();</code>.</li>
+  <li><b>Looping on <code>size()</code> while popping.</b> <code>for (int i = 0; i &lt; st.size(); i++) st.pop();</code> stops halfway: i goes up while the size goes down. Use <code>while (!st.empty()) st.pop();</code>.</li>
+  <li><b>Forgetting what is left at the end.</b> <code>((</code> passes every step of the loop; only <code>return st.empty();</code> catches it. In the monotonic stack, the leftovers need a default answer (start <code>ans</code> at −1).</li>
+  <li><b>Wrong operand order in postfix.</b> The first pop is the <b>right</b> operand. <code>8 3 -</code> is 8 − 3 = 5; popping in the wrong order gives −5, and the same for <code>/</code>.</li>
+  <li><b>Storing values when you need positions.</b> “How many days until…” and “how wide…” need index differences. Push indices and read the value as <code>a[st.top()]</code>.</li>
+  <li><b>Reading the result backwards.</b> Popping everything gives the elements top first, in reverse order. Reverse the result, or use a <code>string</code>/<code>vector</code> as the stack and print it directly.</li>
+  <li><b>Trying to loop over a stack.</b> <code>for (int x : st)</code> and <code>st[0]</code> do not compile. If you need to see inside, you wanted a <code>vector</code>.</li>
+</ol>

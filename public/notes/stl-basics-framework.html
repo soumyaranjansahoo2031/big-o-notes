@@ -1,0 +1,121 @@
+<!-- Problem-solving framework: STL Basics: Vector and Pair (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="spot">1. Spot the right STL tool</h2>
+<aside class="nt-call tip"><b>Rule of thumb:</b> store the data in a <b>vector</b> (of <b>pairs</b> if each item has two parts), then ask: <b>would sorting make this easy?</b> Most Level 1 problems are “sort, then one pass” or “sort, then binary search”.</aside>
+<div class="nt-table"><table>
+  <thead><tr><th>The problem says…</th><th>Reach for</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>“collect the ones that…”, size not known in advance</td><td><code>vector</code> + <code>push_back</code></td><td>Keep the even numbers of the input</td></tr>
+    <tr><td>“grid”, “matrix”, “n × m board”</td><td><code>vector&lt;vector&lt;int&gt;&gt;</code></td><td><code>g(n, vector&lt;int&gt;(m))</code></td></tr>
+    <tr><td>Each item has two values: (height, name), (start, end)</td><td><code>vector&lt;pair&gt;</code></td><td>Sort people by height</td></tr>
+    <tr><td>“sort by X, ties by Y”, “keep the original index”</td><td>Pair + <code>sort</code>, or a lambda</td><td>Sort <code>{value, index}</code> pairs</td></tr>
+    <tr><td>“in decreasing order”</td><td><code>sort</code> with <code>greater&lt;int&gt;()</code></td><td>Top 3 scores: the first 3 after sorting</td></tr>
+    <tr><td>“sum”, “total” with big values</td><td><code>accumulate(…, 0LL)</code></td><td>10^5 values up to 10^9</td></tr>
+    <tr><td>“largest / smallest and where it is”</td><td><code>max_element</code> / <code>min_element</code></td><td>Index = <code>it - v.begin()</code></td></tr>
+    <tr><td>“distinct values”, “remove duplicates”</td><td>Sort + <code>unique</code> + <code>erase</code></td><td>5 1 5 2 → 1 2 5</td></tr>
+    <tr><td>Many queries “how many ≤ x”, “first ≥ x”, “is x present”</td><td>Sort once + <code>lower_bound</code> / <code>upper_bound</code></td><td>10^5 queries in O(log n) each</td></tr>
+    <tr><td>Insert or delete at the front or middle, again and again</td><td>Not a vector: see the overview table</td><td><code>deque</code>, <code>set</code></td></tr>
+  </tbody>
+</table></div>
+<p><b>Limits hint:</b> n and q up to 10^5 means O(n · q) = 10^10 is too slow. Sort once (O(n log n)) and answer each query in O(log n).</p>
+
+<h2 id="steps">2. Five steps for any vector problem</h2>
+<ol>
+  <li><b>Spot it.</b> What is the shape of the data: a list, a list of pairs, a grid? Match the wording to a signal above.</li>
+  <li><b>Pick the container.</b> <code>vector</code> by default; <code>pair</code> when each item carries two values; a 2D vector for a grid.</li>
+  <li><b>Ask if order helps.</b> If “sorted” would make the answer obvious, sort, and decide the order: increasing, <code>greater</code>, or a lambda for “by X, then by Y”.</li>
+  <li><b>Pick the algorithm.</b> One pass (<code>accumulate</code>, <code>count</code>, <code>max_element</code>), clean-up (<code>unique</code> + <code>erase</code>) or search (<code>lower_bound</code>, <code>upper_bound</code>). Use <code>it - v.begin()</code> when you need an index.</li>
+  <li><b>Guard the edges:</b> empty vector, <code>0LL</code> for sums, <code>(int)v.size()</code> in subtractions, sorted before searching, <code>v.end()</code> before <code>*it</code>, pass by reference. Test a tiny case by hand.</li>
+</ol>
+
+<h2 id="cheat">3. Cheat sheet</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Goal</th><th>Code</th></tr></thead>
+  <tbody>
+    <tr><td>Read n numbers</td><td><code>vector&lt;int&gt; a(n); for (auto&amp; x : a) cin &gt;&gt; x;</code></td></tr>
+    <tr><td>n × m grid of zeros</td><td><code>vector&lt;vector&lt;int&gt;&gt; g(n, vector&lt;int&gt;(m, 0));</code></td></tr>
+    <tr><td>Sort increasing / decreasing</td><td><code>sort(a.begin(), a.end());</code> / add <code>greater&lt;int&gt;()</code></td></tr>
+    <tr><td>Sort by a rule</td><td><code>sort(…, [](auto&amp; x, auto&amp; y) { return x.second &lt; y.second; });</code></td></tr>
+    <tr><td>Sum</td><td><code>accumulate(a.begin(), a.end(), 0LL)</code></td></tr>
+    <tr><td>Index of the largest</td><td><code>max_element(a.begin(), a.end()) - a.begin()</code></td></tr>
+    <tr><td>Remove duplicates</td><td><code>sort</code>, then <code>a.erase(unique(a.begin(), a.end()), a.end());</code></td></tr>
+    <tr class="hl"><td>How many &lt; x / ≤ x (sorted)</td><td><code>lower_bound(…, x) - a.begin()</code> / <code>upper_bound(…, x) - a.begin()</code></td></tr>
+    <tr class="hl"><td>How many equal x (sorted)</td><td><code>upper_bound(…, x) - lower_bound(…, x)</code></td></tr>
+    <tr><td>How many in [L, R] (sorted)</td><td><code>upper_bound(…, R) - lower_bound(…, L)</code></td></tr>
+    <tr><td>Largest ≤ x (sorted)</td><td><code>auto it = upper_bound(…, x);</code> if <code>it != a.begin()</code>, it is <code>*prev(it)</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="bounds">4. Binary search with <code>lower_bound</code> and <code>upper_bound</code></h2>
+<p>On a sorted vector, <code>lower_bound(x)</code> is the first position with a value <b>≥ x</b> and <code>upper_bound(x)</code> the first with a value <b>&gt; x</b>. Everything equal to x sits between them. If no such element exists, you get <code>v.end()</code>.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    vector&lt;int&gt; v = {1, 3, 3, 5, 9};                        // must be sorted
+    auto lo = lower_bound(v.begin(), v.end(), 3);           // first &gt;= 3
+    auto hi = upper_bound(v.begin(), v.end(), 3);           // first &gt; 3
+    cout &lt;&lt; lo - v.begin() &lt;&lt; " " &lt;&lt; hi - v.begin() &lt;&lt; "\n";
+    cout &lt;&lt; hi - lo &lt;&lt; "\n";                                // how many 3s
+    cout &lt;&lt; lower_bound(v.begin(), v.end(), 4) - v.begin() &lt;&lt; "\n";   // how many &lt; 4
+
+    auto it = upper_bound(v.begin(), v.end(), 8);           // first &gt; 8 is 9
+    cout &lt;&lt; *prev(it) &lt;&lt; "\n";                              // largest &lt;= 8
+
+    auto j = lower_bound(v.begin(), v.end(), 10);           // nothing &gt;= 10
+    cout &lt;&lt; (j == v.end() ? "none" : to_string(*j)) &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>1 3
+2
+3
+5
+none</code></pre>
+
+<h2 id="example">Worked example</h2>
+<p><b>Problem:</b> read n numbers, then q queries, each with two numbers L and R. For each query print how many of the n numbers lie in [L, R]. <b>Limits:</b> n, q ≤ 2 × 10^5, values up to 10^9, L ≤ R.</p>
+<div class="nt-steps">
+  <p><b>1. Spot:</b> many queries of the form “how many between L and R” → sort once, then binary search.</p>
+  <p><b>2. Container:</b> a plain <code>vector&lt;int&gt;</code>; the order of the input does not matter for counting.</p>
+  <p><b>3. Order:</b> after sorting, the numbers in [L, R] form one block of neighbours.</p>
+  <p><b>4. Algorithm:</b> the block starts at <code>lower_bound(L)</code> (first ≥ L) and ends just before <code>upper_bound(R)</code> (first &gt; R). Its length is the answer.</p>
+  <p><b>5. Edges:</b> no number in range gives two equal iterators, so 0. Counting each query with a loop would be n × q = 4 × 10^10 steps; this is O((n + q) log n).</p>
+</div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, q;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    sort(a.begin(), a.end());
+    cin &gt;&gt; q;
+    while (q--) {
+        int L, R;
+        cin &gt;&gt; L &gt;&gt; R;
+        cout &lt;&lt; upper_bound(a.begin(), a.end(), R) - lower_bound(a.begin(), a.end(), L) &lt;&lt; "\n";
+    }
+    return 0;
+}</code></pre>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6
+5 1 9 3 7 3
+3
+3 7
+10 20
+1 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>4
+0
+1</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+2 2 2 2 2
+2
+2 2
+3 5</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5
+0</code></pre></div>
+</div>
+<p>Check: sorted, the first sample is 1 3 3 5 7 9. For [3, 7], lower_bound(3) is index 1 and upper_bound(7) is index 5, so 5 − 1 = 4: the numbers 3, 3, 5 and 7.</p>

@@ -1,0 +1,103 @@
+<!-- Problem-solving framework: Set and Unordered Set (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="spot">1. Spot a set problem</h2>
+<aside class="nt-call tip"><b>Rule of thumb:</b> “have I <b>seen</b> this before?” or “how many <b>different</b>?” → a set. “What is the <b>nearest</b> value to x?” while values keep arriving or leaving → a sorted set and <code>lower_bound</code>. If values repeat and each copy matters → a multiset.</aside>
+<div class="nt-table"><table>
+  <thead><tr><th>The problem says…</th><th>Think</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>“distinct”, “unique”, “remove duplicates”</td><td><code>set</code>, answer is <code>size()</code></td><td>2 3 2 2 3 has 2 distinct values</td></tr>
+    <tr><td>“appears twice”, “first repeated”, “seen before”</td><td><code>unordered_set</code>: check, then insert</td><td>Contains duplicate</td></tr>
+    <tr><td>“does the process loop forever?”</td><td>Set of states already visited</td><td>Happy number: 2 → 4 → 16 → … → 4 again</td></tr>
+    <tr><td>“common to both”, “in A but not in B”</td><td>Put one array in a set, scan the other</td><td>Intersection of two arrays</td></tr>
+    <tr><td>“window with no repeats”, “equal values within k positions”</td><td>Sliding window + set of the window</td><td>Longest substring without repeating characters</td></tr>
+    <tr><td>“largest ≤ x”, “smallest ≥ x”, “closest value”</td><td><code>set</code> + <code>lower_bound</code> / <code>upper_bound</code></td><td>Floor of 25 in {10, 20, 30} is 20</td></tr>
+    <tr><td>Values repeat, each one is used up once</td><td><code>multiset</code> + <code>erase(find(x))</code></td><td>Sell the most expensive ticket ≤ budget</td></tr>
+    <tr><td>“current maximum / minimum” while adding and removing</td><td><code>multiset</code>: <code>*rbegin()</code> / <code>*begin()</code></td><td>Longest gap after each new traffic light</td></tr>
+  </tbody>
+</table></div>
+<p><b>Limits hint:</b> n and q up to 2 × 10^5 with “nearest value” queries means O(log n) per query. Sorting once and binary searching only works if the values never change; if they do, use a set.</p>
+
+<h2 id="steps">2. Five steps for any set problem</h2>
+<ol>
+  <li><b>Spot it.</b> Match the wording to a signal above. Is the question about <b>presence</b> (seen it?), <b>count</b> (how many different?) or <b>order</b> (nearest, smallest, largest)?</li>
+  <li><b>Decide what one element is.</b> A plain value, a {value, index} pair when equal values must stay apart, or a whole state (a number, a position) for cycle checks.</li>
+  <li><b>Pick the container.</b>
+    <ul>
+      <li>Need order, min/max or <code>lower_bound</code>? → <code>set</code>.</li>
+      <li>Same, but duplicates matter? → <code>multiset</code>.</li>
+      <li>Only “is it there?” → <code>unordered_set</code> (or <code>set</code> to be safe from anti-hash tests).</li>
+    </ul>
+  </li>
+  <li><b>Write the loop.</b> Most solutions are one pass: check the set, use the answer, then insert the current value. In a window, also erase the value that leaves.</li>
+  <li><b>Guard the edges:</b> <code>end()</code> before <code>*it</code>, <code>begin()</code> before <code>prev(it)</code>, an empty set, a multiset erasing all copies by accident, and <code>long long</code> for differences.</li>
+</ol>
+
+<h2 id="cheat">3. Cheat sheet</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Goal</th><th>Code</th></tr></thead>
+  <tbody>
+    <tr><td>Count distinct values</td><td><code>set&lt;int&gt;(a.begin(), a.end()).size()</code></td></tr>
+    <tr><td>Seen x before?</td><td><code>if (seen.count(x)) …; seen.insert(x);</code></td></tr>
+    <tr><td>Did insert add something new?</td><td><code>if (s.insert(x).second) …</code></td></tr>
+    <tr><td>Smallest / largest</td><td><code>*s.begin()</code> / <code>*s.rbegin()</code></td></tr>
+    <tr><td>Ceiling: smallest ≥ x</td><td><code>auto it = s.lower_bound(x); if (it != s.end()) …</code></td></tr>
+    <tr><td>Floor: largest ≤ x</td><td><code>auto it = s.upper_bound(x); if (it != s.begin()) … *prev(it)</code></td></tr>
+    <tr><td>Remove one copy from a multiset</td><td><code>auto it = ms.find(x); if (it != ms.end()) ms.erase(it);</code></td></tr>
+    <tr><td>Remove the largest</td><td><code>s.erase(prev(s.end()))</code></td></tr>
+    <tr><td>Erase while looping</td><td><code>it = s.erase(it);</code> otherwise <code>++it</code></td></tr>
+    <tr><td>Largest first</td><td><code>set&lt;int, greater&lt;int&gt;&gt;</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="window" data-key="Window template">4. The sliding-window template</h2>
+<p>For “longest window with all values different”: grow the window on the right; while the new value is already inside, shrink from the left. Each index enters and leaves once, so it is O(n log n) with a set.</p>
+<pre><code class="cpp">set&lt;int&gt; win;
+int best = 0;
+for (int l = 0, r = 0; r &lt; n; r++) {
+    while (win.count(a[r])) win.erase(a[l++]);   // shrink until a[r] is new
+    win.insert(a[r]);
+    best = max(best, r - l + 1);
+}</code></pre>
+
+<h2 id="example">Worked example</h2>
+<p><b>Problem:</b> numbers arrive one at a time. For each one, print the smallest difference |aᵢ − aⱼ| to any number that arrived before it, or −1 for the first number. <b>Limits:</b> n ≤ 2 × 10^5, −10^9 ≤ aᵢ ≤ 10^9.</p>
+<div class="nt-steps">
+  <p><b>1. Spot:</b> “closest earlier value” → the nearest value in a growing collection → set + <code>lower_bound</code>.</p>
+  <p><b>2. Element:</b> just the value; a repeated value gives difference 0 either way, so duplicates can be dropped.</p>
+  <p><b>3. Container:</b> <code>set&lt;long long&gt;</code>, because we need order. Sorting once would not work, since the set changes after every number.</p>
+  <p><b>4. Loop:</b> the closest earlier value is either the ceiling <code>*it</code> with <code>it = s.lower_bound(x)</code>, or the value just before it, <code>*prev(it)</code>. Take the smaller difference, then insert x.</p>
+  <p><b>5. Edges:</b> check <code>it != s.end()</code> and <code>it != s.begin()</code>; the set is empty for the first number. Differences reach 2 × 10^9, so use <code>long long</code>.</p>
+</div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    set&lt;long long&gt; s;
+    for (int i = 0; i &lt; n; i++) {
+        long long x;
+        cin &gt;&gt; x;
+        long long best = -1;
+        auto it = s.lower_bound(x);                   // smallest earlier value &gt;= x
+        if (it != s.end()) best = *it - x;
+        if (it != s.begin()) {                        // largest earlier value &lt; x
+            long long d = x - *prev(it);
+            if (best == -1 || d &lt; best) best = d;
+        }
+        cout &lt;&lt; best &lt;&lt; (i + 1 &lt; n ? " " : "\n");
+        s.insert(x);
+    }
+    return 0;
+}</code></pre>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+10 4 15 12 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>-1 6 5 2 1</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+7 7 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>-1 0 6</code></pre></div>
+</div>
+<p>Check: when 12 arrives the set is {4, 10, 15}; <code>lower_bound(12)</code> is 15 (difference 3) and the value before it is 10 (difference 2), so the answer is 2. Each number costs O(log n), so the whole run is O(n log n).</p>

@@ -1,0 +1,103 @@
+<!-- Problem-solving framework: Stack (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="spot">1. Spot a stack problem</h2>
+<aside class="nt-call tip"><b>Rule of thumb:</b> if the <b>most recent</b> unfinished thing is the one that gets handled next, use a stack. If you need “the first bigger or smaller element to the left or right”, use a <b>monotonic stack</b>.</aside>
+<div class="nt-table"><table>
+  <thead><tr><th>The problem says…</th><th>Think</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>“valid”, “balanced”, “matching” brackets or tags</td><td>Push openers, match closers with the top</td><td><code>([]{})</code> valid, <code>([)]</code> not</td></tr>
+    <tr><td>“backspace”, “undo”, “delete the previous”</td><td>Pop the most recent item</td><td><code>ab#c</code> → <code>ac</code></td></tr>
+    <tr><td>“remove adjacent equal pairs”, “cancel out”, “collapse”</td><td>Compare with the top, pop on a match</td><td><code>abbaca</code> → <code>ca</code></td></tr>
+    <tr><td>“reverse”, “last in first out”</td><td>Push all, pop all</td><td><code>stack</code> → <code>kcats</code></td></tr>
+    <tr><td>“evaluate”, “postfix”, “Reverse Polish”</td><td>Stack of numbers; an operator pops two</td><td><code>2 1 + 3 *</code> = 9</td></tr>
+    <tr><td>“get the minimum” with push and pop in O(1)</td><td>Stack of (value, min so far) pairs</td><td>Min stack</td></tr>
+    <tr><td>“next greater”, “next smaller”, “days until warmer”</td><td>Monotonic stack</td><td>{2, 1, 5} → {5, 5, −1}</td></tr>
+    <tr><td>“span”, “how far left can it reach”, “previous smaller”</td><td>Monotonic stack, scanning left to right</td><td>Stock span</td></tr>
+    <tr><td>“largest rectangle”, “how wide can this bar extend”</td><td>Monotonic stack on both sides</td><td>Histogram area</td></tr>
+    <tr><td>“collide”, “explode”, “destroy each other”</td><td>Stack of survivors</td><td>Asteroid collision</td></tr>
+  </tbody>
+</table></div>
+<p><b>Limits hint:</b> n up to 10^5 or 10^6 with “for each element, look to the right until…” means the O(n²) scan is too slow. A monotonic stack does it in O(n).</p>
+
+<h2 id="steps">2. Five steps for any stack problem</h2>
+<ol>
+  <li><b>Spot it.</b> Match the wording to a signal above. Is the most recent item the one handled next?</li>
+  <li><b>Decide what the stack stores.</b>
+    <ul>
+      <li>Characters (brackets, letters) or numbers (postfix).</li>
+      <li><b>Indices</b> when you need distances or widths, reading values as <code>a[st.top()]</code>.</li>
+      <li>Pairs when each level carries extra data, like (value, min so far).</li>
+    </ul>
+  </li>
+  <li><b>Write the push and pop rule.</b> When does an item become “finished”? A closer finishes its opener; a bigger value finishes every smaller waiting index. Pop the finished ones, then push the new item.</li>
+  <li><b>Decide where the answer comes from.</b> Is it whether the stack ends empty (brackets), what is left in it (backspace, duplicates), the single value left (postfix), or something recorded during each pop (monotonic stack)?</li>
+  <li><b>Guard the edges:</b> check <code>!st.empty()</code> before every <code>top()</code>/<code>pop()</code>, handle leftovers at the end, keep operand order (a − b, with b popped first), and decide whether equal values pop. Test a tiny case by hand.</li>
+</ol>
+
+<h2 id="cheat">3. Cheat sheet</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Goal</th><th>Code or rule</th></tr></thead>
+  <tbody>
+    <tr><td>Pop and keep the value</td><td><code>int x = st.top(); st.pop();</code></td></tr>
+    <tr><td>Safe look at the top</td><td><code>if (!st.empty() &amp;&amp; st.top() == x)</code></td></tr>
+    <tr><td>Clear</td><td><code>st = stack&lt;int&gt;();</code> or <code>while (!st.empty()) st.pop();</code></td></tr>
+    <tr><td>Brackets</td><td>Opener → push; closer → empty or mismatch means invalid; at the end <code>return st.empty();</code></td></tr>
+    <tr><td>Backspace</td><td>String <code>res</code>: <code>'#'</code> → <code>if (!res.empty()) res.pop_back();</code></td></tr>
+    <tr><td>Adjacent duplicates</td><td><code>if (!res.empty() &amp;&amp; res.back() == c) res.pop_back(); else res.push_back(c);</code></td></tr>
+    <tr><td>Postfix operator</td><td><code>b = pop</code>, <code>a = pop</code>, push <code>a op b</code></td></tr>
+    <tr><td>Min stack</td><td>Push <code>{x, min(x, st.top().second)}</code>; the min is <code>st.top().second</code></td></tr>
+    <tr><td>Next greater (values)</td><td>Pop while <code>a[st.top()] &lt; a[i]</code>, giving each popped index the answer <code>a[i]</code></td></tr>
+    <tr><td>Distance to next greater</td><td>Same loop, answer <code>i - st.top()</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="mono">4. The four monotonic-stack variants</h2>
+<p>A second way to write it: after popping, the <b>top is the answer</b> for i. Only the scan direction and the pop condition change. Use <code>&lt;=</code> or <code>&gt;=</code> to pop equal values, because an equal value is not “greater” or “smaller”.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Want, for each i</th><th>Scan</th><th>Pop while</th><th>Answer after popping</th></tr></thead>
+  <tbody>
+    <tr><td>Next greater (to the right)</td><td>Right → left</td><td><code>a[st.top()] &lt;= a[i]</code></td><td>Top, or none if empty</td></tr>
+    <tr><td>Next smaller (to the right)</td><td>Right → left</td><td><code>a[st.top()] &gt;= a[i]</code></td><td>Top, or none if empty</td></tr>
+    <tr class="hl"><td>Previous greater (to the left)</td><td>Left → right</td><td><code>a[st.top()] &lt;= a[i]</code></td><td>Top, or none if empty</td></tr>
+    <tr><td>Previous smaller (to the left)</td><td>Left → right</td><td><code>a[st.top()] &gt;= a[i]</code></td><td>Top, or none if empty</td></tr>
+  </tbody>
+</table></div>
+<p>Then push i. Each index is pushed once and popped at most once, so every variant is <b>O(n)</b> time and O(n) extra space.</p>
+
+<h2 id="example">Worked example</h2>
+<p><b>Problem (stock span):</b> you get the price of a stock for n days. For each day, print its <b>span</b>: how many consecutive days, ending today, had a price ≤ today's price. <b>Limits:</b> n ≤ 10^5, 1 ≤ price ≤ 10^9.</p>
+<div class="nt-steps">
+  <p><b>1. Spot:</b> “how far back can today reach” → previous greater element, a monotonic stack.</p>
+  <p><b>2. Store:</b> indices, because the span is a distance: span = i − (index of the previous strictly greater price).</p>
+  <p><b>3. Rule:</b> scan left to right. Days with price ≤ today can never stop a later day before today does, so pop them: pop while <code>p[st.top()] &lt;= p[i]</code>.</p>
+  <p><b>4. Answer:</b> after popping, the top is the previous greater day, so span = i − top. If the stack is empty, everything so far is ≤ today: span = i + 1. Then push i.</p>
+  <p><b>5. Edges:</b> equal prices count in the span, so pop them (<code>&lt;=</code>). Day 0 always has span 1. O(n) overall.</p>
+</div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;long long&gt; p(n);
+    for (auto &amp;x : p) cin &gt;&gt; x;
+    stack&lt;int&gt; st;                                   // indices, prices decreasing bottom to top
+    for (int i = 0; i &lt; n; i++) {
+        while (!st.empty() &amp;&amp; p[st.top()] &lt;= p[i]) st.pop();
+        int span = st.empty() ? i + 1 : i - st.top();
+        cout &lt;&lt; span &lt;&lt; (i + 1 &lt; n ? " " : "\n");
+        st.push(i);
+    }
+    return 0;
+}</code></pre>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+100 80 60 70 60 75 85</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 1 1 2 1 4 6</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+10 4 5 5 90</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 1 2 3 5</code></pre></div>
+</div>
+<p>Check: on day 5 (price 75) the stack holds 100, 80, 70, 60. Popping 60 and 70 leaves 80 at index 1, so the span is 5 − 1 = 4: the days with 60, 70, 60 and 75.</p>

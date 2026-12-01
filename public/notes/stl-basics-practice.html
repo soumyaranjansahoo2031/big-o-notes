@@ -1,0 +1,317 @@
+<!-- Practice questions: STL Basics: Vector and Pair (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Each problem: statement, samples (.nt-io), a hint and a solution. The samples are checked against the solution code. -->
+<p>The problems go from building a vector to sorting and merging pairs, each adding one STL tool. Try each one first, and open the hint only when you are stuck.</p>
+
+<h2 id="p1">1. Concatenation of Array</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/concatenation-of-array/" target="_blank" rel="noopener">LeetCode 1929 · Concatenation of Array</a></p>
+<p>Read <code>n</code> numbers. Print the array followed by itself: 2n numbers on one line.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 1000, 1 ≤ each number ≤ 1000 · <b>Idea:</b> vector + push_back</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+1 2 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 2 1 1 2 1</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 3 2 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 3 2 1 1 3 2 1</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Copy the vector, then <code>push_back</code> every element of the original onto the copy.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p><code>ans = a</code> copies the array; pushing each element of <code>a</code> again doubles it. Each push_back is amortized O(1), so the whole thing is O(n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    vector&lt;int&gt; ans = a;                 // a full copy
+    for (int x : a) ans.push_back(x);    // then a again
+    for (int x : ans) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p2">2. Average Salary Excluding the Minimum and Maximum</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/average-salary-excluding-the-minimum-and-maximum-salary/" target="_blank" rel="noopener">LeetCode 1491 · Average Salary Excluding the Minimum and Maximum Salary</a></p>
+<p>Read <code>n</code> distinct salaries. Print the average of all of them except the smallest and the largest, with exactly 5 digits after the decimal point.</p>
+<p><b>Limits:</b> 3 ≤ n ≤ 100, 1000 ≤ each salary ≤ 10^6 · <b>Idea:</b> accumulate, min_element, max_element</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+4000 3000 1000 2000</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2500.00000</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+1000 2000 3000</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2000.00000</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Take the total, then subtract the smallest and the largest. How many salaries are left?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Three O(n) calls: the sum, the minimum and the maximum. The answer is (sum − min − max) / (n − 2), divided as a <code>double</code> so the decimals are kept. Here the sum is at most 10^8 and fits in <code>int</code>, but start it at <code>0LL</code> anyway: it is a free habit that saves you when the values are bigger.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; s(n);
+    for (auto&amp; x : s) cin &gt;&gt; x;
+    long long sum = accumulate(s.begin(), s.end(), 0LL);
+    int lo = *min_element(s.begin(), s.end());
+    int hi = *max_element(s.begin(), s.end());
+    double avg = (double)(sum - lo - hi) / (n - 2);
+    cout &lt;&lt; fixed &lt;&lt; setprecision(5) &lt;&lt; avg &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p3">3. Transpose Matrix</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/transpose-matrix/" target="_blank" rel="noopener">LeetCode 867 · Transpose Matrix</a></p>
+<p>Read <code>m</code> and <code>n</code>, then an m × n matrix. Print its transpose (n rows of m numbers): row i of the answer is column i of the input.</p>
+<p><b>Limits:</b> 1 ≤ m, n ≤ 1000, m × n ≤ 10^5, −10^9 ≤ each number ≤ 10^9 · <b>Idea:</b> 2D vector</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>2 3
+1 2 3
+4 5 6</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 4
+2 5
+3 6</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3 3
+1 2 3
+4 5 6
+7 8 9</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 4 7
+2 5 8
+3 6 9</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>The answer has a different shape: n rows and m columns. Make it with <code>vector&lt;vector&lt;int&gt;&gt; t(n, vector&lt;int&gt;(m))</code>. Where does <code>a[i][j]</code> go?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Cell (i, j) moves to (j, i), so <code>t[j][i] = a[i][j]</code>. Building t with n rows of m columns is the whole trick; a square-only swap would fail on 2 × 3. O(m × n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int m, n;
+    cin &gt;&gt; m &gt;&gt; n;
+    vector&lt;vector&lt;int&gt;&gt; a(m, vector&lt;int&gt;(n));
+    for (auto&amp; row : a)
+        for (auto&amp; x : row) cin &gt;&gt; x;
+    vector&lt;vector&lt;int&gt;&gt; t(n, vector&lt;int&gt;(m));      // n rows, m columns
+    for (int i = 0; i &lt; m; i++)
+        for (int j = 0; j &lt; n; j++) t[j][i] = a[i][j];
+    for (auto&amp; row : t) {
+        for (int x : row) cout &lt;&lt; x &lt;&lt; " ";
+        cout &lt;&lt; "\n";
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p4">4. Sort the People</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/sort-the-people/" target="_blank" rel="noopener">LeetCode 2418 · Sort the People</a></p>
+<p>Read <code>n</code>, then n lines, each with a name and a height. All heights are different. Print the names from the tallest to the shortest, on one line.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 1000, names are 1 to 20 letters, 1 ≤ height ≤ 10^5 · <b>Idea:</b> vector of pairs + sort with greater</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+Mary 180
+John 165
+Emma 170</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>Mary Emma John</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+Alice 155
+Bob 185
+Bob 150</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>Bob Alice Bob</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Names can repeat, heights cannot. Put the height <b>first</b> in a pair so that sorting the pairs sorts by height.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Store <code>{height, name}</code> pairs. Pairs compare by first, so sorting with <code>greater</code> puts the tallest first; the name just travels along. O(n log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;pair&lt;int, string&gt;&gt; p(n);
+    for (auto&amp; [h, name] : p) cin &gt;&gt; name &gt;&gt; h;          // fills each pair in place
+    sort(p.begin(), p.end(), greater&lt;pair&lt;int, string&gt;&gt;());
+    for (auto&amp; [h, name] : p) cout &lt;&lt; name &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p5">5. Remove Duplicates from Sorted Array</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/remove-duplicates-from-sorted-array/" target="_blank" rel="noopener">LeetCode 26 · Remove Duplicates from Sorted Array</a></p>
+<p>Read <code>n</code> numbers given in non-decreasing order. Keep one copy of each value, in the same order. Print how many values are left, then the values on the next line.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 3 × 10^4, −100 ≤ each number ≤ 100 · <b>Idea:</b> unique + erase (already sorted)</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+1 1 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2
+1 2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>10
+0 0 1 1 1 2 2 3 3 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5
+0 1 2 3 4</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>The input is sorted, so equal values already sit next to each other. Which algorithm keeps one copy of each run of neighbours, and what must you do with the leftovers it leaves at the end?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Because the array is already sorted, no sort is needed: <code>unique</code> moves one copy of each run to the front and returns where the kept part ends, and <code>erase</code> cuts off the leftovers. 0 0 1 1 1 2 2 3 3 4 → 0 1 2 3 4, so 5. One pass: O(n). On unsorted input you would sort first, as in the notes.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto&amp; x : a) cin &gt;&gt; x;
+    a.erase(unique(a.begin(), a.end()), a.end());   // sorted already: no sort needed
+    cout &lt;&lt; a.size() &lt;&lt; "\n";
+    for (int i = 0; i &lt; (int)a.size(); i++) cout &lt;&lt; a[i] &lt;&lt; (i + 1 &lt; (int)a.size() ? " " : "\n");
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p6">6. Interesting Drink</h2>
+<p class="nt-lc"><a href="https://codeforces.com/problemset/problem/706/B" target="_blank" rel="noopener">Codeforces 706B · Interesting drink</a></p>
+<p>Read <code>n</code> shop prices, then <code>q</code>, then q amounts of money, one per line. For each amount, print how many shops sell the drink at a price you can afford (price ≤ amount).</p>
+<p><b>Limits:</b> 1 ≤ n, q ≤ 10^5, 1 ≤ price ≤ 10^5, 1 ≤ amount ≤ 10^9 · <b>Idea:</b> sort once + upper_bound</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+3 10 8 6 11
+4
+1
+10
+3
+11</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>0
+4
+1
+5</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+5 5 5
+3
+4
+5
+100</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>0
+3
+3</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Counting with a loop per query is 10^5 × 10^5 = 10^10 steps. In a sorted list, the affordable prices are a prefix. Where does it end?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Sort the prices. The affordable ones are everything before the first price <b>greater</b> than m, which is exactly <code>upper_bound(m)</code>, so the count is <code>upper_bound(m) - begin</code>. With <code>lower_bound</code> the shops priced exactly m would be missed (the second sample, m = 5). O((n + q) log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; price(n);
+    for (auto&amp; x : price) cin &gt;&gt; x;
+    sort(price.begin(), price.end());
+    int q;
+    cin &gt;&gt; q;
+    while (q--) {
+        int m;
+        cin &gt;&gt; m;
+        cout &lt;&lt; upper_bound(price.begin(), price.end(), m) - price.begin() &lt;&lt; "\n";
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p7">7. Sort Array by Increasing Frequency</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/sort-array-by-increasing-frequency/" target="_blank" rel="noopener">LeetCode 1636 · Sort Array by Increasing Frequency</a></p>
+<p>Read <code>n</code> numbers. Sort them so that values that appear fewer times come first. If two values appear the same number of times, the larger value comes first. Print the sorted array.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 100, −100 ≤ each number ≤ 100 · <b>Idea:</b> sort with a lambda comparator</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6
+1 1 2 2 2 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3 1 1 2 2 2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>9
+-1 1 -6 4 5 -6 1 4 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5 -1 4 4 -6 -6 1 1 1</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>First count each value. Values go down to −100, so store the count of x at index x + 100. Then write a comparator with two rules: different counts, or equal counts.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Count into a vector of size 201. The lambda returns true when x must come before y: smaller count first, and for equal counts the larger value first. The <code>[&amp;]</code> at the start lets the lambda read the <code>cnt</code> vector from <code>main</code>. In the second sample 5 and −1 appear once, 4 and −6 twice, 1 three times. O(n log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n), cnt(201, 0);
+    for (auto&amp; x : a) {
+        cin &gt;&gt; x;
+        cnt[x + 100]++;                               // shift -100..100 to 0..200
+    }
+    sort(a.begin(), a.end(), [&amp;](int x, int y) {
+        if (cnt[x + 100] != cnt[y + 100]) return cnt[x + 100] &lt; cnt[y + 100];
+        return x &gt; y;                                 // tie: larger value first
+    });
+    for (int x : a) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p8">8. Merge Intervals</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/merge-intervals/" target="_blank" rel="noopener">LeetCode 56 · Merge Intervals</a></p>
+<p>Read <code>n</code>, then n intervals, one per line as <code>start end</code>. Merge every group of overlapping intervals (touching ones like [1, 4] and [4, 5] count as overlapping) and print the result in increasing order, one interval per line.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^4, 0 ≤ start ≤ end ≤ 10^4 · <b>Idea:</b> sort pairs + back()</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 3
+2 6
+8 10
+15 18</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 6
+8 10
+15 18</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+4 5
+1 4
+7 7</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 5
+7 7</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Sort the intervals by start. Now an interval can only overlap the one you are building right now, which is <code>res.back()</code>.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Sorting the <code>{start, end}</code> pairs orders them by start. Walk through them: if the current start is after <code>res.back().second</code>, it begins a new block (<code>push_back</code>); otherwise it overlaps, so stretch the last block's end to the larger of the two ends. Use <code>max</code>: [1, 10] followed by [2, 3] must stay [1, 10]. O(n log n) for the sort plus one pass.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;pair&lt;int, int&gt;&gt; a(n);
+    for (auto&amp; [s, e] : a) cin &gt;&gt; s &gt;&gt; e;
+    sort(a.begin(), a.end());                                  // by start
+    vector&lt;pair&lt;int, int&gt;&gt; res;
+    for (auto [s, e] : a) {
+        if (res.empty() || res.back().second &lt; s) res.push_back({s, e});   // new block
+        else res.back().second = max(res.back().second, e);               // overlap: stretch
+    }
+    for (auto [s, e] : res) cout &lt;&lt; s &lt;&lt; " " &lt;&lt; e &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>

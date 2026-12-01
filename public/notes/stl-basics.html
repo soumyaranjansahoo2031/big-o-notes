@@ -1,0 +1,254 @@
+<!-- Notes: STL Basics: Vector and Pair (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="what" data-key="Three parts">1. What the STL is</h2>
+<p>The <b>STL (Standard Template Library)</b> is the ready-made toolbox that comes with C++. You write <code>#include &lt;bits/stdc++.h&gt;</code> once and get all of it. It has three parts that work together:</p>
+<ul>
+  <li><b>Containers</b> hold your data: <code>vector</code>, <code>set</code>, <code>map</code> and others.</li>
+  <li><b>Iterators</b> point at elements inside a container, like a bookmark. <code>v.begin()</code> and <code>v.end()</code> mark a range.</li>
+  <li><b>Algorithms</b> are functions that work on any range: <code>sort</code>, <code>reverse</code>, <code>find</code>, <code>lower_bound</code> and many more.</li>
+</ul>
+<p>Because every algorithm takes a range <code>(begin, end)</code>, one <code>sort</code> works on a vector, a part of a vector or a plain array. You never write your own sort in a contest.</p>
+
+<h2 id="containers" data-key="Which container">2. The containers you will meet</h2>
+<p>This topic teaches <code>vector</code> and <code>pair</code>. The others get their own notes; this table is the map, so you know which one to reach for.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Container</th><th>What it is</th><th>Use it when</th><th>Main operations</th></tr></thead>
+  <tbody>
+    <tr class="hl"><td><code>vector</code></td><td>Array that grows</td><td>The default: a list of items, index access</td><td><code>[i]</code>, <code>push_back</code>: O(1)</td></tr>
+    <tr><td><code>stack</code></td><td>Last in, first out</td><td>Brackets, undo, “previous greater element”</td><td>Push, pop, top: O(1)</td></tr>
+    <tr><td><code>queue</code></td><td>First in, first out</td><td>BFS, process in arrival order</td><td>Push, pop, front: O(1)</td></tr>
+    <tr><td><code>deque</code></td><td>Open at both ends</td><td>Add or remove at the front and the back</td><td>Push/pop at both ends: O(1)</td></tr>
+    <tr><td><code>priority_queue</code></td><td>Heap, largest on top</td><td>Keep taking the largest (or smallest)</td><td>Push, pop: O(log n); top: O(1)</td></tr>
+    <tr><td><code>set</code></td><td>Sorted, no duplicates</td><td>Distinct values kept in order while you insert and erase</td><td>Insert, erase, find: O(log n)</td></tr>
+    <tr><td><code>map</code></td><td>Sorted key → value</td><td>a count or a value per key, keys in order</td><td>Insert, erase, find: O(log n)</td></tr>
+    <tr><td><code>unordered_set</code>, <code>unordered_map</code></td><td>Hash table, no order</td><td>Fastest lookup when order does not matter</td><td>O(1) on average, O(n) worst</td></tr>
+  </tbody>
+</table></div>
+<p>Rule of thumb: <b>start with a vector</b>. Switch only when you need something it is slow at, like inserting at the front or finding a value in an unsorted list.</p>
+
+<h2 id="vector" data-key="Vector">3. The <code>vector</code>: a growing array</h2>
+<p>A <b>vector</b> stores its elements side by side, like an array, but it knows its own size and grows when you add to the end.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Write</th><th>You get</th></tr></thead>
+  <tbody>
+    <tr><td><code>vector&lt;int&gt; v;</code></td><td>Empty, size 0</td></tr>
+    <tr><td><code>vector&lt;int&gt; v(5);</code></td><td>Five 0s</td></tr>
+    <tr><td><code>vector&lt;int&gt; v(5, 7);</code></td><td>Five 7s (count first, then value)</td></tr>
+    <tr><td><code>vector&lt;int&gt; v = {3, 1, 4};</code></td><td>Exactly these three</td></tr>
+    <tr><td><code>vector&lt;int&gt; w = v;</code></td><td>a full copy of v</td></tr>
+  </tbody>
+</table></div>
+<div class="nt-table"><table>
+  <thead><tr><th>Operation</th><th>What it does</th><th>On v = {10, 20, 30}</th></tr></thead>
+  <tbody>
+    <tr><td><code>v.push_back(x)</code> / <code>v.pop_back()</code></td><td>Add / remove at the end</td><td>push_back(40) → 10 20 30 40</td></tr>
+    <tr><td><code>v.size()</code>, <code>v.empty()</code></td><td>Number of elements; is it 0?</td><td>3, false</td></tr>
+    <tr><td><code>v[i]</code></td><td>Element i, <b>no range check</b></td><td>v[1] = 20</td></tr>
+    <tr><td><code>v.at(i)</code></td><td>Element i, <b>checked</b>: throws <code>out_of_range</code></td><td>v.at(5) stops the program with an error</td></tr>
+    <tr><td><code>v.front()</code>, <code>v.back()</code></td><td>First and last element</td><td>10, 30</td></tr>
+    <tr><td><code>v.insert(v.begin() + i, x)</code></td><td>Put x at index i, shift the rest right</td><td>insert(v.begin() + 1, 15) → 10 15 20 30</td></tr>
+    <tr><td><code>v.erase(v.begin() + i)</code></td><td>Remove index i, shift the rest left</td><td>erase(v.begin()) → 20 30</td></tr>
+    <tr><td><code>v.clear()</code></td><td>Remove everything</td><td>Size 0</td></tr>
+    <tr><td><code>v.resize(n)</code></td><td>Change the <b>size</b>; new slots are 0</td><td>resize(5) → 10 20 30 0 0</td></tr>
+    <tr><td><code>v.reserve(n)</code></td><td>Book memory only; size does not change</td><td>reserve(100): size still 3</td></tr>
+  </tbody>
+</table></div>
+<p><b>Why push_back is fast:</b> the vector keeps spare room (its <b>capacity</b>). When the room runs out it moves to a block about twice as big. Moving is rare, so n push_backs cost O(n) in total: <b>amortized O(1)</b> each.</p>
+<p><b>Why insert and erase are slow:</b> elements sit side by side, so putting one in the middle shifts every element after it. That is O(n). Only the end is cheap.</p>
+<p><b>[] or at?</b> <code>v[10]</code> on a vector of size 3 does not complain: it reads some random memory (<b>undefined behaviour</b>). <code>v.at(10)</code> stops with a clear error. Use <code>at</code> while debugging, <code>[]</code> once the code is right.</p>
+
+<h2 id="2d-ref" data-key="2D and by reference">4. 2D vectors and passing to functions</h2>
+<p>A <b>2D vector</b> is a vector of rows: <code>vector&lt;vector&lt;int&gt;&gt; g(n, vector&lt;int&gt;(m, 0));</code> makes n rows of m zeros. Read a cell with <code>g[i][j]</code>; <code>g.size()</code> is the number of rows and <code>g[0].size()</code> the number of columns.</p>
+<p>Passing a vector <b>by value</b> (<code>vector&lt;int&gt; v</code>) copies all n elements on every call, and changes are lost when the function ends. Pass <b>by reference</b>: <code>vector&lt;int&gt;&amp; v</code> to change it, <code>const vector&lt;int&gt;&amp; v</code> to only read it. Both cost O(1).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+void print(const vector&lt;int&gt;&amp; v) {               // read-only: no copy
+    for (int x : v) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "| size " &lt;&lt; v.size() &lt;&lt; "\n";
+}
+
+void addOne(vector&lt;int&gt;&amp; v) {                    // by reference: changes stick
+    for (int&amp; x : v) x++;
+}
+
+int main() {
+    vector&lt;int&gt; b(3), c(3, 7), d = {10, 20, 30};
+    print(b);
+    print(c);
+
+    d.push_back(40);                             // 10 20 30 40
+    d.insert(d.begin() + 1, 15);                 // 10 15 20 30 40
+    d.erase(d.begin() + 3);                      // 10 15 20 40
+    d.pop_back();                                // 10 15 20
+    print(d);
+    cout &lt;&lt; d[0] &lt;&lt; " " &lt;&lt; d.at(2) &lt;&lt; " " &lt;&lt; d.front() &lt;&lt; " " &lt;&lt; d.back() &lt;&lt; "\n";
+
+    addOne(d);
+    print(d);
+    d.resize(5);                                 // two new 0s
+    print(d);
+
+    vector&lt;int&gt; a;
+    a.reserve(100);                              // memory only: size stays 0
+    cout &lt;&lt; a.size() &lt;&lt; " " &lt;&lt; a.empty() &lt;&lt; "\n";
+
+    vector&lt;vector&lt;int&gt;&gt; g(2, vector&lt;int&gt;(3, 0));  // 2 rows, 3 columns
+    g[1][2] = 5;
+    cout &lt;&lt; g.size() &lt;&lt; " " &lt;&lt; g[0].size() &lt;&lt; " " &lt;&lt; g[1][2] &lt;&lt; "\n";
+
+    d.clear();
+    cout &lt;&lt; d.size() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>0 0 0 | size 3
+7 7 7 | size 3
+10 15 20 | size 3
+10 20 10 20
+11 16 21 | size 3
+11 16 21 0 0 | size 5
+0 1
+2 3 5
+0</code></pre>
+
+<h2 id="pair" data-key="Pair">5. The <code>pair</code>: two values as one</h2>
+<p>A <b>pair</b> glues two values, possibly of different types, into one object. Use it when each item has two parts: (value, index), (height, name), (start, end).</p>
+<pre><code class="cpp">pair&lt;int, string&gt; p = {21, "Asha"};      // brace init
+auto q = make_pair(3, 'x');              // pair&lt;int, char&gt;
+cout &lt;&lt; p.first &lt;&lt; " " &lt;&lt; p.second;       // 21 Asha
+p.first++;                               // members are ordinary variables
+auto [age, name] = p;                    // C++17: unpack into two names</code></pre>
+<p>Pairs compare <b>by first, and by second only when the firsts are equal</b>. So sorting a <code>vector&lt;pair&lt;int, int&gt;&gt;</code> sorts by first with ties broken by second, with no extra code:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Before sort</th><th>After sort</th></tr></thead>
+  <tbody>
+    <tr><td>(3, 1) (1, 2) (3, 0) (2, 5)</td><td>(1, 2) (2, 5) (3, 0) (3, 1)</td></tr>
+  </tbody>
+</table></div>
+<p><b>Classic trick:</b> to sort values but remember where each came from, store <code>{value, index}</code> pairs and sort those.</p>
+
+<h2 id="iterators" data-key="Iterators">6. Iterators and range-for</h2>
+<p>An <b>iterator</b> points at one element. <code>*it</code> is the element, <code>++it</code> moves to the next one.</p>
+<ul>
+  <li><code>v.begin()</code> points at the first element. <code>v.end()</code> points <b>one past the last</b>: it is a stop sign, never read <code>*v.end()</code>.</li>
+  <li><code>v.rbegin()</code> and <code>v.rend()</code> walk the vector backwards.</li>
+  <li><code>it - v.begin()</code> turns an iterator into an index. <code>v.begin() + i</code> turns an index into an iterator.</li>
+  <li><code>auto</code> lets the compiler write the long type (<code>vector&lt;int&gt;::iterator</code>) for you.</li>
+</ul>
+<p>In a range-for, <code>for (auto x : v)</code> gives you a <b>copy</b> of each element; <code>for (auto&amp; x : v)</code> gives you the element itself, so changes stick (and big elements like strings are not copied).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    vector&lt;int&gt; v = {4, 7, 1};
+    for (auto it = v.begin(); it != v.end(); ++it) cout &lt;&lt; *it &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    for (auto it = v.rbegin(); it != v.rend(); ++it) cout &lt;&lt; *it &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+
+    for (auto x : v) x = 0;          // changes copies: v is unchanged
+    for (auto&amp; x : v) x *= 10;       // changes v itself
+    for (int x : v) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+
+    auto it = find(v.begin(), v.end(), 70);
+    cout &lt;&lt; it - v.begin() &lt;&lt; "\n";  // index of 70
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>4 7 1
+1 7 4
+40 70 10
+1</code></pre>
+
+<h2 id="algorithms" data-key="Algorithms">7. The everyday algorithms</h2>
+<p>All of these are called on a range, usually <code>v.begin(), v.end()</code>. The examples use v = {3, 1, 4, 1, 5}.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Call</th><th>What it does</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td><code>sort(v.begin(), v.end())</code></td><td>Increasing order</td><td>1 1 3 4 5</td></tr>
+    <tr><td><code>sort(v.begin(), v.end(), greater&lt;int&gt;())</code></td><td>Decreasing order</td><td>5 4 3 1 1</td></tr>
+    <tr><td><code>reverse(v.begin(), v.end())</code></td><td>Reverse in place</td><td>5 1 4 1 3</td></tr>
+    <tr><td><code>*min_element(…)</code>, <code>*max_element(…)</code></td><td>Smallest, largest (the call returns an iterator)</td><td>1, 5</td></tr>
+    <tr><td><code>accumulate(v.begin(), v.end(), 0LL)</code></td><td>Sum, kept in the type of the start value</td><td>14</td></tr>
+    <tr><td><code>count(v.begin(), v.end(), 1)</code></td><td>How many equal 1</td><td>2</td></tr>
+    <tr><td><code>find(v.begin(), v.end(), 4)</code></td><td>Iterator to the first 4, or <code>v.end()</code></td><td>Index 2</td></tr>
+    <tr><td><code>v.erase(unique(v.begin(), v.end()), v.end())</code></td><td>After a sort: drop the duplicates</td><td>1 3 4 5</td></tr>
+    <tr class="hl"><td><code>binary_search(…, x)</code></td><td>Sorted only: is x there?</td><td><code>true</code> / <code>false</code></td></tr>
+    <tr class="hl"><td><code>lower_bound(…, x)</code></td><td>Sorted only: first element <b>≥ x</b></td><td>On 1 1 3 4 5, x = 1 → index 0</td></tr>
+    <tr class="hl"><td><code>upper_bound(…, x)</code></td><td>Sorted only: first element <b>&gt; x</b></td><td>On 1 1 3 4 5, x = 1 → index 2</td></tr>
+  </tbody>
+</table></div>
+<p><b>Why unique needs erase:</b> <code>unique</code> only moves each run of equal <b>neighbours</b> down to one copy and returns where the kept part ends. The vector keeps its size until you <code>erase</code> the tail. Equal values must be neighbours, so sort first.</p>
+<p><b>Custom order:</b> give sort a comparator, usually a <b>lambda</b>. It returns <code>true</code> when a must come <b>before</b> b. Use strict <code>&lt;</code> or <code>&gt;</code>, never <code>&lt;=</code>: for equal elements the answer must be false both ways.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+void show(const vector&lt;int&gt;&amp; v) {
+    for (int x : v) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+}
+
+int main() {
+    vector&lt;int&gt; v = {3, 1, 4, 1, 5};
+    cout &lt;&lt; *min_element(v.begin(), v.end()) &lt;&lt; " " &lt;&lt; *max_element(v.begin(), v.end()) &lt;&lt; " "
+         &lt;&lt; accumulate(v.begin(), v.end(), 0LL) &lt;&lt; " " &lt;&lt; count(v.begin(), v.end(), 1) &lt;&lt; " "
+         &lt;&lt; find(v.begin(), v.end(), 4) - v.begin() &lt;&lt; "\n";
+
+    reverse(v.begin(), v.end());              show(v);
+    sort(v.begin(), v.end(), greater&lt;int&gt;()); show(v);
+    sort(v.begin(), v.end());                 show(v);
+
+    cout &lt;&lt; binary_search(v.begin(), v.end(), 4) &lt;&lt; " "
+         &lt;&lt; lower_bound(v.begin(), v.end(), 1) - v.begin() &lt;&lt; " "
+         &lt;&lt; upper_bound(v.begin(), v.end(), 1) - v.begin() &lt;&lt; " "
+         &lt;&lt; lower_bound(v.begin(), v.end(), 2) - v.begin() &lt;&lt; "\n";   // 2 is missing: where it would go
+
+    v.erase(unique(v.begin(), v.end()), v.end());
+    show(v);
+
+    vector&lt;pair&lt;int, int&gt;&gt; p = {{3, 1}, {1, 2}, {3, 0}, {2, 5}};
+    sort(p.begin(), p.end());                                  // by first, then second
+    for (auto [a, b] : p) cout &lt;&lt; a &lt;&lt; "," &lt;&lt; b &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    sort(p.begin(), p.end(), [](const pair&lt;int, int&gt;&amp; x, const pair&lt;int, int&gt;&amp; y) {
+        return x.second &gt; y.second;                            // larger second first
+    });
+    for (auto [a, b] : p) cout &lt;&lt; a &lt;&lt; "," &lt;&lt; b &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>1 5 14 2 2
+5 1 4 1 3
+5 4 3 1 1
+1 1 3 4 5
+1 0 2 2
+1 3 4 5
+1,2 2,5 3,0 3,1
+2,5 1,2 3,1 3,0</code></pre>
+
+<h2 id="complexity" data-key="Time complexity">8. Time complexity</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Operation</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><code>v[i]</code>, <code>at</code>, <code>front</code>, <code>back</code>, <code>size</code>, <code>empty</code>, <code>pop_back</code></td><td>O(1)</td></tr>
+    <tr><td><code>push_back</code></td><td>O(1) amortized</td></tr>
+    <tr class="hl"><td><code>insert</code> / <code>erase</code> at index i</td><td>O(n − i): O(n) at the front</td></tr>
+    <tr><td><code>clear</code>, <code>resize(n)</code>, <code>vector(n, x)</code>, copying, passing by value</td><td>O(n)</td></tr>
+    <tr><td>Passing by reference</td><td>O(1)</td></tr>
+    <tr><td><code>sort</code> (any comparator)</td><td>O(n log n)</td></tr>
+    <tr><td><code>reverse</code>, <code>min_element</code>, <code>max_element</code>, <code>accumulate</code>, <code>count</code>, <code>find</code>, <code>unique</code></td><td>O(n)</td></tr>
+    <tr class="hl"><td><code>binary_search</code>, <code>lower_bound</code>, <code>upper_bound</code></td><td>O(log n)</td></tr>
+  </tbody>
+</table></div>
+<p>So “sort once, then answer q questions with lower_bound” costs O(n log n + q log n), while calling <code>find</code> or <code>count</code> per question costs O(n · q).</p>
+
+<h2 id="mistakes" data-key="Mistakes">9. Common mistakes</h2>
+<ol>
+  <li><b>Summing with <code>accumulate</code> and 0.</b> The sum is kept in the type of the start value. <code>accumulate(…, 0)</code> adds in <code>int</code> and overflows past about 2 × 10^9 even if you store the result in a <code>long long</code>. Write <code>0LL</code>.</li>
+  <li><b><code>size()</code> is unsigned.</b> On an empty vector, <code>v.size() - 1</code> is not −1 but about 1.8 × 10^19, so <code>i &lt; v.size() - 1</code> runs wild. Write <code>(int)v.size() - 1</code>.</li>
+  <li><b>Mixing up <code>reserve</code> and <code>resize</code>.</b> After <code>v.reserve(n)</code> the size is still 0, so <code>v[i] = x</code> writes out of range. Use <code>resize(n)</code> (or <code>vector&lt;int&gt; v(n)</code>) then index, or <code>reserve</code> then <code>push_back</code>.</li>
+  <li><b>Changing a copy.</b> <code>for (auto x : v) x *= 2;</code> and a by-value parameter both change copies. Use <code>auto&amp;</code> and <code>vector&lt;int&gt;&amp;</code>.</li>
+  <li><b>Reading what is not there.</b> <code>v.front()</code>, <code>v.back()</code>, <code>*max_element</code> and <code>pop_back()</code> on an empty vector are undefined behaviour, and so is <code>*it</code> when <code>lower_bound</code> or <code>find</code> returned <code>v.end()</code>. Check <code>v.empty()</code> or <code>it != v.end()</code> first.</li>
+  <li><b>Unsorted input.</b> <code>unique</code> only merges neighbours, and <code>binary_search</code>, <code>lower_bound</code>, <code>upper_bound</code> silently give wrong answers on an unsorted vector. Sort first.</li>
+  <li><b><code>&lt;=</code> in a comparator.</b> It breaks the rules sort relies on and can crash or loop on equal elements. Always strict <code>&lt;</code> or <code>&gt;</code>.</li>
+</ol>

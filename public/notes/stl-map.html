@@ -1,0 +1,199 @@
+<!-- Notes: Map and Unordered Map (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="idea" data-key="Key → value">1. The idea: key → value</h2>
+<p>A <b>map</b> stores pairs <b>key → value</b> and finds the value for a key fast. Think of a phone book: you look up a name (the key) and get a number (the value).</p>
+<ul>
+  <li>A vector's keys can only be 0 … n − 1. A map allows <b>any key</b>: a string, 10^9, a negative number, a pair.</li>
+  <li>Each key appears <b>at most once</b>. Writing a new value to an old key replaces it.</li>
+  <li>C++ gives two kinds: <code>map</code> (keys kept <b>sorted</b>, O(log n)) and <code>unordered_map</code> (a <b>hash table</b>, average O(1), no order).</li>
+</ul>
+<p>Reach for one when you want an array indexed by something that isn't a small integer: “how many times did 10^9 appear?”, “which words share these letters?”.</p>
+
+<h2 id="map" data-key="Map operations">2. The <code>std::map</code>: sorted, unique keys</h2>
+<p><code>map&lt;K, V&gt; m;</code> is a balanced binary search tree (a red-black tree). Each element is a <code>pair&lt;const K, V&gt;</code>: <code>.first</code> is the key (you can't change it) and <code>.second</code> is the value.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Operation</th><th>What it does</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><code>m[k]</code></td><td>Reference to the value of k; <b>creates k with value 0 / "" if missing</b></td><td>O(log n)</td></tr>
+    <tr><td><code>m.insert({k, v})</code></td><td>Adds k → v only if k is <b>not</b> there yet</td><td>O(log n)</td></tr>
+    <tr><td><code>m.count(k)</code></td><td>1 if k is there, else 0; never creates</td><td>O(log n)</td></tr>
+    <tr><td><code>m.find(k)</code></td><td>Iterator to k, or <code>m.end()</code> if missing</td><td>O(log n)</td></tr>
+    <tr><td><code>m.at(k)</code></td><td>Value of k; throws <code>out_of_range</code> if missing</td><td>O(log n)</td></tr>
+    <tr><td><code>m.erase(k)</code> / <code>m.erase(it)</code></td><td>Removes the key (returns how many were removed: 0 or 1)</td><td>O(log n)</td></tr>
+    <tr><td><code>m.lower_bound(k)</code> / <code>m.upper_bound(k)</code></td><td>First key ≥ k / first key &gt; k</td><td>O(log n)</td></tr>
+    <tr><td><code>m.begin()</code> / <code>m.rbegin()</code></td><td>Smallest / largest key</td><td>O(1)</td></tr>
+  </tbody>
+</table></div>
+<p>The O(log n) counts <b>comparisons</b>. With <code>string</code> keys each comparison costs up to the string length L, so a lookup is O(L log n).</p>
+
+<h2 id="trap" data-key="The [] trap">3. The <code>[]</code> trap, and insert vs <code>[]</code></h2>
+<p><code>m[k]</code> never says “not found”. If k is missing, it <b>inserts</b> k with a default value (0 for numbers, empty for strings and vectors) and returns that. This is great for counting (<code>freq[x]++</code> works from 0), but wrong for <b>checking</b>:</p>
+<pre><code class="cpp">if (m[k] &gt; 0) …            // WRONG for a check: adds k to m when it is missing
+if (m.count(k)) …          // right: yes or no, nothing added
+auto it = m.find(k);       // right, and it->second gives the value without a second search
+if (it != m.end()) cout &lt;&lt; it-&gt;second;</code></pre>
+<p>Why it hurts: the map grows, <code>m.size()</code> is no longer the number of distinct keys, and a later loop meets fake keys with value 0.</p>
+<p><b>Insert vs <code>[]</code>:</b> <code>m[k] = v</code> always writes (overwrites an old value). <code>m.insert({k, v})</code> does <b>nothing</b> if k already exists. Use <code>[]</code> to set, <code>insert</code> to keep the first value.</p>
+<aside class="nt-call tip"><b>Rule of thumb:</b> use <code>m[k]</code> when you are about to <b>write</b> to k anyway (<code>++</code>, <code>=</code>, <code>push_back</code>). Use <code>count</code> or <code>find</code> when you only want to <b>look</b>.</aside>
+
+<h2 id="demo" data-key="Full example">4. A full example</h2>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    map&lt;string, int&gt; age;
+    age["ravi"] = 20;                  // insert with []
+    age["anu"] = 19;
+    age.insert({"kiran", 21});         // insert a pair
+    age.insert({"anu", 50});           // anu exists: insert does nothing
+    age["ravi"] = 22;                  // [] overwrites
+    cout &lt;&lt; age.size() &lt;&lt; " " &lt;&lt; age["anu"] &lt;&lt; " " &lt;&lt; age["ravi"] &lt;&lt; "\n";
+
+    cout &lt;&lt; age.count("kiran") &lt;&lt; " " &lt;&lt; age.count("zoya") &lt;&lt; "\n";
+    auto it = age.find("kiran");
+    if (it != age.end()) cout &lt;&lt; it-&gt;first &lt;&lt; " is " &lt;&lt; it-&gt;second &lt;&lt; "\n";
+
+    int z = age["zoya"];               // the trap: creates zoya = 0
+    cout &lt;&lt; z &lt;&lt; " " &lt;&lt; age.size() &lt;&lt; "\n";
+    age.erase("zoya");                 // remove it again
+
+    for (auto &amp;[name, a] : age) cout &lt;&lt; name &lt;&lt; ":" &lt;&lt; a &lt;&lt; " ";   // sorted by key
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>3 19 22
+1 0
+kiran is 21
+0 4
+anu:19 kiran:21 ravi:22</code></pre>
+<p>Added as ravi, anu, kiran, but printed in <b>alphabetical order</b>: a map always walks its keys sorted.</p>
+
+<h2 id="iterate" data-key="Iterate + bounds">5. Iterating and searching by key</h2>
+<p>Three ways to walk a map, all in increasing key order, O(n) in total:</p>
+<pre><code class="cpp">for (auto &amp;[k, v] : m) cout &lt;&lt; k &lt;&lt; " " &lt;&lt; v;            // C++17 structured bindings
+for (auto &amp;p : m) cout &lt;&lt; p.first &lt;&lt; " " &lt;&lt; p.second;     // the pair itself
+for (auto it = m.begin(); it != m.end(); ++it) cout &lt;&lt; it-&gt;first;   // iterator</code></pre>
+<p>Write <code>auto &amp;</code>: then <code>v += 1</code> changes the map. <code>auto [k, v]</code> without <code>&amp;</code> copies each pair, so changes are lost (and copying strings or vectors is slow). The key is <code>const</code>: to “rename” a key, erase it and insert the new one.</p>
+<p>Because the keys are sorted, a map can answer “nearest key” questions, just like a set:</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    map&lt;int, string&gt; m = {{30, "c"}, {10, "a"}, {50, "e"}, {20, "b"}};
+    for (auto &amp;[k, v] : m) cout &lt;&lt; k &lt;&lt; "=" &lt;&lt; v &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    cout &lt;&lt; m.lower_bound(25)-&gt;first &lt;&lt; " " &lt;&lt; m.lower_bound(30)-&gt;first &lt;&lt; "\n";   // first key &gt;= x
+    cout &lt;&lt; m.upper_bound(30)-&gt;first &lt;&lt; "\n";                                     // first key &gt; x
+    cout &lt;&lt; prev(m.upper_bound(25))-&gt;first &lt;&lt; "\n";                               // largest key &lt;= 25
+    cout &lt;&lt; m.begin()-&gt;first &lt;&lt; " " &lt;&lt; m.rbegin()-&gt;first &lt;&lt; "\n";                // smallest, largest
+    if (m.lower_bound(60) == m.end()) cout &lt;&lt; "no key &gt;= 60\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>10=a 20=b 30=c 50=e
+30 30
+50
+20
+10 50
+no key &gt;= 60</code></pre>
+<p>Always compare with <code>m.end()</code> before using <code>-&gt;first</code>, and check <code>upper_bound(x) != m.begin()</code> before calling <code>prev</code> on it.</p>
+
+<h2 id="values" data-key="Counting + sort by value">6. Values can be anything: counts, lists, pairs</h2>
+<p>The value can be any type: <code>map&lt;int, int&gt;</code> for counts, <code>map&lt;int, vector&lt;int&gt;&gt;</code> for “all positions of x”, <code>map&lt;string, pair&lt;int, int&gt;&gt;</code> for two numbers per name. The key can be a <code>pair</code> or <code>string</code> too, since a map only needs <code>&lt;</code> on its keys.</p>
+<p>A map is <b>always sorted by key</b>. To sort by <b>value</b> (e.g. most frequent first), copy the entries into a <code>vector&lt;pair&gt;</code> and sort that.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    vector&lt;int&gt; a = {4, 1, 4, 2, 1, 4, 3};
+    map&lt;int, int&gt; freq;
+    map&lt;int, vector&lt;int&gt;&gt; pos;
+    for (int i = 0; i &lt; (int)a.size(); i++) {
+        freq[a[i]]++;                  // missing → 0, then ++
+        pos[a[i]].push_back(i);        // missing → empty vector, then push
+    }
+    for (auto &amp;[x, c] : freq) cout &lt;&lt; x &lt;&lt; ":" &lt;&lt; c &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+
+    vector&lt;pair&lt;int, int&gt;&gt; v(freq.begin(), freq.end());     // copy the entries
+    sort(v.begin(), v.end(), [](const pair&lt;int, int&gt; &amp;p, const pair&lt;int, int&gt; &amp;q) {
+        if (p.second != q.second) return p.second &gt; q.second; // higher count first
+        return p.first &lt; q.first;                             // tie: smaller key first
+    });
+    for (auto &amp;[x, c] : v) cout &lt;&lt; x &lt;&lt; ":" &lt;&lt; c &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+
+    for (int i : pos[4]) cout &lt;&lt; i &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>1:2 2:1 3:1 4:3
+4:3 1:2 2:1 3:1
+0 2 5</code></pre>
+
+<h2 id="unordered" data-key="Unordered map">7. The <code>std::unordered_map</code>: hashing</h2>
+<p><code>unordered_map&lt;K, V&gt;</code> has the <b>same interface</b> (<code>[]</code>, <code>insert</code>, <code>find</code>, <code>count</code>, <code>at</code>, <code>erase</code>, the same <code>[]</code> trap) but works differently. A <b>hash function</b> turns the key into a bucket number, and the key is stored in that bucket.</p>
+<ul>
+  <li><b>Average O(1)</b> per operation, usually 2–5× faster than <code>map</code> for big n.</li>
+  <li><b>Worst case O(n)</b>: if many keys land in the same bucket, each lookup scans them all.</li>
+  <li><b>No order.</b> Iteration order looks random and can change after more inserts or on another compiler. There is no <code>lower_bound</code>, no smallest key.</li>
+  <li><b><code>m.reserve(n)</code></b> before inserting n keys makes room up front, so the table doesn't rebuild itself (rehash) again and again.</li>
+  <li>Keys need a hash: <code>int</code>, <code>long long</code>, <code>string</code>, <code>char</code> work, but <code>pair</code> and <code>vector</code> keys <b>do not compile</b>. Use a <code>map</code> for those.</li>
+</ul>
+<p><b>The anti-hash note:</b> the default integer hash is predictable. On Codeforces, people <b>hack</b> unordered_map solutions with inputs built so that every key collides, turning O(1) into O(n) and the whole program into O(n²) → TLE. If that is a risk, use <code>map</code> (a guaranteed O(log n)) or a custom random hash (search “splitmix64 custom hash”). On LeetCode and in interviews, unordered_map is fine.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    unordered_map&lt;string, int&gt; cnt;
+    cnt.reserve(16);
+    vector&lt;string&gt; words = {"red", "blue", "red", "green", "red"};
+    for (auto &amp;w : words) cnt[w]++;
+    cout &lt;&lt; cnt["red"] &lt;&lt; " " &lt;&lt; cnt.count("pink") &lt;&lt; " " &lt;&lt; cnt.size() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>3 0 3</code></pre>
+<p><b>Multimap</b> (and <code>unordered_multimap</code>) allows the <b>same key many times</b>, kept sorted. It has no <code>[]</code>; add with <code>insert({k, v})</code>, find all values of k with <code>equal_range(k)</code>, and note that <code>erase(k)</code> removes <b>every</b> copy (erase one with <code>erase(m.find(k))</code>). In practice, <code>map&lt;K, vector&lt;V&gt;&gt;</code> is usually simpler.</p>
+
+<h2 id="choose" data-key="Which one">8. Which one: <code>map</code> or <code>unordered_map</code>?</h2>
+<div class="nt-table"><table>
+  <thead><tr><th></th><th><code>map</code></th><th><code>unordered_map</code></th></tr></thead>
+  <tbody>
+    <tr><td>Inside</td><td>Balanced BST (red-black tree)</td><td>Hash table</td></tr>
+    <tr><td>Find / insert / erase / <code>[]</code></td><td>O(log n), always</td><td>O(1) average, O(n) worst</td></tr>
+    <tr><td>Iteration order</td><td>Sorted by key</td><td>No fixed order</td></tr>
+    <tr><td>lower_bound, smallest / largest key</td><td>Yes, O(log n) / O(1)</td><td>No</td></tr>
+    <tr><td>Key needs</td><td><code>&lt;</code> (pair, string, vector all work)</td><td>a hash (no pair or vector by default)</td></tr>
+    <tr class="hl"><td>Pick it when</td><td>You need order, bounds, pair keys, or a guaranteed time</td><td>You only need lookups and counts, and speed matters</td></tr>
+  </tbody>
+</table></div>
+<p>For n up to 2 × 10^5 both are fast enough: 2 × 10^5 × log₂(2 × 10^5) ≈ 3.5 × 10^6 steps. When unsure, <code>map</code> is the safe default.</p>
+
+<h2 id="uses" data-key="Classic uses">9. Classic uses</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Problem</th><th>Key → value</th><th>Idea</th></tr></thead>
+  <tbody>
+    <tr><td>Frequency count</td><td>Element → count</td><td><code>freq[x]++</code> for each x</td></tr>
+    <tr><td>First unique element</td><td>Element → count</td><td>Count in pass 1; first with count 1 in pass 2</td></tr>
+    <tr><td>Two sum</td><td>Value → index</td><td>For each x, look for target − x among the earlier values, then store x</td></tr>
+    <tr><td>Group anagrams</td><td>Sorted word → list of words</td><td>Words with the same letters get the same key</td></tr>
+    <tr><td>Subarray sum equals k</td><td>Prefix sum → how many times seen</td><td>sum(l..r) = pre[r] − pre[l − 1], so count earlier prefixes equal to pre − k</td></tr>
+    <tr><td>Coordinate compression</td><td>Value → its rank</td><td>Map keys are sorted, so number them 0, 1, 2, … in order</td></tr>
+  </tbody>
+</table></div>
+<p>Coordinate compression turns values up to 10^9 into ranks 0 … n − 1 that fit an array index, keeping their order:</p>
+<pre><code class="cpp">map&lt;int, int&gt; rnk;
+for (int x : a) rnk[x];                 // only creates the keys (here [] is what we want)
+int r = 0;
+for (auto &amp;[x, id] : rnk) id = r++;    // keys come sorted: 0, 1, 2, …
+for (int &amp;x : a) x = rnk[x];           // {500, 10, 10^9, 10} → {1, 0, 2, 0}</code></pre>
+
+<h2 id="mistakes" data-key="Mistakes">10. Common mistakes</h2>
+<ol>
+  <li><b>Checking with <code>m[k]</code>.</b> It inserts k when missing, so the size grows and later loops see fake keys. Check with <code>count</code> or <code>find</code>.</li>
+  <li><b>Expecting <code>insert</code> to overwrite.</b> <code>m.insert({k, v})</code> keeps the old value if k exists. Use <code>m[k] = v</code> to overwrite.</li>
+  <li><b>Printing an unordered_map and expecting order.</b> The order is unspecified. If the output must be sorted, use a <code>map</code>, or copy into a vector and sort.</li>
+  <li><b>Looping with <code>auto</code> instead of <code>auto &amp;</code>.</b> <code>for (auto [k, v] : m) v++;</code> changes copies, and the map stays the same.</li>
+  <li><b>Erasing inside a range-for.</b> The erased element's iterator dies, and the loop crashes or skips. Use an iterator loop: <code>it = m.erase(it);</code> to erase, else <code>++it</code>.</li>
+  <li><b>Using <code>-&gt;</code> on <code>end()</code>.</b> <code>m.find(k)-&gt;second</code> when k is missing, or <code>m.lower_bound(x)-&gt;first</code> when no key is ≥ x, is undefined behaviour. Compare with <code>m.end()</code> first.</li>
+  <li><b>A pair as an unordered_map key.</b> It does not compile, because there is no default hash for pair. Use <code>map&lt;pair&lt;int, int&gt;, V&gt;</code>.</li>
+</ol>

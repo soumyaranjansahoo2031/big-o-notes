@@ -1,0 +1,326 @@
+<!-- Practice questions: Queue and Deque (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Each problem: statement, samples (.nt-io), a hint and a solution. The samples are checked against the solution code. -->
+<p>The problems go from plain queue commands to heaps and the monotonic deque, each adding one idea. Try each one first, and open the hint only when you are stuck.</p>
+
+<h2 id="p1">1. Queue Commands</h2>
+<p>Read <code>q</code>, then q commands, one per line, on an initially empty queue of integers:</p>
+<ul>
+  <li><code>push x</code>: add x at the back (prints nothing);</li>
+  <li><code>pop</code>: remove the front element and print it, or print <code>EMPTY</code>;</li>
+  <li><code>front</code>: print the front element, or <code>EMPTY</code>;</li>
+  <li><code>size</code>: print the number of elements.</li>
+</ul>
+<p><b>Limits:</b> 1 ≤ q ≤ 10^5, |x| ≤ 10^9 · <b>Idea:</b> std::queue, reading before popping</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+push 5
+push 8
+front
+pop
+front
+size
+pop</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5
+5
+8
+1
+8</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+pop
+push 4
+front</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>EMPTY
+4</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p><code>q.pop()</code> returns nothing, so print <code>q.front()</code> before you pop. Check <code>q.empty()</code> before touching the front.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Read the command word, then act on a <code>queue&lt;long long&gt;</code>. For <code>pop</code>, print the front first and then remove it; an empty queue prints EMPTY instead, because calling front() on it is undefined behaviour. Every command is O(1), so O(q) in total.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    queue&lt;long long&gt; q;
+    while (n--) {
+        string cmd;
+        cin &gt;&gt; cmd;
+        if (cmd == "push") {
+            long long x;
+            cin &gt;&gt; x;
+            q.push(x);
+        } else if (cmd == "size") {
+            cout &lt;&lt; q.size() &lt;&lt; "\n";
+        } else if (q.empty()) {
+            cout &lt;&lt; "EMPTY\n";                  // pop or front on an empty queue
+        } else {
+            cout &lt;&lt; q.front() &lt;&lt; "\n";
+            if (cmd == "pop") q.pop();          // read first, then remove
+        }
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p2">2. Number of Recent Calls</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/number-of-recent-calls/" target="_blank" rel="noopener">LeetCode 933 · Number of Recent Calls</a></p>
+<p>Read <code>n</code>, then n strictly increasing times t (in milliseconds), one ping each. After each ping, count the pings (including this one) whose time is in [t − 3000, t]. Print the n counts on one line.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^4, 1 ≤ t ≤ 10^9 · <b>Idea:</b> queue, drop old items from the front</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 100 3001 3002</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 2 3 3</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5
+1 2 3001 3005 6006</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 2 3 2 1</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>The times arrive in increasing order, so the pings that are too old are always the <b>oldest</b> ones. Where are the oldest items in a queue?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Push each time, then pop from the front while the front is older than t − 3000. What's left is exactly the recent pings, so the answer is <code>q.size()</code>. At 3002 in the first sample, 1 &lt; 2 is dropped and 100, 3001, 3002 stay: 3. Each time is pushed and popped once: O(n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    queue&lt;long long&gt; q;
+    for (int i = 0; i &lt; n; i++) {
+        long long t;
+        cin &gt;&gt; t;
+        q.push(t);
+        while (q.front() &lt; t - 3000) q.pop();      // too old: leaves from the front
+        cout &lt;&lt; q.size() &lt;&lt; (i + 1 &lt; n ? " " : "\n");
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p3">3. Time Needed to Buy Tickets</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/time-needed-to-buy-tickets/" target="_blank" rel="noopener">LeetCode 2073 · Time Needed to Buy Tickets</a></p>
+<p>n people stand in a line, numbered 0 to n − 1 from the front; person i wants tᵢ tickets. Each second the front person buys <b>one</b> ticket. If they still need more, they go to the back of the line; otherwise they leave. Read <code>n</code> and <code>k</code>, then the n values tᵢ. Print the time (in seconds) at which person k finishes buying.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 100, 1 ≤ tᵢ ≤ 100, 0 ≤ k &lt; n · <b>Idea:</b> round-robin simulation</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3 2
+2 3 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>6</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4 0
+5 1 1 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>8</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Put the <b>indices</b> 0 to n − 1 in a queue, so you know who is at the front. Each second: pop, buy one, push back if they need more.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Simulate exactly what the statement says, one second per loop. When person k buys their last ticket, print the clock. There are at most 100 × 100 = 10^4 seconds, so O(Σ tᵢ). (A faster O(n) formula exists: everyone up to k buys min(tᵢ, t_k) tickets, everyone after k buys min(tᵢ, t_k − 1). The simulation is the queue way of seeing it.)</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;int&gt; t(n);
+    for (auto &amp;x : t) cin &gt;&gt; x;
+    queue&lt;int&gt; q;                              // indices of the people in line
+    for (int i = 0; i &lt; n; i++) q.push(i);
+    int sec = 0;
+    while (true) {
+        int i = q.front();
+        q.pop();
+        t[i]--;                                // buys one ticket
+        sec++;
+        if (t[i] == 0 &amp;&amp; i == k) break;        // person k is done
+        if (t[i] &gt; 0) q.push(i);               // needs more: back of the line
+    }
+    cout &lt;&lt; sec &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p4">4. First Non-Repeating Character in a Stream</h2>
+<p>Read a string s of lowercase letters, arriving one character at a time. After each character, find the first character (in arrival order) that has appeared exactly once so far, or <code>#</code> if there is none. Print these |s| characters as one string.</p>
+<p><b>Limits:</b> 1 ≤ |s| ≤ 10^5 · <b>Idea:</b> queue + counts</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>aabc</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>a#bb</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>abacbd</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>aabbcc</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Keep the candidates in a queue, in arrival order, and count each letter. When the front has been seen twice, can it ever be the answer again?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Count each letter and push it into the queue. Then pop from the front while the front's count is more than 1: a repeated letter never becomes unique again, so it is safe to drop for good. The front is the answer, or # if the queue is empty. In “abacbd”, the second a removes a, and the second b removes b, leaving c in front. Each letter is pushed and popped at most once: O(n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s;
+    cin &gt;&gt; s;
+    int cnt[26] = {0};
+    queue&lt;char&gt; q;
+    string out;
+    for (char c : s) {
+        cnt[c - 'a']++;
+        q.push(c);
+        while (!q.empty() &amp;&amp; cnt[q.front() - 'a'] &gt; 1) q.pop();   // repeated: gone for good
+        out += q.empty() ? '#' : q.front();
+    }
+    cout &lt;&lt; out &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p5">5. Last Stone Weight</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/last-stone-weight/" target="_blank" rel="noopener">LeetCode 1046 · Last Stone Weight</a></p>
+<p>Read <code>n</code> stone weights. While at least two stones are left, smash the two heaviest, x ≤ y: if x == y both are destroyed, otherwise only a stone of weight y − x remains. Print the weight of the last stone, or 0 if none is left.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 30, 1 ≤ weight ≤ 1000 · <b>Idea:</b> max-heap</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6
+2 7 4 1 8 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>2
+5 5</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>0</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>“The two heaviest, again and again, while new stones appear” is exactly what <code>top()</code> and <code>pop()</code> of a max-heap give you.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Push all weights into a <code>priority_queue&lt;int&gt;</code>. Pop y, then x; if they differ, push y − x back. For the first sample: 8, 7 → 1; 4, 2 → 2; 2, 1 → 1; 1, 1 → nothing; 1 is left. Each round removes at least one stone, so O(n log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    priority_queue&lt;int&gt; pq;
+    for (int i = 0; i &lt; n; i++) {
+        int w;
+        cin &gt;&gt; w;
+        pq.push(w);
+    }
+    while (pq.size() &gt;= 2) {
+        int y = pq.top(); pq.pop();             // heaviest
+        int x = pq.top(); pq.pop();             // second heaviest
+        if (y != x) pq.push(y - x);
+    }
+    cout &lt;&lt; (pq.empty() ? 0 : pq.top()) &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p6">6. K-th Largest Element</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/kth-largest-element-in-an-array/" target="_blank" rel="noopener">LeetCode 215 · Kth Largest Element in an Array</a></p>
+<p>Read <code>n</code> and <code>k</code>, then n numbers. Print the k-th largest number in sorted order (repeated values count separately, so in 3 3 1 the 2nd largest is 3).</p>
+<p><b>Limits:</b> 1 ≤ k ≤ n ≤ 10^5, −10^4 ≤ each number ≤ 10^4 · <b>Idea:</b> min-heap of size k</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6 2
+3 2 1 5 6 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>5</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>9 4
+3 2 3 1 2 4 5 5 6</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>4</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Keep only the k largest numbers seen so far. Which of them should be thrown out when a bigger one arrives, and which heap puts it on top?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Use a min-heap. Push each number, and when the size passes k, pop the top (the smallest of the k + 1). The heap then always holds the k largest so far, and the smallest of those, the top, is the k-th largest. In the first sample the heap ends as {5, 6}, top 5. O(n log k) time and O(k) space; sorting would be O(n log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; pq;    // min-heap
+    for (int i = 0; i &lt; n; i++) {
+        int x;
+        cin &gt;&gt; x;
+        pq.push(x);
+        if ((int)pq.size() &gt; k) pq.pop();                    // drop the smallest
+    }
+    cout &lt;&lt; pq.top() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p7">7. Reveal Cards in Increasing Order</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/reveal-cards-in-increasing-order/" target="_blank" rel="noopener">LeetCode 950 · Reveal Cards In Increasing Order</a></p>
+<p>A deck is revealed like this: show the top card and remove it; if cards are left, move the next top card to the bottom; repeat until the deck is empty. Read <code>n</code> distinct card values. Print an order of the deck (top first) that makes the cards appear in increasing order.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 1000, 1 ≤ each value ≤ 10^6, all distinct · <b>Idea:</b> run the process backwards with a deque</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+17 13 11 2 3 5 7</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2 13 3 11 5 17 7</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+1 2 3 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 3 2 4</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Think about the end: the last card revealed is the largest. Undo each step: “reveal the top” becomes “put a card on top”, and “move top to bottom” becomes “move bottom to top”.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Sort the values and build the deck from the largest down. Before placing each card, undo the “top to bottom” move by moving the bottom card to the top, then push the new card on top. For 1 2 3 4: [4] → [3, 4] → [4, 3] then [2, 4, 3] → [3, 2, 4] then [1, 3, 2, 4]. Revealing that deck shows 1, 2, 3, 4. Both ends are used, so a deque does each step in O(1): O(n log n) for the sort.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    vector&lt;int&gt; a(n);
+    for (auto &amp;x : a) cin &gt;&gt; x;
+    sort(a.rbegin(), a.rend());                // largest first
+    deque&lt;int&gt; d;                              // front = top of the deck
+    for (int v : a) {
+        if (!d.empty()) {                      // undo "move top to bottom"
+            d.push_front(d.back());
+            d.pop_back();
+        }
+        d.push_front(v);                       // undo "reveal the top"
+    }
+    for (int i = 0; i &lt; n; i++) cout &lt;&lt; d[i] &lt;&lt; (i + 1 &lt; n ? " " : "\n");
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p8">8. Sliding Window Maximum</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/sliding-window-maximum/" target="_blank" rel="noopener">LeetCode 239 · Sliding Window Maximum</a></p>
+<p>Read <code>n</code> and <code>k</code>, then n numbers. Print the maximum of every window of k consecutive numbers, from left to right, on one line (n − k + 1 values).</p>
+<p><b>Limits:</b> 1 ≤ k ≤ n ≤ 10^5, −10^4 ≤ each number ≤ 10^4 · <b>Idea:</b> monotonic deque of indices</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>8 3
+1 3 -1 -3 5 3 6 7</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3 3 5 5 6 7</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5 2
+9 8 7 7 10</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>9 8 7 10</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>If a newer element is at least as big as an older one, the older one can never be a window maximum again. Throw it away, and keep the survivors in decreasing order. Store indices so you know when the front leaves the window.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>For each i: pop the front if its index is ≤ i − k (it left the window); pop from the back while <code>a[back] ≤ a[i]</code>; push i; once i ≥ k − 1, print <code>a[front]</code>. The values in the deque always decrease, so the front is the maximum. In the second sample the two 7s: the second pops the first (7 ≤ 7), and the window [7, 7] prints 7. Each index is pushed and popped at most once: O(n), against O(n·k) for rescanning every window.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    vector&lt;int&gt; a(n);
+    for (auto &amp;x : a) cin &gt;&gt; x;
+    deque&lt;int&gt; dq;                                              // indices, values decreasing
+    vector&lt;int&gt; res;
+    for (int i = 0; i &lt; n; i++) {
+        if (!dq.empty() &amp;&amp; dq.front() &lt;= i - k) dq.pop_front();   // left the window
+        while (!dq.empty() &amp;&amp; a[dq.back()] &lt;= a[i]) dq.pop_back(); // never the max again
+        dq.push_back(i);
+        if (i &gt;= k - 1) res.push_back(a[dq.front()]);
+    }
+    for (int i = 0; i &lt; (int)res.size(); i++) cout &lt;&lt; res[i] &lt;&lt; (i + 1 &lt; (int)res.size() ? " " : "\n");
+    return 0;
+}</code></pre>
+</details>

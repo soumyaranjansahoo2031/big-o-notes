@@ -1,0 +1,186 @@
+{
+  "questions": [
+    {
+      "k": "concept",
+      "q": "You call s.insert(5) on a std::set that already holds 5. What happens?",
+      "o": [
+        "A second 5 is added",
+        "Nothing changes; insert returns a pair whose .second is false",
+        "The old 5 is replaced and the size grows by 1",
+        "It throws an error"
+      ],
+      "a": 1,
+      "h": "A set stores each value at most once.",
+      "e": "The set is unchanged. insert returns {iterator to the existing 5, false}, so s.insert(x).second tells you whether x was new."
+    },
+    {
+      "k": "concept",
+      "q": "Which statement about unordered_set is true?",
+      "o": [
+        "It keeps its values sorted",
+        "It supports lower_bound in O(1)",
+        "Every operation is O(1) even in the worst case",
+        "find is O(1) on average, but it has no order and no lower_bound"
+      ],
+      "a": 3,
+      "h": "It is a hash table, not a tree.",
+      "e": "Hashing sends x straight to its bucket, so operations are O(1) on average. Buckets have no order, so there is no sorted iteration and no lower_bound, and if many values share a bucket an operation can cost O(n)."
+    },
+    {
+      "k": "code",
+      "q": "This function should return the largest value in s that is ≤ x, or −1 if there is none. Which expression goes in the blank?",
+      "code": "int floorOf(const set<int>& s, int x) {\n    auto it = s.upper_bound(x);\n    if (it == s.begin()) return -1;   // nothing <= x\n    return ____;\n}",
+      "o": [
+        "*prev(it)",
+        "*it",
+        "*next(it)",
+        "*s.lower_bound(x)"
+      ],
+      "a": 0,
+      "mono": true,
+      "h": "upper_bound(x) is the first value > x. Which value comes just before it?",
+      "e": "Everything before upper_bound(x) is ≤ x, so the element just before it is the largest value ≤ x. *it is the first value > x, and *s.lower_bound(x) is the ceiling, not the floor."
+    },
+    {
+      "k": "code",
+      "q": "This function should remove ONE copy of x from the multiset, if there is one. Which statement goes in the blank?",
+      "code": "void removeOne(multiset<int>& ms, int x) {\n    auto it = ms.find(x);\n    if (it != ms.end()) ____;\n}",
+      "o": [
+        "ms.erase(x);",
+        "ms.erase(*it);",
+        "ms.erase(it);",
+        "ms.erase(ms.end());"
+      ],
+      "a": 2,
+      "mono": true,
+      "h": "Erase by value or by iterator: which one removes a single element?",
+      "e": "ms.erase(it) removes only the element it points to. ms.erase(x) and ms.erase(*it) both erase by value and remove every copy of x. Erasing end() is undefined behaviour."
+    },
+    {
+      "k": "code",
+      "q": "This function should return true if some value appears twice in a. Which condition goes in the blank?",
+      "code": "bool hasDuplicate(const vector<int>& a) {\n    unordered_set<int> seen;\n    for (int x : a) {\n        if (____) return true;\n        seen.insert(x);\n    }\n    return false;\n}",
+      "o": [
+        "seen.size() > 1",
+        "seen.count(x)",
+        "seen.find(x) == seen.end()",
+        "seen.insert(x).second"
+      ],
+      "a": 1,
+      "mono": true,
+      "h": "Check whether x was already seen, before inserting it.",
+      "e": "seen.count(x) is 1 exactly when x appeared earlier. find(x) == end() is the opposite test, and insert(x).second is true when x is NEW."
+    },
+    {
+      "k": "debug",
+      "q": "This function sells one ticket of price p and returns how many tickets are left. For tickets {5, 5, 8} and p = 5 it returns 1 instead of 2. What is wrong?",
+      "code": "int sell(multiset<int> ms, int p) {\n    ms.erase(p);\n    return ms.size();\n}",
+      "drive": "cout << sell({5, 5, 8}, 5);",
+      "expect": "1",
+      "o": [
+        "size() does not work on a multiset",
+        "ms should be passed by reference",
+        "A multiset cannot hold two 5s",
+        "erase(p) removes every copy of p; use ms.erase(ms.find(p))"
+      ],
+      "a": 3,
+      "h": "How many 5s does ms.erase(5) remove?",
+      "e": "Erasing by value removes all copies, so both 5s go and only {8} is left. Erase one element by iterator: ms.erase(ms.find(p)), after checking find did not return end()."
+    },
+    {
+      "k": "debug",
+      "q": "This code answers q ceiling queries on a set of n = 2 × 10^5 values. The answers are right, but it gets TLE. Why?",
+      "code": "for (int x : queries) {\n    auto it = lower_bound(s.begin(), s.end(), x);\n    if (it != s.end()) cout << *it << \"\\n\";\n}",
+      "o": [
+        "std::lower_bound walks set iterators one step at a time, O(n) per query; use s.lower_bound(x)",
+        "cout is too slow; use printf",
+        "lower_bound needs the set to be sorted first",
+        "Comparing it != s.end() is O(n)"
+      ],
+      "a": 0,
+      "h": "Can a set iterator jump to the middle in one step?",
+      "e": "std::lower_bound does O(log n) comparisons, but moving a set iterator by k positions costs k steps, so each query is O(n) and the total O(n·q). The member s.lower_bound(x) walks the tree in O(log n)."
+    },
+    {
+      "k": "debug",
+      "q": "This function should remove all even values from s. It can crash or misbehave. What is the fix?",
+      "code": "void removeEven(set<int>& s) {\n    for (auto it = s.begin(); it != s.end(); it++)\n        if (*it % 2 == 0) s.erase(it);\n}",
+      "o": [
+        "Use s.erase(*it) instead",
+        "Loop from s.rbegin() instead",
+        "Write it = s.erase(it) when erasing, and ++it only when not erasing",
+        "Sort the set first"
+      ],
+      "a": 2,
+      "h": "What is it pointing to right after s.erase(it)?",
+      "e": "Erasing destroys the element, so it++ on the dead iterator is undefined behaviour. erase returns the iterator to the next element: use it = s.erase(it), and ++it only in the other branch. s.erase(*it) has the same problem."
+    },
+    {
+      "k": "edge",
+      "q": "s = {10, 20, 30}. What is wrong with cout << *s.lower_bound(35);?",
+      "o": [
+        "Nothing, it prints 30",
+        "No value is ≥ 35, so it returns s.end(), and dereferencing end() is undefined behaviour",
+        "Nothing, it prints 0",
+        "It does not compile"
+      ],
+      "a": 1,
+      "h": "Which value is the first one ≥ 35?",
+      "e": "There is none, so lower_bound returns end(), which points past the last element. Always check it != s.end() before writing *it."
+    },
+    {
+      "k": "edge",
+      "q": "This function should return the largest value smaller than x. What happens for s = {10, 20} and x = 5?",
+      "code": "int below(const set<int>& s, int x) {\n    return *prev(s.lower_bound(x));\n}",
+      "o": [
+        "Undefined behaviour: lower_bound returns begin(), and prev(begin()) is invalid",
+        "It returns 10",
+        "It returns -1",
+        "It returns 20"
+      ],
+      "a": 0,
+      "h": "Where does lower_bound(5) point when every value is bigger than 5?",
+      "e": "lower_bound(5) is the first element, 10. There is nothing before begin(), so prev(begin()) is undefined. Check it != s.begin() first and return a sentinel such as −1."
+    },
+    {
+      "k": "edge",
+      "q": "What does this print?",
+      "code": "set<int> s = {1, 2};\ncout << s.erase(7) << \" \" << s.size();",
+      "o": [
+        "It crashes",
+        "1 1",
+        "0 1",
+        "0 2"
+      ],
+      "a": 3,
+      "h": "Erase by value first searches for 7.",
+      "e": "7 is not there, so erase(7) removes nothing and returns 0; the size stays 2. Erasing a missing value is safe by value, but erase(s.find(7)) would erase end(), which is undefined."
+    },
+    {
+      "k": "complexity",
+      "q": "A window of size k slides over n numbers using a set: each step erases one value and inserts one value. What is the total time?",
+      "o": [
+        "O(n)",
+        "O(n × k)",
+        "O(n log k)",
+        "O(k log n)"
+      ],
+      "a": 2,
+      "h": "How big is the set at any moment?",
+      "e": "The set holds at most k values, so each erase and insert is O(log k), done about n times: O(n log k)."
+    },
+    {
+      "k": "complexity",
+      "q": "A multiset holds n values, and k of them equal x. What does ms.count(x) cost?",
+      "o": [
+        "O(log n + k)",
+        "O(1)",
+        "O(log n)",
+        "O(n log n)"
+      ],
+      "a": 0,
+      "h": "It finds the first copy, then walks over the copies.",
+      "e": "Finding the first copy is O(log n), and counting walks past all k copies. To test presence only, ms.find(x) != ms.end() is O(log n)."
+    }
+  ]
+}

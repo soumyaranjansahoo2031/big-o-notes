@@ -1,0 +1,249 @@
+<!-- Notes: Queue and Deque (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="fifo" data-key="FIFO">1. The idea: first in, first out</h2>
+<p>A <b>queue</b> is a line at a ticket counter: people join at the <b>back</b> and leave from the <b>front</b>. Whoever came first is served first, so it is <b>FIFO</b> (first in, first out). A stack is the opposite: the newest leaves first (LIFO).</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Step</th><th>Operation</th><th>Queue (front → back)</th><th>front()</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>push(10)</td><td>10</td><td>10</td></tr>
+    <tr><td>2</td><td>push(20)</td><td>10, 20</td><td>10</td></tr>
+    <tr><td>3</td><td>push(30)</td><td>10, 20, 30</td><td>10</td></tr>
+    <tr class="hl"><td>4</td><td>pop() removes 10</td><td>20, 30</td><td>20</td></tr>
+    <tr><td>5</td><td>push(40)</td><td>20, 30, 40</td><td>20</td></tr>
+    <tr class="hl"><td>6</td><td>pop() removes 20</td><td>30, 40</td><td>30</td></tr>
+  </tbody>
+</table></div>
+<p>The values leave in exactly the order they arrived: 10, then 20, then 30, then 40.</p>
+
+<h2 id="queue" data-key="Queue">2. The <code>std::queue</code></h2>
+<p>Declare it with <code>queue&lt;int&gt; q;</code> (from <code>&lt;queue&gt;</code>, already inside <code>bits/stdc++.h</code>). Every operation is <b>O(1)</b>.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Call</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>q.push(x)</code></td><td>Adds x at the back</td></tr>
+    <tr><td><code>q.pop()</code></td><td>Removes the front element and <b>returns nothing</b> (<code>void</code>)</td></tr>
+    <tr><td><code>q.front()</code></td><td>The oldest element (next to leave)</td></tr>
+    <tr><td><code>q.back()</code></td><td>The newest element (last pushed)</td></tr>
+    <tr><td><code>q.empty()</code>, <code>q.size()</code></td><td>Is it empty? How many elements?</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li><b>pop() does not give you the value.</b> Read it first, then remove it: <code>int x = q.front(); q.pop();</code></li>
+  <li><b>No iteration.</b> A queue has no <code>[]</code>, no <code>begin()</code>/<code>end()</code> and no range-for. To print one, copy it and empty the copy.</li>
+  <li><b>front(), back() and pop() on an empty queue are undefined behaviour</b>: no error, just a crash or garbage. Check <code>!q.empty()</code> first.</li>
+</ul>
+
+<h2 id="deque" data-key="Deque">3. The <code>std::deque</code>: a queue open at both ends</h2>
+<p>A <b>deque</b> (“double-ended queue”, said “deck”) lets you add and remove at <b>both</b> ends in <b>O(1)</b>, and still read any position with <code>d[i]</code> in O(1).</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Call</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>d.push_back(x)</code>, <code>d.push_front(x)</code></td><td>Add at the back / at the front</td></tr>
+    <tr><td><code>d.pop_back()</code>, <code>d.pop_front()</code></td><td>Remove from the back / the front (both return nothing)</td></tr>
+    <tr><td><code>d.front()</code>, <code>d.back()</code></td><td>First and last element</td></tr>
+    <tr><td><code>d[i]</code>, <code>d.size()</code>, <code>d.empty()</code></td><td>Random access, like a vector</td></tr>
+    <tr><td><code>for (int x : d)</code>, <code>sort(d.begin(), d.end())</code></td><td>It has iterators, so loops and STL algorithms work</td></tr>
+  </tbody>
+</table></div>
+<p>In fact <code>std::queue</code> is only a thin wrapper that keeps a deque inside and hides everything except the FIFO operations. Use <code>queue</code> when FIFO is all you need (the code says what it means), and <code>deque</code> when you need both ends or indexing.</p>
+
+<h2 id="compare" data-key="Queue vs deque vs vector">4. Queue vs deque vs vector</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Operation</th><th><code>vector</code></th><th><code>deque</code></th><th><code>queue</code></th></tr></thead>
+  <tbody>
+    <tr><td>Add at the back</td><td>O(1)</td><td>O(1)</td><td>O(1) <code>push</code></td></tr>
+    <tr class="hl"><td>Remove from the front</td><td><b>O(n)</b> <code>erase(begin())</code></td><td>O(1)</td><td>O(1) <code>pop</code></td></tr>
+    <tr><td>Add at the front</td><td>O(n)</td><td>O(1)</td><td>Not allowed</td></tr>
+    <tr><td>Remove from the back</td><td>O(1)</td><td>O(1)</td><td>Not allowed</td></tr>
+    <tr><td>Read <code>[i]</code>, loop over it</td><td>Yes, O(1)</td><td>Yes, O(1)</td><td>No</td></tr>
+  </tbody>
+</table></div>
+<p><b>Why <code>v.erase(v.begin())</code> is O(n):</b> a vector keeps its elements in one block that starts at index 0. Removing the first element forces every other element to <b>shift one place left</b>. Using a vector as a queue with 10^5 elements means about 10^5 × 10^5 / 2 = 5 × 10^9 moves: far too slow. A deque only moves its “front” marker, so nothing shifts.</p>
+
+<h2 id="code" data-key="C++ code">5. C++ code</h2>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    queue&lt;int&gt; q;
+    q.push(10); q.push(20); q.push(30);
+    cout &lt;&lt; q.front() &lt;&lt; " " &lt;&lt; q.back() &lt;&lt; " " &lt;&lt; q.size() &lt;&lt; "\n";
+    int x = q.front();                 // read first...
+    q.pop();                           // ...then remove (pop returns nothing)
+    cout &lt;&lt; x &lt;&lt; " left, front is now " &lt;&lt; q.front() &lt;&lt; "\n";
+
+    deque&lt;int&gt; d = {2, 3};
+    d.push_front(1);                   // 1 2 3
+    d.push_back(4);                    // 1 2 3 4
+    cout &lt;&lt; d.front() &lt;&lt; " " &lt;&lt; d.back() &lt;&lt; " " &lt;&lt; d[2] &lt;&lt; "\n";
+    d.pop_front();                     // 2 3 4
+    d.pop_back();                      // 2 3
+    for (int v : d) cout &lt;&lt; v &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+
+    queue&lt;int&gt; t = q;                  // no loop over a queue: empty a copy
+    while (!t.empty()) { cout &lt;&lt; t.front() &lt;&lt; " "; t.pop(); }
+    cout &lt;&lt; "| q still has " &lt;&lt; q.size() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>10 30 3
+10 left, front is now 20
+1 4 3
+2 3
+20 30 | q still has 2</code></pre>
+
+<h2 id="uses" data-key="Where queues appear">6. Where queues appear</h2>
+<ul>
+  <li><b>Processing in arrival order:</b> requests, print jobs, orders. Push when something arrives, pop when you serve it.</li>
+  <li><b>Simulation / round-robin:</b> take the front, do one unit of work, and if it isn't finished push it to the <b>back</b>. Processes A, B, C need 5, 2 and 4 time units and get slices of 2.</li>
+  <li><b>Level by level:</b> push a start; each time you pop something, push its “children”. Everything at level 1 leaves before anything at level 2. Freeze <code>int sz = q.size();</code> before the inner loop, because pushes change the size. This is the core of <b>BFS</b> (breadth-first search), which comes back with trees and graphs.</li>
+</ul>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    queue&lt;pair&lt;char, int&gt;&gt; rr;                    // (name, time still needed)
+    rr.push({'A', 5}); rr.push({'B', 2}); rr.push({'C', 4});
+    int t = 0;
+    while (!rr.empty()) {
+        auto [name, left] = rr.front();
+        rr.pop();
+        int run = min(2, left);                    // one slice of at most 2
+        t += run;
+        if (left &gt; run) rr.push({name, left - run});   // not done: back of the line
+        else cout &lt;&lt; name &lt;&lt; " finishes at " &lt;&lt; t &lt;&lt; "\n";
+    }
+
+    queue&lt;int&gt; q;                                  // node x has children 2x and 2x + 1
+    q.push(1);
+    for (int level = 0; level &lt; 4; level++) {
+        int sz = q.size();                         // exactly the nodes of this level
+        cout &lt;&lt; "level " &lt;&lt; level &lt;&lt; ":";
+        for (int i = 0; i &lt; sz; i++) {
+            int x = q.front();
+            q.pop();
+            cout &lt;&lt; " " &lt;&lt; x;
+            q.push(2 * x); q.push(2 * x + 1);      // the next level joins at the back
+        }
+        cout &lt;&lt; "\n";
+    }
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>B finishes at 4
+C finishes at 10
+A finishes at 11
+level 0: 1
+level 1: 2 3
+level 2: 4 5 6 7
+level 3: 8 9 10 11 12 13 14 15</code></pre>
+
+<h2 id="window" data-key="Sliding window maximum">7. Sliding window maximum: the monotonic deque</h2>
+<p><b>Problem:</b> print the maximum of every window of k consecutive elements. Rescanning each window is O(n·k). A deque does it in <b>O(n)</b>.</p>
+<p>Keep a deque of <b>indices</b> whose values <b>decrease</b> from front to back. For each i:</p>
+<ol>
+  <li><b>Expire:</b> if the front index is ≤ i − k, it has left the window: <code>pop_front</code>.</li>
+  <li><b>Clean the back:</b> while <code>a[back] ≤ a[i]</code>, <code>pop_back</code>. Those elements are older and not bigger, so they can never be a maximum again.</li>
+  <li><b>Push</b> i at the back.</li>
+  <li>Once i ≥ k − 1, the <b>front is the window's maximum</b>.</li>
+</ol>
+<p>For a = [1, 3, −1, −3, 5, 3, 6, 7] and k = 3 (the deque shows values, front first):</p>
+<div class="nt-table"><table>
+  <thead><tr><th>i</th><th>a[i]</th><th>What happens</th><th>Deque</th><th>Max</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>1</td><td>Push</td><td>1</td><td>–</td></tr>
+    <tr><td>1</td><td>3</td><td>1 ≤ 3: pop back, push</td><td>3</td><td>–</td></tr>
+    <tr><td>2</td><td>−1</td><td>Push</td><td>3, −1</td><td>3</td></tr>
+    <tr><td>3</td><td>−3</td><td>Push</td><td>3, −1, −3</td><td>3</td></tr>
+    <tr class="hl"><td>4</td><td>5</td><td>3 (index 1) expires; −3 and −1 popped from the back; push</td><td>5</td><td>5</td></tr>
+    <tr><td>5</td><td>3</td><td>Push</td><td>5, 3</td><td>5</td></tr>
+    <tr><td>6</td><td>6</td><td>3 and 5 popped from the back; push</td><td>6</td><td>6</td></tr>
+    <tr><td>7</td><td>7</td><td>6 popped; push</td><td>7</td><td>7</td></tr>
+  </tbody>
+</table></div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+vector&lt;int&gt; windowMax(const vector&lt;int&gt; &amp;a, int k) {
+    deque&lt;int&gt; dq;                                  // indices, values decreasing
+    vector&lt;int&gt; res;
+    for (int i = 0; i &lt; (int)a.size(); i++) {
+        if (!dq.empty() &amp;&amp; dq.front() &lt;= i - k) dq.pop_front();       // 1. left the window
+        while (!dq.empty() &amp;&amp; a[dq.back()] &lt;= a[i]) dq.pop_back();   // 2. never the max again
+        dq.push_back(i);                                              // 3. join at the back
+        if (i &gt;= k - 1) res.push_back(a[dq.front()]);                 // 4. front is the max
+    }
+    return res;
+}
+
+int main() {
+    vector&lt;int&gt; a = {1, 3, -1, -3, 5, 3, 6, 7};
+    for (int x : windowMax(a, 3)) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>3 3 5 5 6 7</code></pre>
+<p><b>Why O(n):</b> each index is pushed once and popped at most once, so all the while loops together do at most n pops. For the <b>window minimum</b>, flip the comparison so the values increase.</p>
+
+<h2 id="pq" data-key="Priority queue">8. The <code>priority_queue</code>: always the best first</h2>
+<p>A <b>priority_queue</b> doesn't care about arrival order: <code>top()</code> is always the <b>largest</b> element (a <b>max-heap</b>). For the smallest on top (a <b>min-heap</b>), write <code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt;</code>.</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Call</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td><code>pq.push(x)</code>, <code>pq.pop()</code> (removes the top)</td><td>O(log n)</td></tr>
+    <tr><td><code>pq.top()</code>, <code>pq.size()</code>, <code>pq.empty()</code></td><td>O(1)</td></tr>
+  </tbody>
+</table></div>
+<ul>
+  <li>Like queue, it has <b>no iteration</b>, and the inside is not sorted. You only ever see the top.</li>
+  <li><b>Pairs</b> compare by <code>first</code>, then by <code>second</code> on a tie. So <code>priority_queue&lt;pair&lt;int, string&gt;&gt;</code> gives the highest priority first.</li>
+  <li><b>k largest:</b> keep a <b>min-heap of size k</b>. Push each number, and pop when the size passes k; the smallest of the k best is thrown out first. At the end <code>top()</code> is the k-th largest. O(n log k).</li>
+  <li><b>Always take the smallest:</b> ropes 4, 3, 2, 6 joined two at a time, each join costing their sum. Joining the two smallest each time (2 + 3, then 4 + 5, then 6 + 9) costs 5 + 9 + 15 = 29, the minimum.</li>
+</ul>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    priority_queue&lt;int&gt; mx;                                   // max-heap
+    for (int x : {5, 1, 8, 3, 9, 2}) mx.push(x);
+    cout &lt;&lt; mx.top() &lt;&lt; " ";
+    mx.pop();
+    cout &lt;&lt; mx.top() &lt;&lt; "\n";
+
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; mn;      // min-heap
+    for (int x : {5, 1, 8, 3, 9, 2}) mn.push(x);
+    while (!mn.empty()) { cout &lt;&lt; mn.top() &lt;&lt; " "; mn.pop(); }
+    cout &lt;&lt; "\n";
+
+    priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; best;    // the 3 largest so far
+    for (int x : {5, 1, 8, 3, 9, 2}) {
+        best.push(x);
+        if (best.size() &gt; 3) best.pop();                      // drop the smallest
+    }
+    cout &lt;&lt; "3rd largest: " &lt;&lt; best.top() &lt;&lt; "\n";
+
+    priority_queue&lt;pair&lt;int, string&gt;&gt; tasks;                 // (priority, name)
+    tasks.push({2, "email"}); tasks.push({5, "bug fix"}); tasks.push({2, "lunch"});
+    while (!tasks.empty()) {
+        cout &lt;&lt; tasks.top().first &lt;&lt; " " &lt;&lt; tasks.top().second &lt;&lt; "\n";
+        tasks.pop();
+    }
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>9 8
+1 2 3 5 8 9
+3rd largest: 5
+5 bug fix
+2 lunch
+2 email</code></pre>
+<p>The tie at priority 2 is broken by the string: "lunch" &gt; "email", so lunch comes out first.</p>
+
+<h2 id="mistakes" data-key="Mistakes">9. Common mistakes</h2>
+<ol>
+  <li><b>Using the value of pop().</b> <code>int x = q.pop();</code> does not compile, because pop returns <code>void</code>. Read <code>front()</code> (or <code>top()</code>) first, then pop.</li>
+  <li><b>Touching an empty container.</b> <code>front()</code>, <code>back()</code>, <code>top()</code> and <code>pop()</code> on an empty queue, deque or heap are undefined behaviour. Write <code>while (!q.empty())</code>, and put <code>!dq.empty() &amp;&amp;</code> before every <code>dq.back()</code> in a window loop.</li>
+  <li><b>A vector as a queue.</b> <code>v.erase(v.begin())</code> shifts every element, so n pops cost O(n²). Use <code>queue</code> or <code>deque</code>.</li>
+  <li><b>Looping over a queue.</b> <code>q[i]</code> and <code>for (int x : q)</code> don't compile. Use a deque if you need to look inside.</li>
+  <li><b>Wrong heap direction.</b> <code>priority_queue&lt;int&gt;</code> is a max-heap. The min-heap needs all three parts; <code>priority_queue&lt;int, greater&lt;int&gt;&gt;</code> does not compile, because the middle argument must be the container <code>vector&lt;int&gt;</code>.</li>
+  <li><b>Values instead of indices in the window deque.</b> With values you can't tell when the front has left the window. Store indices and read <code>a[dq.front()]</code>.</li>
+  <li><b>Looping to q.size() while pushing.</b> <code>for (int i = 0; i &lt; q.size(); i++)</code> sees the size grow as children are pushed, so levels mix. Save <code>int sz = q.size();</code> first.</li>
+</ol>

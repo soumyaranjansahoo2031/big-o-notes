@@ -1,0 +1,96 @@
+<!-- Problem-solving framework: Queue and Deque (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="spot">1. Spot a queue, deque or heap problem</h2>
+<aside class="nt-call tip"><b>Rule of thumb:</b> ask <b>who leaves next</b>. The oldest → <b>queue</b>. The oldest or the newest → <b>deque</b>. The best by value (largest or smallest) → <b>priority_queue</b>.</aside>
+<div class="nt-table"><table>
+  <thead><tr><th>The problem says…</th><th>Think</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>“in the order they arrive”, “first come, first served”</td><td><code>queue</code></td><td>Serve print jobs in order</td></tr>
+    <tr><td>“takes a turn, then goes to the back of the line”</td><td>Queue simulation (round-robin)</td><td>Time needed to buy tickets</td></tr>
+    <tr><td>“in the last 3000 ms”, “most recent”</td><td>Queue; pop old items from the front</td><td>Number of recent calls</td></tr>
+    <tr><td>“first non-repeating so far”, in a stream</td><td>Queue + counts</td><td>First unique character</td></tr>
+    <tr><td>“level by level”, “spreads one step per second”, “fewest moves”</td><td>Queue, one level at a time (BFS)</td><td>Infection spreading through a grid</td></tr>
+    <tr><td>“add or remove at both ends”, “move the top card to the bottom”</td><td><code>deque</code></td><td>Reveal cards in increasing order</td></tr>
+    <tr><td>“maximum / minimum of every window of size k”</td><td>Monotonic deque of indices</td><td>Sliding window maximum</td></tr>
+    <tr><td>“k-th largest”, “top k”</td><td>Min-heap of size k</td><td>k-th largest element</td></tr>
+    <tr><td>“repeatedly take the two largest / smallest”</td><td><code>priority_queue</code></td><td>Last stone weight, joining ropes</td></tr>
+  </tbody>
+</table></div>
+<p><b>Limits hint:</b> n up to 10^5 or 10^6 with repeated “remove the first one” means every operation must be O(1) or O(log n). A vector with <code>erase(begin())</code> is O(n²) and too slow.</p>
+
+<h2 id="steps">2. Five steps for any queue problem</h2>
+<ol>
+  <li><b>Spot it.</b> Who leaves next: the oldest, either end, or the best? That picks queue, deque or priority_queue.</li>
+  <li><b>Decide what to store.</b>
+    <ul>
+      <li>The value itself, when only the value matters;</li>
+      <li>An <b>index</b>, when you must know when an element expires (windows) or where it goes back;</li>
+      <li>a <b>pair</b> (value, id) or (time, id), when you need both. Pairs compare by <code>first</code>.</li>
+    </ul>
+  </li>
+  <li><b>Write the loop.</b>
+    <ul>
+      <li>Simulation: <code>while (!q.empty())</code> { take the front, pop, process, push what comes next }.</li>
+      <li>Window: expire from the front, clean the back, push, then read the front.</li>
+      <li>Heap: push, and pop when the size passes k (or pop two, combine, push one).</li>
+    </ul>
+  </li>
+  <li><b>Say the invariant out loud.</b> What is always true? “The deque's values decrease.” “The heap holds the k largest so far.” “Everything in the queue is newer than t − 3000.”</li>
+  <li><b>Guard the edges:</b> check <code>empty()</code> before front/top/pop, k = 1 and k = n, equal values (≤ or &lt;), and sums that need <code>long long</code>. Trace a tiny case by hand.</li>
+</ol>
+
+<h2 id="cheat">3. Cheat sheet</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Goal</th><th>Code</th></tr></thead>
+  <tbody>
+    <tr><td>Take and remove the front</td><td><code>int x = q.front(); q.pop();</code></td></tr>
+    <tr><td>Send the front to the back</td><td><code>q.push(q.front()); q.pop();</code></td></tr>
+    <tr><td>Both ends</td><td><code>push_front</code>, <code>push_back</code>, <code>pop_front</code>, <code>pop_back</code> on a deque</td></tr>
+    <tr><td>Drop items older than W</td><td><code>while (!q.empty() &amp;&amp; q.front() &lt; t - W) q.pop();</code></td></tr>
+    <tr><td>One level at a time</td><td><code>int sz = q.size();</code> then pop exactly sz times</td></tr>
+    <tr><td>Window maximum</td><td>Deque of indices, values decreasing (pop back while ≤)</td></tr>
+    <tr><td>Window minimum</td><td>Deque of indices, values increasing (pop back while ≥)</td></tr>
+    <tr><td>Largest first</td><td><code>priority_queue&lt;int&gt; pq;</code></td></tr>
+    <tr><td>Smallest first</td><td><code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;int&gt;&gt; pq;</code></td></tr>
+    <tr><td>k-th largest</td><td>Min-heap; pop when size &gt; k; answer <code>top()</code></td></tr>
+    <tr><td>k-th smallest</td><td>Max-heap; pop when size &gt; k; answer <code>top()</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="example">Worked example</h2>
+<p><b>Problem:</b> n people stand in a circle, numbered 1 to n. Counting starts at person 1, and every k-th person counted leaves the circle; counting goes on from the next person. Print the order in which people leave. <b>Limits:</b> 1 ≤ n, k ≤ 1000.</p>
+<div class="nt-steps">
+  <p><b>1. Spot:</b> “goes around the circle, the counted ones stay” is a turn-taking line: the front person is counted and walks to the back. That is a queue simulation.</p>
+  <p><b>2. Store:</b> just the person's number.</p>
+  <p><b>3. Loop:</b> while the queue isn't empty, move the front to the back k − 1 times, then pop the k-th person and print them.</p>
+  <p><b>4. Invariant:</b> the front of the queue is always the next person to be counted.</p>
+  <p><b>5. Edges:</b> k = 1 never rotates, so people leave in order 1, 2, …, n. n = 1 prints 1. At most n × k = 10^6 moves, which is fast.</p>
+</div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    queue&lt;int&gt; q;
+    for (int i = 1; i &lt;= n; i++) q.push(i);
+    while (!q.empty()) {
+        for (int c = 1; c &lt; k; c++) {        // k - 1 people are counted and stay
+            q.push(q.front());
+            q.pop();
+        }
+        cout &lt;&lt; q.front() &lt;&lt; " ";          // the k-th person leaves
+        q.pop();
+    }
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3 6 2 7 5 1 4</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2 4 1 5 3</code></pre></div>
+</div>
+<p>Check: with n = 7 and k = 3, counting 1, 2, 3 removes 3; then 4, 5, 6 removes 6; then 7, 1, 2 removes 2; then 4, 5, 7 removes 7, and so on, leaving 4 last.</p>

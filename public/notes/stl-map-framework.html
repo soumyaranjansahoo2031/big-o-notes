@@ -1,0 +1,88 @@
+<!-- Problem-solving framework: Map and Unordered Map (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="spot">1. Spot a map problem</h2>
+<aside class="nt-call tip"><b>Rule of thumb:</b> if the brute force is “for each element, scan everything before it to find a match”, a map remembers what you have seen and turns that inner O(n) scan into one O(log n) or O(1) lookup.</aside>
+<div class="nt-table"><table>
+  <thead><tr><th>The problem says…</th><th>Key → value</th><th>Example</th></tr></thead>
+  <tbody>
+    <tr><td>“how many times”, “most frequent”, “appears exactly once”</td><td>Element → count</td><td>First unique character, majority element</td></tr>
+    <tr><td>“two numbers that add up to”, “pair with difference k”</td><td>Value → index or count, seen so far</td><td>Two sum: look for target − x before storing x</td></tr>
+    <tr><td>“same letters”, “same pattern”, “group together”</td><td>Normalised form → list</td><td>Anagrams: sorted word → words</td></tr>
+    <tr><td>“subarray with sum k”, “count subarrays with sum …”</td><td>Prefix sum → count</td><td>Subarray sum equals k</td></tr>
+    <tr><td>“last time we saw”, “distance between equal values”</td><td>Value → last index</td><td>Nearest equal pair: i − last[x]</td></tr>
+    <tr><td>“in sorted order”, “smallest key ≥ x”, values up to 10^9 as indices</td><td><code>map</code> (ordered keys)</td><td>Print counts by value; coordinate compression</td></tr>
+  </tbody>
+</table></div>
+<p><b>Limits hint:</b> n up to 10^5 or 2 × 10^5 rules out O(n²) pair checks, but O(n log n) with a map is easy. Values up to 10^9 rule out a plain count array, which is exactly when a map replaces it.</p>
+
+<h2 id="steps">2. Five steps for any map problem</h2>
+<ol>
+  <li><b>Spot it.</b> Match the wording to a signal above. What do you keep looking up?</li>
+  <li><b>Choose the key and the value.</b> The key is what you <b>search by</b> (a value, a prefix sum, a sorted word). The value is what you <b>need back</b> (a count, an index, a list).</li>
+  <li><b>Choose the container.</b>
+    <ul>
+      <li>Need sorted output, <code>lower_bound</code>, or a <code>pair</code> key → <code>map</code>.</li>
+      <li>Only lookups and counts → <code>unordered_map</code> (or <code>map</code> if hacks or worst cases matter).</li>
+    </ul>
+  </li>
+  <li><b>Fix the order of work in the loop.</b> For pairs i &lt; j, <b>look up first, then insert</b> the current element, so it never pairs with itself. For prefix sums, <b>seed</b> the map with <code>cnt[0] = 1</code> (the empty prefix).</li>
+  <li><b>Guard the edges:</b> check with <code>find</code>/<code>count</code>, not <code>[]</code>; use <code>long long</code> for sums and pair counts; define the output order (sort, or use a map); test n = 1, all equal, negatives, no answer.</li>
+</ol>
+
+<h2 id="cheat">3. Cheat sheet</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Goal</th><th>Code</th></tr></thead>
+  <tbody>
+    <tr><td>Count every element</td><td><code>for (int x : a) freq[x]++;</code></td></tr>
+    <tr><td>Is k present? (no insert)</td><td><code>m.count(k)</code> or <code>m.find(k) != m.end()</code></td></tr>
+    <tr><td>Value of k, or a default</td><td><code>auto it = m.find(k); int v = it == m.end() ? 0 : it-&gt;second;</code></td></tr>
+    <tr><td>Keep the first index of x</td><td><code>if (!first.count(x)) first[x] = i;</code></td></tr>
+    <tr><td>Keep the last index of x</td><td><code>last[x] = i;</code></td></tr>
+    <tr><td>Group by a key</td><td><code>groups[key(x)].push_back(x);</code></td></tr>
+    <tr><td>Subarrays with sum k</td><td><code>cnt[0] = 1;</code> then for each prefix <code>pre</code>: add the count of <code>pre - k</code> (via <code>find</code>), then <code>cnt[pre]++;</code></td></tr>
+    <tr><td>Sort entries by value</td><td><code>vector&lt;pair&lt;K, V&gt;&gt; v(m.begin(), m.end());</code> then <code>sort</code> with a comparator</td></tr>
+    <tr><td>Smallest key ≥ x</td><td><code>m.lower_bound(x)</code> (check <code>!= m.end()</code>)</td></tr>
+    <tr><td>Remove a key whose count hits 0</td><td><code>if (--m[x] == 0) m.erase(x);</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="example">Worked example</h2>
+<p><b>Problem:</b> read n and k, then n numbers. Print how many pairs i &lt; j have aᵢ + aⱼ = k. <b>Limits:</b> n ≤ 2 × 10^5, 1 ≤ aᵢ ≤ 10^9, 1 ≤ k ≤ 2 × 10^9.</p>
+<div class="nt-steps">
+  <p><b>1. Spot:</b> “two numbers that add up to k” → a map of the values seen so far.</p>
+  <p><b>2. Key and value:</b> for aⱼ the partner must be k − aⱼ. Key = a value, value = how many times it appeared before j.</p>
+  <p><b>3. Container:</b> only lookups, no order needed → <code>unordered_map</code> (a <code>map</code> works the same in O(n log n)).</p>
+  <p><b>4. Order:</b> for each aⱼ, first add <code>seen[k − aⱼ]</code> to the answer, then do <code>seen[aⱼ]++</code>. Looking up first means aⱼ only pairs with earlier elements, so each pair is counted once and never with itself.</p>
+  <p><b>5. Edges:</b> n = 2 × 10^5 equal numbers give about 2 × 10^10 pairs, far past the <code>int</code> limit, so the answer needs <code>long long</code> (and k near 2 × 10^9 is too close to that limit to risk it either). Look up with <code>find</code>, so missing partners are not inserted.</p>
+</div>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    long long k;
+    cin &gt;&gt; n &gt;&gt; k;
+    unordered_map&lt;long long, long long&gt; seen;    // value -&gt; times seen so far
+    seen.reserve(2 * n);
+    long long pairs = 0;
+    for (int j = 0; j &lt; n; j++) {
+        long long x;
+        cin &gt;&gt; x;
+        auto it = seen.find(k - x);               // partners among the earlier elements
+        if (it != seen.end()) pairs += it-&gt;second;
+        seen[x]++;                                // only now add x itself
+    }
+    cout &lt;&lt; pairs &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5 6
+1 5 3 3 5</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4 2
+1 1 1 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>6</code></pre></div>
+</div>
+<p>Check: in the first sample the pairs are (1, 5) twice, at indices 0–1 and 0–4, and (3, 3) once, at indices 2–3: 3 in total. In the second, every 1 pairs with each earlier 1: 0 + 1 + 2 + 3 = 6 = C(4, 2).</p>

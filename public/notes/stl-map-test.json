@@ -1,0 +1,191 @@
+{
+  "questions": [
+    {
+      "k": "concept",
+      "q": "m is a map<string, int>. What does m[\"zoya\"] do when \"zoya\" is not in m?",
+      "o": [
+        "Inserts \"zoya\" with value 0 and returns a reference to that value",
+        "Throws out_of_range",
+        "Returns m.end()",
+        "Returns 0 without changing m"
+      ],
+      "a": 0,
+      "h": "[] never reports “not found”.",
+      "e": "operator[] always returns a value it can write to, so a missing key is created with the default value (0 for int). at() is the one that throws, and find() is the one that returns end()."
+    },
+    {
+      "k": "concept",
+      "q": "Why can't an unordered_map answer “smallest key ≥ x” quickly?",
+      "o": [
+        "It only allows integer keys",
+        "Its keys are stored in decreasing order",
+        "It places keys by their hash, so nearby keys are not stored near each other",
+        "It can only hold up to 10^5 keys"
+      ],
+      "a": 2,
+      "h": "Where does a hash table put key 41 compared with key 42?",
+      "e": "A hash scatters keys over buckets with no order, so finding the next larger key means checking every key: O(n). A map keeps keys sorted and answers with lower_bound(x) in O(log n)."
+    },
+    {
+      "k": "code",
+      "q": "This loop should count how many times each number appears in a. Which line goes in the blank?",
+      "code": "map<int, int> freq;\nfor (int x : a) {\n    ____\n}",
+      "o": [
+        "freq[x] = 1;",
+        "freq[x]++;",
+        "freq.insert({x, 1});",
+        "freq.count(x)++;"
+      ],
+      "a": 1,
+      "mono": true,
+      "h": "A missing key starts at 0 when you use [].",
+      "e": "freq[x]++ creates x with value 0 the first time, then adds 1 each time. freq[x] = 1 and insert({x, 1}) leave every count at 1, and count() returns a temporary that can't be incremented."
+    },
+    {
+      "k": "code",
+      "q": "This two-sum loop checks whether the partner of a[j] appeared earlier. Which condition goes in the blank?",
+      "code": "unordered_map<int, int> seen;              // value -> index\nfor (int j = 0; j < n; j++) {\n    auto it = seen.find(target - a[j]);\n    if (____) cout << it->second << \" \" << j;\n    seen[a[j]] = j;\n}",
+      "o": [
+        "it->second > 0",
+        "it != nullptr",
+        "seen[target - a[j]]",
+        "it != seen.end()"
+      ],
+      "a": 3,
+      "mono": true,
+      "h": "What does find return when the key is missing?",
+      "e": "find returns seen.end() for a missing key. it->second > 0 reads through end() (undefined) and also misses a partner at index 0, and seen[target - a[j]] inserts the missing key."
+    },
+    {
+      "k": "code",
+      "q": "v holds (number, count) pairs copied from a frequency map. This sort should put the most frequent first. Which line goes in the blank?",
+      "code": "sort(v.begin(), v.end(), [](const pair<int, int> &p, const pair<int, int> &q) {\n    return ____;\n});",
+      "o": [
+        "p.second > q.second",
+        "p.first > q.first",
+        "p.second < q.second",
+        "p.first < q.first"
+      ],
+      "a": 0,
+      "mono": true,
+      "h": "The count is .second. The comparator returns true when p should come first.",
+      "e": "p comes before q when p's count is larger: p.second > q.second. Comparing .first sorts by the number, which the map already did."
+    },
+    {
+      "k": "debug",
+      "q": "This function should count how many of the queries are in freq. It returns the right count, but afterwards f.size() is 4 instead of 2. What is wrong?",
+      "code": "int countPresent(map<int, int> &freq, vector<int> qs) {\n    int found = 0;\n    for (int q : qs)\n        if (freq[q] > 0) found++;\n    return found;\n}",
+      "drive": "map<int, int> f = {{1, 2}, {5, 1}};\ncout << countPresent(f, {1, 2, 3}) << \" \" << f.size();",
+      "expect": "1 4",
+      "o": [
+        "found should start at 1",
+        "freq should be passed by value",
+        "freq[q] inserts every missing query with value 0; check with freq.count(q) or find",
+        "The loop needs braces"
+      ],
+      "a": 2,
+      "h": "What does freq[2] do when 2 is not a key?",
+      "e": "freq[2] and freq[3] create keys 2 and 3 with value 0, so the map grows from 2 to 4 keys. count(q) or find(q) only look. (Passing by value would hide the damage, not fix the extra work.)"
+    },
+    {
+      "k": "debug",
+      "q": "setScore should store the latest score for a name. After setting ravi to 10 and then to 25, it prints 10. What is the fix?",
+      "code": "void setScore(map<string, int> &score, string name, int s) {\n    score.insert({name, s});\n}",
+      "drive": "map<string, int> sc;\nsetScore(sc, \"ravi\", 10);\nsetScore(sc, \"ravi\", 25);\ncout << sc[\"ravi\"];",
+      "expect": "10",
+      "o": [
+        "Use score.insert({s, name})",
+        "Write score[name] = s;",
+        "Call score.clear() first",
+        "Use an unordered_map"
+      ],
+      "a": 1,
+      "h": "What does insert do when the key is already there?",
+      "e": "insert keeps the existing value if the key exists, so the second call does nothing. score[name] = s overwrites. (clear() would delete every other name too.)"
+    },
+    {
+      "k": "debug",
+      "q": "twoSum should return two different indices whose values add up to target. For {3, 2, 4} and target 6 it returns {0, 0}. What is wrong?",
+      "code": "pair<int, int> twoSum(vector<int> a, int target) {\n    unordered_map<int, int> idx;\n    for (int j = 0; j < (int)a.size(); j++) {\n        idx[a[j]] = j;\n        auto it = idx.find(target - a[j]);\n        if (it != idx.end()) return {it->second, j};\n    }\n    return {-1, -1};\n}",
+      "drive": "auto p = twoSum({3, 2, 4}, 6);\ncout << p.first << \" \" << p.second;",
+      "expect": "0 0",
+      "o": [
+        "find should look for a[j] - target",
+        "idx should map index to value",
+        "It should return {j, it->second}",
+        "a[j] is stored before the lookup, so 3 pairs with itself; look up first, then store"
+      ],
+      "a": 3,
+      "h": "At j = 0, what is already in idx when it looks for 6 − 3?",
+      "e": "At j = 0 the map already holds 3 → 0, so looking for 6 − 3 = 3 finds index 0 itself. Checking before storing makes a[j] pair only with earlier elements, which gives {1, 2}."
+    },
+    {
+      "k": "edge",
+      "q": "This should count subarrays with sum k. What does it return for a = {2}, k = 2 (the right answer is 1)?",
+      "code": "long long countK(vector<int> a, long long k) {\n    map<long long, int> cnt;\n    long long pre = 0, ans = 0;\n    for (int x : a) {\n        pre += x;\n        if (cnt.count(pre - k)) ans += cnt[pre - k];\n        cnt[pre]++;\n    }\n    return ans;\n}",
+      "drive": "cout << countK({2}, 2);",
+      "expect": "0",
+      "o": [
+        "0, because cnt[0] = 1 is missing",
+        "1",
+        "2",
+        "It crashes"
+      ],
+      "a": 0,
+      "h": "The subarray {2} starts at index 0. Which earlier prefix does it need?",
+      "e": "pre = 2 and pre − k = 0, but the empty prefix 0 was never recorded, so nothing is added. Seeding cnt[0] = 1 before the loop counts subarrays that start at index 0."
+    },
+    {
+      "k": "edge",
+      "q": "You count pairs i < j with a[i] + a[j] = k. n can be 2 × 10^5 and all numbers can be equal. Which type does the answer need?",
+      "o": [
+        "int, since n fits in an int",
+        "short",
+        "long long: about 2 × 10^10 pairs is past the int limit",
+        "unsigned int"
+      ],
+      "a": 2,
+      "h": "How many pairs do n equal numbers make?",
+      "e": "n(n − 1)/2 ≈ 2 × 10^10 pairs, while int stops near 2.1 × 10^9 (unsigned int near 4.3 × 10^9). Use long long for the count."
+    },
+    {
+      "k": "edge",
+      "q": "m = {{1, 1}, {5, 5}}. What is m.lower_bound(9)?",
+      "o": [
+        "An iterator to key 5, the largest key",
+        "m.end(), so using ->first on it is undefined behaviour",
+        "It throws out_of_range",
+        "It inserts 9 and points to it"
+      ],
+      "a": 1,
+      "h": "lower_bound gives the first key ≥ 9. Is there one?",
+      "e": "No key is ≥ 9, so lower_bound returns end(). Always compare with m.end() before reading it->first. The largest key ≤ 9 is prev(m.upper_bound(9))."
+    },
+    {
+      "k": "complexity",
+      "q": "A loop does freq[x]++ for each of n numbers, using a map. What is the total time?",
+      "o": [
+        "O(n)",
+        "O(n²)",
+        "O(log n)",
+        "O(n log n)"
+      ],
+      "a": 3,
+      "h": "Each [] on a map is one search in a balanced tree.",
+      "e": "Each operation costs O(log n) in a balanced BST, and there are n of them: O(n log n). With unordered_map it is O(n) on average."
+    },
+    {
+      "k": "complexity",
+      "q": "An adversary picks n keys that all land in the same bucket of an unordered_map. What does inserting all n keys cost?",
+      "o": [
+        "O(n²)",
+        "O(n)",
+        "O(n log n)",
+        "O(1)"
+      ],
+      "a": 0,
+      "h": "Each insert must compare with every key already in that bucket.",
+      "e": "With every key in one bucket, the i-th insert scans i − 1 keys: 1 + 2 + … + n = O(n²). This is the anti-hash attack; a map stays O(n log n) no matter the input."
+    }
+  ]
+}

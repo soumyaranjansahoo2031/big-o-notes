@@ -1,0 +1,301 @@
+<!-- Practice questions: Map and Unordered Map (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Each problem: statement, samples (.nt-io), a hint and a solution. The samples are checked against the solution code. -->
+<p>The problems go from plain counting to prefix sums with a map, each adding one idea. Try each one first, and open the hint only when you are stuck.</p>
+
+<h2 id="p1">1. Count Every Number</h2>
+<p>Read <code>n</code> numbers. For every distinct number, print the number and how many times it appears, one per line, in increasing order of the number.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 2 × 10^5, −10^9 ≤ each number ≤ 10^9 · <b>Idea:</b> frequency count in a sorted map</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+4 1 4 2 1 4 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 2
+2 1
+3 1
+4 3</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+1000000000 -5 1000000000</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>-5 1
+1000000000 2</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>The numbers are too big and can be negative, so a count array won't work. Which container counts any key and also keeps the keys sorted?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>A <code>map&lt;int, int&gt;</code> with <code>freq[x]++</code> counts each number (a missing key starts at 0), and iterating the map visits the keys in increasing order, so no extra sort is needed. O(n log n) time, O(d) space for d distinct numbers.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    map&lt;int, int&gt; freq;
+    for (int i = 0; i &lt; n; i++) {
+        int x;
+        cin &gt;&gt; x;
+        freq[x]++;
+    }
+    for (auto &amp;[x, c] : freq) cout &lt;&lt; x &lt;&lt; " " &lt;&lt; c &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p2">2. First Unique Character</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/first-unique-character-in-a-string/" target="_blank" rel="noopener">LeetCode 387 · First Unique Character in a String</a></p>
+<p>Read a string <code>s</code> of lowercase letters. Print the index (from 0) of the first character that appears exactly once, or −1 if there is none.</p>
+<p><b>Limits:</b> 1 ≤ |s| ≤ 10^5 · <b>Idea:</b> count, then a second pass</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>loveleetcode</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>aabb</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>-1</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>While reading left to right you can't know whether a letter will repeat later. Count everything first, then scan again.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Pass 1 counts each character. Pass 2 walks the string in order and stops at the first character whose count is 1. In “loveleetcode”, l, o and e repeat, and v at index 2 appears once. O(n) time. With only 26 letters an <code>int cnt[26]</code> array also works; the map version works for any characters.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s;
+    cin &gt;&gt; s;
+    unordered_map&lt;char, int&gt; cnt;
+    for (char c : s) cnt[c]++;
+    int ans = -1;
+    for (int i = 0; i &lt; (int)s.size(); i++) {
+        if (cnt[s[i]] == 1) { ans = i; break; }
+    }
+    cout &lt;&lt; ans &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p3">3. Valid Anagram</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/valid-anagram/" target="_blank" rel="noopener">LeetCode 242 · Valid Anagram</a></p>
+<p>Read two strings <code>s</code> and <code>t</code> of lowercase letters. Print <code>YES</code> if t is an anagram of s (the same letters, each the same number of times, in any order), otherwise <code>NO</code>.</p>
+<p><b>Limits:</b> 1 ≤ |s|, |t| ≤ 5 × 10^4 · <b>Idea:</b> equal frequency maps</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>anagram
+nagaram</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>YES</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>rat
+car</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>NO</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Add 1 for every letter of s and subtract 1 for every letter of t. What must every count be at the end?</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Count up for s and down for t. They are anagrams exactly when every count ends at 0. Erasing a key when it reaches 0 means the map is simply empty at the end. For “rat” and “car”, a and r cancel out but t is left at +1 and c at −1, so the answer is NO. O(n) average time. Sorting both strings and comparing also works, in O(n log n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    string s, t;
+    cin &gt;&gt; s &gt;&gt; t;
+    unordered_map&lt;char, int&gt; cnt;
+    for (char c : s) cnt[c]++;
+    for (char c : t) {
+        if (--cnt[c] == 0) cnt.erase(c);     // keep only non-zero counts
+    }
+    cout &lt;&lt; (cnt.empty() ? "YES" : "NO") &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p4">4. Two Sum</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/two-sum/" target="_blank" rel="noopener">LeetCode 1 · Two Sum</a></p>
+<p>Read <code>n</code> and <code>target</code>, then <code>n</code> numbers. Exactly one pair of indices i &lt; j has aᵢ + aⱼ = target. Print i and j (from 0).</p>
+<p><b>Limits:</b> 2 ≤ n ≤ 10^4, −10^9 ≤ each number, target ≤ 10^9 · <b>Idea:</b> value → index map</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4 9
+2 7 11 15</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>0 1</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3 6
+3 2 4</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 2</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>When you are at aⱼ, you need an earlier index with value target − aⱼ. Store each value's index after checking it.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Keep a map value → index of everything before j. At j, look up target − aⱼ; if it is there, that index and j are the answer. Check <b>before</b> storing aⱼ, so in the second sample 3 doesn't pair with itself to make 6. Target − aⱼ can reach ±2 × 10^9, just under the <code>int</code> limit of about 2.147 × 10^9, so <code>long long</code> is the safe habit. O(n) average instead of the O(n²) double loop.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    long long target;
+    cin &gt;&gt; n &gt;&gt; target;
+    unordered_map&lt;long long, int&gt; idx;           // value -&gt; its index
+    for (int j = 0; j &lt; n; j++) {
+        long long x;
+        cin &gt;&gt; x;
+        auto it = idx.find(target - x);
+        if (it != idx.end()) {
+            cout &lt;&lt; it-&gt;second &lt;&lt; " " &lt;&lt; j &lt;&lt; "\n";
+            return 0;
+        }
+        idx[x] = j;                               // store only after checking
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p5">5. Majority Element</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/majority-element/" target="_blank" rel="noopener">LeetCode 169 · Majority Element</a></p>
+<p>Read <code>n</code> numbers. One number appears more than n / 2 times. Print it.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 5 × 10^4, −10^9 ≤ each number ≤ 10^9 · <b>Idea:</b> count and stop early</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3
+3 2 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7
+2 2 1 1 1 2 2</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Count as you read. The moment some count passes n / 2, you have the answer.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Count each number; the first one whose count becomes greater than n / 2 is the majority (only one number can pass half). In the second sample, 2 reaches its 4th copy at the last element, and 4 &gt; 7 / 2 = 3. O(n) average time, O(n) space. The Boyer–Moore voting trick does it in O(1) space, but the map is the natural first solution.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    unordered_map&lt;int, int&gt; cnt;
+    int ans = 0;
+    for (int i = 0; i &lt; n; i++) {
+        int x;
+        cin &gt;&gt; x;
+        if (++cnt[x] &gt; n / 2) ans = x;           // only the majority can pass n / 2
+    }
+    cout &lt;&lt; ans &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p6">6. Group Anagrams</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/group-anagrams/" target="_blank" rel="noopener">LeetCode 49 · Group Anagrams</a></p>
+<p>Read <code>n</code> words of lowercase letters. Put words that are anagrams of each other in the same group. Print one group per line, the words separated by spaces in their input order. Order the groups by their <b>key</b>: the letters of a word sorted (“eat” has key “aet”).</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^4, 1 ≤ word length ≤ 100 · <b>Idea:</b> sorted word → list of words</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6
+eat tea tan ate nat bat</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>bat
+eat tea ate
+tan nat</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>4
+abc bca xyz cab</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>abc bca cab
+xyz</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Two words are anagrams exactly when sorting their letters gives the same string. Use that string as a map key.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>For each word, sort a copy of its letters to get the key, and <code>push_back</code> the word into <code>groups[key]</code> (a missing key starts as an empty vector). A <code>map&lt;string, vector&lt;string&gt;&gt;</code> already keeps the keys sorted: “abt” &lt; “aet” &lt; “ant”, which is exactly the required group order. O(n · L log L) for the sorts plus O(n log n · L) for the map, with L the word length.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    cin &gt;&gt; n;
+    map&lt;string, vector&lt;string&gt;&gt; groups;
+    for (int i = 0; i &lt; n; i++) {
+        string w;
+        cin &gt;&gt; w;
+        string key = w;
+        sort(key.begin(), key.end());          // "eat" -&gt; "aet"
+        groups[key].push_back(w);
+    }
+    for (auto &amp;[key, words] : groups) {
+        for (int i = 0; i &lt; (int)words.size(); i++) cout &lt;&lt; (i ? " " : "") &lt;&lt; words[i];
+        cout &lt;&lt; "\n";
+    }
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p7">7. Top K Frequent Elements</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/top-k-frequent-elements/" target="_blank" rel="noopener">LeetCode 347 · Top K Frequent Elements</a></p>
+<p>Read <code>n</code> and <code>k</code>, then <code>n</code> numbers. Print the <code>k</code> most frequent numbers on one line, most frequent first. If two numbers appear equally often, print the smaller one first. k is at most the number of distinct values.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 10^5, −10^4 ≤ each number ≤ 10^4 · <b>Idea:</b> count, then sort the entries by value</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>6 2
+1 1 1 2 2 3</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>1 2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>7 2
+5 3 5 3 9 9 7</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>3 5</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>A map is sorted by key, but you need the order by count. Copy the (number, count) pairs into a vector and sort that with your own comparator.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>Count with a map, copy the entries into a <code>vector&lt;pair&lt;int, int&gt;&gt;</code>, and sort by count descending, then number ascending. In the second sample 3, 5 and 9 all appear twice, so the tie rule picks 3 and 5. O(n log n). A bucket per count (counts go from 1 to n) brings it down to O(n).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n, k;
+    cin &gt;&gt; n &gt;&gt; k;
+    map&lt;int, int&gt; freq;
+    for (int i = 0; i &lt; n; i++) {
+        int x;
+        cin &gt;&gt; x;
+        freq[x]++;
+    }
+    vector&lt;pair&lt;int, int&gt;&gt; v(freq.begin(), freq.end());     // (number, count)
+    sort(v.begin(), v.end(), [](const pair&lt;int, int&gt; &amp;p, const pair&lt;int, int&gt; &amp;q) {
+        if (p.second != q.second) return p.second &gt; q.second; // more frequent first
+        return p.first &lt; q.first;                             // tie: smaller number first
+    });
+    for (int i = 0; i &lt; k; i++) cout &lt;&lt; (i ? " " : "") &lt;&lt; v[i].first;
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>
+
+<h2 id="p8">8. Subarray Sum Equals K</h2>
+<p class="nt-lc"><a href="https://leetcode.com/problems/subarray-sum-equals-k/" target="_blank" rel="noopener">LeetCode 560 · Subarray Sum Equals K</a></p>
+<p>Read <code>n</code> and <code>k</code>, then <code>n</code> numbers (they can be negative). Print how many subarrays (contiguous parts) have a sum equal to k.</p>
+<p><b>Limits:</b> 1 ≤ n ≤ 2 × 10^4, −1000 ≤ each number ≤ 1000, −10^7 ≤ k ≤ 10^7 · <b>Idea:</b> prefix sum + map</p>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>3 2
+1 1 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>2</code></pre></div>
+</div>
+<div class="nt-io">
+  <div><span>Input</span><pre class="plain"><code>5 0
+1 -1 1 -1 1</code></pre></div>
+  <div><span>Output</span><pre class="plain"><code>6</code></pre></div>
+</div>
+<details class="nt-hint"><summary>Hint</summary><p>Let pre be the sum of the first j numbers. A subarray ending at j has sum k exactly when the prefix just before its start equals pre − k. How many earlier prefixes have that value? Don't forget the empty prefix, 0.</p></details>
+<details class="nt-hint"><summary>Solution</summary>
+<p>sum(i..j) = pre[j] − pre[i − 1], so it equals k exactly when pre[i − 1] = pre[j] − k. Keep a map prefix sum → how many times it has occurred, seeded with {0: 1} for the empty prefix (subarrays that start at index 0). At each j, add the count of pre − k, then record pre. Sliding windows fail here because of negative numbers. In the second sample the prefixes are 0, 1, 0, 1, 0, 1: three 0s give 3 pairs and three 1s give 3 more, so 6. O(n) average time instead of O(n²).</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    int n;
+    long long k;
+    cin &gt;&gt; n &gt;&gt; k;
+    unordered_map&lt;long long, int&gt; cnt;           // prefix sum -&gt; times seen
+    cnt[0] = 1;                                   // the empty prefix
+    long long pre = 0, ans = 0;
+    for (int j = 0; j &lt; n; j++) {
+        long long x;
+        cin &gt;&gt; x;
+        pre += x;
+        auto it = cnt.find(pre - k);
+        if (it != cnt.end()) ans += it-&gt;second;   // earlier prefixes equal to pre - k
+        cnt[pre]++;
+    }
+    cout &lt;&lt; ans &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+</details>

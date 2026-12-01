@@ -1,0 +1,212 @@
+<!-- Notes: Set and Unordered Set (Level 1 · STL). Written 2 Dec 2026, Rajveer.
+     Fragment: loaded into the notes reader. -->
+<h2 id="idea" data-key="Unique + sorted">1. What a set is</h2>
+<p>A <b>set</b> stores each value <b>at most once</b> and keeps the values <b>sorted</b>. Insert 5, 1, 4, 1, 5 into a <code>set&lt;int&gt;</code> and it holds {1, 4, 5}: the second 1 and the second 5 are ignored.</p>
+<p>C++ gives you three containers of this kind. All need <code>#include &lt;bits/stdc++.h&gt;</code> (or <code>&lt;set&gt;</code> and <code>&lt;unordered_set&gt;</code>).</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Container</th><th>Duplicates</th><th>Order</th><th>Inside</th><th>Each operation</th></tr></thead>
+  <tbody>
+    <tr><td><code>set</code></td><td>No</td><td>Sorted</td><td>Balanced binary search tree</td><td>O(log n)</td></tr>
+    <tr><td><code>multiset</code></td><td>Yes</td><td>Sorted</td><td>Balanced binary search tree</td><td>O(log n)</td></tr>
+    <tr><td><code>unordered_set</code></td><td>No</td><td>None</td><td>Hash table</td><td>O(1) on average, O(n) worst</td></tr>
+  </tbody>
+</table></div>
+<p><b>Why O(log n):</b> a <code>set</code> is a <b>balanced tree</b> (a red-black tree). Smaller values go left, larger go right, and the tree keeps its height near log₂ n. A search walks one path from the root, so 10^6 values need only about 20–40 comparisons. (A <code>map</code> is the same tree where each key also carries a value; it has its own topic.)</p>
+
+<h2 id="ops" data-key="Costs">2. Operations and their cost</h2>
+<div class="nt-table"><table>
+  <thead><tr><th>Goal</th><th>Code</th><th>Time</th></tr></thead>
+  <tbody>
+    <tr><td>Add x (ignored if present)</td><td><code>s.insert(x)</code></td><td>O(log n)</td></tr>
+    <tr><td>Remove x by value</td><td><code>s.erase(x)</code> (returns how many were removed)</td><td>O(log n)</td></tr>
+    <tr><td>Remove the element at an iterator</td><td><code>s.erase(it)</code></td><td>O(1) amortised</td></tr>
+    <tr><td>Is x present?</td><td><code>s.count(x)</code> (0 or 1), or <code>s.find(x) != s.end()</code></td><td>O(log n)</td></tr>
+    <tr><td>Number of elements</td><td><code>s.size()</code>, <code>s.empty()</code></td><td>O(1)</td></tr>
+    <tr class="hl"><td>Smallest / largest</td><td><code>*s.begin()</code> / <code>*s.rbegin()</code></td><td>O(1)</td></tr>
+    <tr><td>First value ≥ x / &gt; x</td><td><code>s.lower_bound(x)</code> / <code>s.upper_bound(x)</code></td><td>O(log n)</td></tr>
+    <tr><td>Visit all values in sorted order</td><td><code>for (int x : s)</code></td><td>O(n)</td></tr>
+    <tr><td>Build from n values</td><td><code>set&lt;int&gt; s(v.begin(), v.end())</code></td><td>O(n log n)</td></tr>
+  </tbody>
+</table></div>
+<p><b>Erase by value vs by iterator:</b> <code>s.erase(x)</code> first searches for x, then removes it, and does nothing if x is missing. <code>s.erase(it)</code> removes the element <code>it</code> points to with no search, but <code>it</code> must be a valid element, never <code>s.end()</code>.</p>
+<p>Elements of a set are <b>read-only</b>: changing one in place could break the sorted order. To change a value, erase the old one and insert the new one.</p>
+
+<h2 id="demo" data-key="Full example">3. A full example</h2>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    set&lt;int&gt; s;
+    for (int x : {5, 1, 4, 1, 5, 9}) s.insert(x);      // duplicates are ignored
+    cout &lt;&lt; s.size() &lt;&lt; "\n";
+
+    for (int x : s) cout &lt;&lt; x &lt;&lt; " ";                   // always in sorted order
+    cout &lt;&lt; "\n";
+    cout &lt;&lt; *s.begin() &lt;&lt; " " &lt;&lt; *s.rbegin() &lt;&lt; "\n";   // min and max
+    cout &lt;&lt; s.count(4) &lt;&lt; " " &lt;&lt; s.count(7) &lt;&lt; "\n";
+    if (s.find(9) != s.end()) cout &lt;&lt; "9 found\n";
+
+    s.erase(4);                                        // by value
+    s.erase(s.begin());                                // by iterator: removes the min
+    cout &lt;&lt; s.erase(7) &lt;&lt; "\n";                         // 7 is missing: removes 0
+    for (int x : s) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+
+    auto res = s.insert(5);                            // pair: {iterator, inserted?}
+    cout &lt;&lt; res.second &lt;&lt; "\n";                        // 0: 5 was already there
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>4
+1 4 5 9
+1 9
+1 0
+9 found
+0
+5 9
+0</code></pre>
+
+<h2 id="bounds" data-key="Floor and ceiling">4. Floor and ceiling: <code>lower_bound</code> and <code>upper_bound</code></h2>
+<p>Because a set is sorted, it can answer “nearest value” questions in O(log n). <b><code>s.lower_bound(x)</code></b> points to the first value <b>≥ x</b>; <b><code>s.upper_bound(x)</code></b> points to the first value <b>&gt; x</b>. Both return <code>s.end()</code> when no such value exists. For s = {10, 20, 30, 40}:</p>
+<div class="nt-table"><table>
+  <thead><tr><th>Question</th><th>Code</th><th>x = 20</th><th>x = 25</th></tr></thead>
+  <tbody>
+    <tr><td>Ceiling: smallest value ≥ x</td><td><code>*s.lower_bound(x)</code></td><td>20</td><td>30</td></tr>
+    <tr><td>Smallest value &gt; x</td><td><code>*s.upper_bound(x)</code></td><td>30</td><td>30</td></tr>
+    <tr class="hl"><td>Floor: largest value ≤ x</td><td><code>*prev(s.upper_bound(x))</code></td><td>20</td><td>20</td></tr>
+    <tr><td>Largest value &lt; x</td><td><code>*prev(s.lower_bound(x))</code></td><td>10</td><td>20</td></tr>
+  </tbody>
+</table></div>
+<p>Before you use the result, check it: <code>*it</code> is invalid when <code>it == s.end()</code>, and <code>prev(it)</code> is invalid when <code>it == s.begin()</code>. The <b>closest value</b> to x is either the ceiling or the value just before it; compare the two differences.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    set&lt;int&gt; s = {10, 20, 30, 40};
+    cout &lt;&lt; *s.lower_bound(20) &lt;&lt; " " &lt;&lt; *s.upper_bound(20) &lt;&lt; "\n";
+
+    int x = 27;
+    auto hi = s.lower_bound(x);                       // ceiling: 30
+    auto lo = s.upper_bound(x);                       // floor is the one before it
+    if (hi != s.end()) cout &lt;&lt; "ceiling " &lt;&lt; *hi &lt;&lt; "\n";
+    if (lo != s.begin()) cout &lt;&lt; "floor " &lt;&lt; *prev(lo) &lt;&lt; "\n";
+
+    if (s.lower_bound(50) == s.end()) cout &lt;&lt; "nothing &gt;= 50\n";
+    if (s.upper_bound(5) == s.begin()) cout &lt;&lt; "nothing &lt;= 5\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>20 30
+ceiling 30
+floor 20
+nothing &gt;= 50
+nothing &lt;= 5</code></pre>
+<aside class="nt-call tip"><b>Use the member, not the algorithm.</b> <code>s.lower_bound(x)</code> walks down the tree: O(log n). <code>std::lower_bound(s.begin(), s.end(), x)</code> compiles and gives the same answer, but it is <b>O(n)</b>. It does binary search by jumping to the middle, and set iterators cannot jump: they only move one step with <code>++</code> or <code>--</code>. So each “jump” secretly walks through the elements one by one. On 2 × 10^5 queries this is the difference between AC and TLE.</aside>
+
+<h2 id="order" data-key="Custom order">5. Custom order and sets of pairs</h2>
+<p><code>set&lt;int, greater&lt;int&gt;&gt;</code> keeps values from <b>largest to smallest</b>, so <code>*s.begin()</code> is now the maximum. Everything follows the new order: there, <code>lower_bound(x)</code> gives the first value <b>≤ x</b>.</p>
+<p>A <code>set&lt;pair&lt;int, int&gt;&gt;</code> sorts pairs by <code>first</code>, then by <code>second</code>. Pairs are how you store a value together with an index, so equal values stay apart: {value, index} is always unique.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    set&lt;int, greater&lt;int&gt;&gt; d = {3, 8, 1, 8};
+    for (int x : d) cout &lt;&lt; x &lt;&lt; " ";                   // largest first
+    cout &lt;&lt; "\n";
+    cout &lt;&lt; *d.lower_bound(5) &lt;&lt; "\n";                  // first value &lt;= 5 in this order
+
+    set&lt;pair&lt;int, int&gt;&gt; ps;                            // {value, index}
+    vector&lt;int&gt; a = {7, 2, 7, 5};
+    for (int i = 0; i &lt; 4; i++) ps.insert({a[i], i});
+    for (auto [v, i] : ps) cout &lt;&lt; "(" &lt;&lt; v &lt;&lt; "," &lt;&lt; i &lt;&lt; ") ";
+    cout &lt;&lt; "\n";
+    auto it = ps.lower_bound({6, -1});                 // first pair with value &gt;= 6
+    cout &lt;&lt; it-&gt;first &lt;&lt; " at index " &lt;&lt; it-&gt;second &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>8 3 1
+3
+(2,1) (5,3) (7,0) (7,2)
+7 at index 0</code></pre>
+
+<h2 id="multiset" data-key="Multiset erase trap">6. The <code>multiset</code>: duplicates allowed</h2>
+<p>A <b><code>multiset</code></b> is a sorted set that <b>keeps every copy</b>. Use it when values repeat and you still need sorted order or the min/max: prices of tickets, lengths of segments, the values in a window.</p>
+<p><b>The trap:</b> <code>ms.erase(x)</code> removes <b>all</b> copies of x. To remove <b>one</b> copy, erase by iterator: <code>ms.erase(ms.find(x))</code>, and only after checking that <code>find</code> did not return <code>end()</code>.</p>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    multiset&lt;int&gt; ms = {5, 1, 5, 3, 5};
+    for (int x : ms) cout &lt;&lt; x &lt;&lt; " ";                  // sorted, copies kept
+    cout &lt;&lt; "\n";
+    cout &lt;&lt; ms.count(5) &lt;&lt; "\n";
+
+    ms.erase(ms.find(5));                              // removes ONE 5
+    cout &lt;&lt; ms.count(5) &lt;&lt; " " &lt;&lt; ms.size() &lt;&lt; "\n";
+
+    ms.erase(5);                                       // removes ALL the 5s
+    cout &lt;&lt; ms.count(5) &lt;&lt; " " &lt;&lt; ms.size() &lt;&lt; "\n";
+    cout &lt;&lt; *ms.begin() &lt;&lt; " " &lt;&lt; *ms.rbegin() &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>1 3 5 5 5
+3
+2 4
+0 2
+1 3</code></pre>
+<p><b>Count is not O(log n) here.</b> <code>ms.count(x)</code> finds the first copy, then walks over all k copies: <b>O(log n + k)</b>. To ask “is x present?”, use <code>ms.find(x) != ms.end()</code>, which is O(log n). <code>lower_bound(x)</code> points to the first copy of x and <code>upper_bound(x)</code> just past the last.</p>
+
+<h2 id="unordered" data-key="Unordered set">7. The <code>unordered_set</code>: hashing</h2>
+<p>An <b><code>unordered_set</code></b> puts each value into a bucket chosen by a <b>hash function</b>. Finding x means computing its bucket and looking only there, so insert, erase, find and count are <b>O(1) on average</b>.</p>
+<ul>
+  <li><b>No order.</b> Iteration visits values in an order that depends on the buckets. Never rely on it; sort a copy if you need order.</li>
+  <li><b>No <code>lower_bound</code>, no min or max.</b> It only answers “is x here?”.</li>
+  <li><b>Worst case O(n) per operation.</b> If many values land in the same bucket, a search scans all of them. Contest tests (and Codeforces hacks) sometimes do this on purpose; then <code>set</code> is the safe choice.</li>
+  <li><b><code>reserve(n)</code></b> creates enough buckets for n values up front, which avoids rebuilding the table as it grows.</li>
+  <li><code>unordered_set&lt;pair&lt;int, int&gt;&gt;</code> does not compile: there is no built-in hash for pairs. Use <code>set&lt;pair&lt;int, int&gt;&gt;</code>.</li>
+</ul>
+<pre><code class="cpp">#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+int main() {
+    vector&lt;int&gt; a = {4, 7, 4, 2, 7, 7};
+    unordered_set&lt;int&gt; seen;
+    seen.reserve(a.size());
+    int repeats = 0;
+    for (int x : a) {
+        if (seen.count(x)) repeats++;                  // seen before?
+        else seen.insert(x);
+    }
+    cout &lt;&lt; seen.size() &lt;&lt; " distinct, " &lt;&lt; repeats &lt;&lt; " repeats\n";
+
+    vector&lt;int&gt; v(seen.begin(), seen.end());          // its own order is unpredictable,
+    sort(v.begin(), v.end());                          // so sort before printing
+    for (int x : v) cout &lt;&lt; x &lt;&lt; " ";
+    cout &lt;&lt; "\n";
+    return 0;
+}</code></pre>
+<pre class="plain out"><code>3 distinct, 3 repeats
+2 4 7</code></pre>
+
+<h2 id="choose" data-key="Which to use">8. Which one to use</h2>
+<div class="nt-table"><table>
+  <thead><tr><th></th><th><code>set</code></th><th><code>multiset</code></th><th><code>unordered_set</code></th></tr></thead>
+  <tbody>
+    <tr><td>Duplicates</td><td>Dropped</td><td>Kept</td><td>Dropped</td></tr>
+    <tr><td>Iteration order</td><td>Sorted</td><td>Sorted</td><td>None</td></tr>
+    <tr><td>Insert / erase / find</td><td>O(log n)</td><td>O(log n)</td><td>O(1) average, O(n) worst</td></tr>
+    <tr><td>Min, max, lower_bound</td><td>Yes</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Pairs as values</td><td>Yes</td><td>Yes</td><td>Needs your own hash</td></tr>
+    <tr class="hl"><td>Pick it for</td><td>Distinct values, floor/ceiling, sorted output</td><td>Repeated values with min/max or nearest value, removing one copy at a time</td><td>Pure “seen before?” and distinct counts when speed matters</td></tr>
+  </tbody>
+</table></div>
+<p><b>Rule of thumb:</b> if you need order of any kind (sorted output, min, max, nearest value), use <code>set</code> or <code>multiset</code>. If you only ask “is it there?”, <code>unordered_set</code> is a little faster, and <code>set</code> is never wrong. With n ≤ 2 × 10^5, O(n log n) is about 4 × 10^6 steps, so <code>set</code> is fast enough almost always.</p>
+
+<h2 id="mistakes" data-key="Mistakes">9. Common mistakes</h2>
+<ol>
+  <li><b><code>std::lower_bound</code> on a set.</b> <code>lower_bound(s.begin(), s.end(), x)</code> is O(n), because set iterators move one step at a time. Write <code>s.lower_bound(x)</code>.</li>
+  <li><b><code>ms.erase(x)</code> on a multiset.</b> It removes every copy. To remove one, write <code>auto it = ms.find(x); if (it != ms.end()) ms.erase(it);</code>.</li>
+  <li><b>Using <code>end()</code> or stepping before <code>begin()</code>.</b> <code>*s.lower_bound(x)</code> when nothing is ≥ x, <code>*s.begin()</code> on an empty set, and <code>prev(s.begin())</code> are all undefined behaviour: random output or a crash. Check before you dereference.</li>
+  <li><b>Erasing while iterating.</b> After <code>s.erase(it)</code>, <code>it</code> is dead and <code>it++</code> is undefined. Write <code>it = s.erase(it);</code> (erase returns the next iterator) and only do <code>++it</code> when you did not erase.</li>
+  <li><b>Expecting duplicates or insertion order.</b> A set of {3, 1, 3} has size 2 and prints “1 3”. If the count of each value matters, use a multiset (or a map); if the original order matters, keep the vector too.</li>
+  <li><b>Expecting sorted output from an unordered_set.</b> Its order depends on the hash and the bucket count, and can change between compilers. Sort a copy.</li>
+  <li><b><code>s.contains(x)</code> is C++20.</b> Judges using C++17 will not compile it. Use <code>s.count(x)</code> or <code>s.find(x) != s.end()</code>.</li>
+</ol>
