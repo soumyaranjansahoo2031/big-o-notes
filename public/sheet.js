@@ -121,20 +121,6 @@ window.Sheet = (() => {
     if (t === ((D.marks[n] || {}).t || '')) { host.render(); return; }
     await mark(n, { note: t }, `[data-act="shNote"][data-n="${n}"]`);
   }
-  function csv() {
-    const { sheet, marks: M } = D, rows = [];
-    sheet.topics.forEach(t => t.subs.forEach(s => s.pats.forEach(pt => pt.p.forEach(p => {
-      const m = M[p.n] || {};
-      rows.push([p.n, `${t.n}. ${t.t}`, `${s.n} ${s.t}`, `${pt.n} ${pt.t}`, p.t, LVL[p.l][0], ...(sheet.tiers ? [sheet.tiers[p.x ? 1 : 0]] : []), p.s, p.u, m.d ? 'Done' : '', m.s ? 'Yes' : '', m.t || '']);
-    }))));
-    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const blob = new Blob(['﻿' + [['#', 'Topic', 'Subtopic', 'Pattern', 'Problem', 'Level', ...(sheet.tiers ? ['Tier'] : []), 'Platform', 'Link', 'Status', 'Starred', 'Notes'], ...rows].map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `${D.id}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-
   /* ---------- Views ---------- */
   /** The list of sheets, with this person's progress on each. d = { sheets: [{ id, title, about, everyone, count, topics, done }] } */
   function listView(d, opts = {}) {
@@ -247,7 +233,7 @@ window.Sheet = (() => {
       </section>`;
     }).join('');
 
-    const actions = `<button type="button" class="btn btn-sm" data-act="shCsv" title="Download the sheet with your status and notes">${icon('download')}CSV</button>${filtering || !SS.open.length ? '' : `<button type="button" class="btn btn-sm" data-act="shAll">${icon('shrink')}Collapse</button>`}`;
+    const actions = filtering || !SS.open.length ? '' : `<button type="button" class="btn btn-sm" data-act="shAll">${icon('shrink')}Collapse</button>`;
     const filterNote = filtering ? `<div class="sh-fnote"><span>${shownN ? `${plu(shownN, 'problem')} shown` : 'No problems match'}</span><button type="button" class="btn btn-ghost btn-sm" data-act="shClear">${icon('x')}Clear filters</button></div>` : '';
     return `<div class="ahead sh-head"><div>${opts.crumb ? `<div class="crumb"><a href="#/sheets">Sheets</a> /</div>` : ''}<h1>${esc(sheet.title)}</h1>${sheet.about ? `<p>${esc(sheet.about)}</p>` : ''}</div><div class="row">${actions}</div></div>
       ${sum}${tools}${filterNote}<div class="sh-topics">${topics || (filtering ? '' : '<div class="card empty"><h3>The sheet is empty</h3></div>')}</div>`;
@@ -301,7 +287,6 @@ window.Sheet = (() => {
     }
     else if (a === 'shNoteSave') noteSave();
     else if (a === 'shNoteCancel') noteClose();
-    else if (a === 'shCsv') csv();
     else return false;
     return true;
   }

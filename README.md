@@ -35,7 +35,7 @@ Timed class quizzes with a student site and an admin dashboard. Built with Node.
 - **Students:** grouped by hall. Import a roster, change a student's group or hall, and **view the site as any student** (read-only).
 - **Groups:** hall by hall: each hall has its own Group A, B, C…; drag students between them, add a group, or split a hall evenly. Students can only be in a group of their own hall.
 - **Notes:** the same notes students see.
-- **Sheets:** pattern-wise problem lists: **Interview 250** and **Interview 300** (everyone; 300 = the 250 plus 50 extended problems) and the **SDE Sheet** (904 problems, admins only). Progress is per problem, so ticking it in one sheet ticks it in all. Topics, subtopics and patterns open and close; each problem links straight to LeetCode, CSES or GFG. Tick problems solved, star them, add notes (your own, saved to your account); search, filter by level, platform and status; export to CSV.
+- **Sheets:** pattern-wise problem lists: **Interview 250** and **Interview 300** (everyone; 300 = the 250 plus 50 extended problems) and the **SDE Sheet** (904 problems, admins only). Progress is per problem, so ticking it in one sheet ticks it in all. Topics, subtopics and patterns open and close; each problem links straight to LeetCode, CSES or GFG. Tick problems solved, star them, add notes (your own, saved to your account); search, filter by level, platform and status.
 
 **Design:** a clean, flat look with light and dark modes (it follows the device setting until changed). Works on desktop and phone, and the left menu can be collapsed.
 
